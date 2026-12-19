@@ -29,6 +29,10 @@ const MIN_SAMPLE_COUNT = 20;
 const MIN_WINDOW_SECONDS = 1.5;
 const NOMINAL_WATCH_SPEED_RAD_S = 0.55;
 
+export function isRuntimeRestorationStep(stepId: string): stepId is RuntimeRestorationStep {
+  return ['compass-pivot', 'compass-stability', 'watch-transmission', 'watch-rate', 'astrolabe-runout', 'astrolabe-freedom'].includes(stepId);
+}
+
 function peakToPeak(values: readonly number[]): number {
   return Math.max(...values) - Math.min(...values);
 }
