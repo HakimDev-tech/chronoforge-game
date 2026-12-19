@@ -625,8 +625,7 @@ export class ChronoforgeScene {
       );
       this.regulatorLever.position.set(0, 0.69, 0.92);
       this.regulatorLever.rotation.y = 0.52;
-      this.regulatorLever.userData.calibrationStep = 0;
-      this.regulatorLever.userData = { role: 'regulator' };
+      this.regulatorLever.userData = { role: 'regulator', calibrationStep: 0 };
       this.regulatorLever.castShadow = true;
       this.dynamicGroup.add(this.regulatorLever);
     }
