@@ -66,7 +66,8 @@ test('the test bench rejects duplicate, unknown, and cross-instrument readings',
   assert.ok(session);
   assert.equal(runTestBenchStep(session, other, 'ring-runout'), null);
   assert.equal(runTestBenchStep(session, state, 'unknown'), null);
-  session = runTestBenchStep(session, state, 'ring-runout')!;
+  session = runTestBenchStep(session, state, 'ring-runout');
+  assert.ok(session);
   assert.equal(runTestBenchStep(session, state, 'ring-runout'), null);
 });
 
@@ -74,7 +75,8 @@ test('an incomplete protocol can never be certified as passed', () => {
   const state = repairedState('pocket-watch-regulation-drift');
   let session = createTestBenchSession(state);
   assert.ok(session);
-  session = runTestBenchStep(session, state, 'rate-accuracy')!;
+  session = runTestBenchStep(session, state, 'rate-accuracy');
+  assert.ok(session);
   assert.equal(isTestBenchComplete(session), false);
   assert.equal(isTestBenchPassed(session), false);
 });
