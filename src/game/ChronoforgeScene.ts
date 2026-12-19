@@ -821,7 +821,7 @@ export class ChronoforgeScene {
     this.spareGearHalo.visible = true;
     this.spareGearHitArea.visible = true;
     this.spareGearMesh.position.set(3.35, 0.16, 0.85);
-    this.spareGearHitArea.position.set(3.35, 0.16, 2.18);
+    this.spareGearHitArea.position.set(3.35, 0.16, 0.85);
     this.spareGearMesh.rotation.set(0, 0, 0);
     this.replacementMounted = false;
     this.replacementGear = null;
