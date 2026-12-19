@@ -62,6 +62,15 @@ jobs:
             rows.push({ file: path.relative('dist', file).split(path.sep).join('/'), raw, gzip, brotli });
           }
 
+          const vendor = rows.find((row) => row.file.includes('three-vendor-'));
+          if (!vendor) throw new Error('The isolated Three.js vendor chunk is missing.');
+          const budgets = { totalGzip: 180 * 1024, totalBrotli: 150 * 1024, vendorGzip: 145 * 1024 };
+          const violations = [];
+          if (gzipTotal > budgets.totalGzip) violations.push('Total gzip exceeds 180 KiB');
+          if (brotliTotal > budgets.totalBrotli) violations.push('Total Brotli exceeds 150 KiB');
+          if (vendor.gzip > budgets.vendorGzip) violations.push('Three.js vendor gzip exceeds 145 KiB');
+          if (violations.length) throw new Error('Bundle budget exceeded: ' + violations.join('; '));
+
           const kib = (value) => (value / 1024).toFixed(1) + ' KiB';
           const lines = [
             '# CHRONOFORGE — Production bundle report',
