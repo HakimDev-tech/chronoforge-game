@@ -689,7 +689,7 @@ button {
     right: calc(8px + var(--safe-right));
     bottom: calc(74px + var(--safe-bottom));
     width: auto;
-    max-height: 52px;
+    max-height: 66px;
     overflow: hidden;
     padding: 7px 9px;
     border-top-width: 3px;
@@ -712,7 +712,16 @@ button {
     max-width: none;
   }
   .tasks-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-  .checklist, .hint-text { display: none; }
+  .checklist { display: none; }
+  .hint-text {
+    display: block;
+    margin-top: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 9px;
+    line-height: 1.2;
+  }
   .ticket-progress { margin-top: 5px; height: 4px; }
   body.mobile-tasks-open .order-ticket {
     bottom: calc(72px + var(--safe-bottom));
@@ -725,7 +734,7 @@ button {
   body.mobile-tasks-open .checklist { display: flex; gap: 9px; font-size: 12px; }
   body.mobile-tasks-open .checklist li { min-height: 28px; gap: 7px; }
   body.mobile-tasks-open .checklist li em { font-size: 11px; }
-  body.mobile-tasks-open .hint-text { display: block; margin-top: 9px; font-size: 11px; line-height: 1.35; }
+  body.mobile-tasks-open .hint-text { display: block; margin-top: 9px; white-space: normal; overflow: visible; font-size: 11px; line-height: 1.35; }
   .tool-dock { z-index: 14; }
   .tool-btn { min-height: 58px; }
   #canvas-container canvas { touch-action: none; }
