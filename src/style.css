@@ -1196,3 +1196,26 @@ html[dir="rtl"] .diagnostic-footer { direction: rtl; }
   .diagnostic-evidence button { grid-column: 2; }
   .diagnostic-footer { padding: 8px 14px; }
 }
+
+
+/* Final restoration certification uses the same instrument-station language. */
+.certification-overlay .diagnostic-shell { border-color: rgba(197,164,95,.48); }
+.certification-overlay .diagnostic-header { border-bottom: 1px solid rgba(230,215,183,.12); }
+.certification-overlay .diagnostic-workspace { padding-top: 20px; }
+.certification-overlay .diagnostic-evidence.is-failed {
+  border-color: rgba(213,163,90,.5);
+  background: rgba(213,163,90,.07);
+}
+.certification-overlay .diagnostic-evidence.is-observed {
+  border-color: rgba(88,164,119,.48);
+}
+.certification-overlay .diagnostic-submit { margin-top: 14px; }
+@media (max-width: 760px) {
+  .certification-overlay {
+    place-items: end center;
+    padding: 0 8px calc(58px + var(--safe-bottom));
+  }
+  .certification-overlay .diagnostic-shell {
+    max-height: min(52dvh, 460px);
+  }
+}
