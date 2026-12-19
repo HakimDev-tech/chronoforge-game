@@ -18,6 +18,7 @@ import { GearAssembly } from './mechanics/GearAssembly';
 import { GearTrain } from './mechanics/GearTrain';
 import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
+import { getDiagnosticMechanicalProfile, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading } from './diagnostics/DiagnosticMechanics';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
@@ -25,6 +26,7 @@ export interface DiagnosticInspectionMeasurement {
   readonly target: string;
   readonly position: readonly [number, number, number];
   readonly dimensions: readonly [number, number, number];
+  readonly reading: DiagnosticMechanicalReading;
 }
 
 export interface GameSnapshot {
@@ -253,6 +255,7 @@ export class ChronoforgeScene {
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void;
   } | null = null;
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
+  private diagnosticMechanicalProfile: DiagnosticMechanicalProfile | null = null;
   private rafId = 0;
   private clock = new THREE.Clock();
   private simulationElapsed = 0;
@@ -855,10 +858,18 @@ export class ChronoforgeScene {
    * Arms a one-shot inspection against the actual meshes used by the active instrument.
    * Evidence is recorded only after the player raycasts one of those meshes.
    */
+  public setDiagnosticCase(caseId: string | null): void {
+    this.cancelDiagnosticInspection();
+    this.diagnosticMechanicalProfile = caseId ? getDiagnosticMechanicalProfile(caseId) : null;
+  }
+
   public beginDiagnosticInspection(
     evidenceId: string,
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
   ): boolean {
+    const profile = this.diagnosticMechanicalProfile;
+    const reading = profile ? measureDiagnosticEvidence(profile.caseId, evidenceId) : null;
+    if (!reading) return false;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
       'needle-resistance': [this.needleGroup],
       'needle-wobble': [this.needleGroup],
@@ -1006,6 +1017,7 @@ export class ChronoforgeScene {
           target: `${inspection.evidenceId} / ${role}`,
           position: [Number(center.x.toFixed(3)), Number(center.y.toFixed(3)), Number(center.z.toFixed(3))],
           dimensions: [Number(size.x.toFixed(3)), Number(size.y.toFixed(3)), Number(size.z.toFixed(3))],
+          reading: measureDiagnosticEvidence(this.diagnosticMechanicalProfile?.caseId ?? '', inspection.evidenceId) ?? reading,
         };
         this.pendingDiagnosticInspection = null;
         this.clearDiagnosticInspectionHelpers();
@@ -1390,6 +1402,31 @@ export class ChronoforgeScene {
       this.hydraulicFloats.forEach((float, index) => {
         float.position.y = 0.68 + Math.sin(elapsed * 1.7 + index * Math.PI) * 0.12;
       });
+    }
+
+    if (this.diagnosticMechanicalProfile && !this.isCertified) {
+      const profile = this.diagnosticMechanicalProfile;
+      if (profile.faultFamily === 'transmission') {
+        this.gearTrain?.step(dt, 1.55 * profile.gearContinuity);
+      }
+      if (profile.faultFamily === 'alignment' && this.blueprint.kind === 'astrolabe') {
+        this.alignmentRings.forEach((ring, index) => {
+          ring.position.x = Math.sin(elapsed * 2.1 + index * 0.7) * profile.ringRunoutMm * 0.01;
+        });
+      }
+      if (profile.faultFamily === 'friction' && this.blueprint.kind === 'astrolabe') {
+        this.alignmentRings.forEach((ring, index) => {
+          const moving = Math.sin(elapsed * 2.8 + index) > -0.45;
+          if (moving) ring.rotation.z += dt * 0.16;
+        });
+      }
+      if (this.blueprint.kind === 'compass') {
+        const base = 0.8 + Math.sin(elapsed * 0.7) * (profile.needleDamping * 0.03);
+        this.needleGroup.rotation.y = base + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+      } else if (this.blueprint.kind === 'pocket_watch') {
+        const rateScale = 1 + profile.rateErrorSecondsPerDay / 86400;
+        this.needleGroup.rotation.y -= dt * 0.55 * rateScale;
+      }
     }
 
     if (this.isCertified) {
