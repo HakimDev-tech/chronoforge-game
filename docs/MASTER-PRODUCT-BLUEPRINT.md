@@ -513,6 +513,10 @@ Travaux :
 - rendre le démontage ciblé et contextuel ;
 - préserver la cinématique des engrenages et renforcer ses tests ;
 - construire un banc de test et une calibration propres à chaque instrument ;
+- distinguer les contrôles géométriques issus de l'état mécanique des essais dynamiques qui échantillonnent les transformations réelles de la scène pendant une fenêtre temporelle ;
+- pour la boussole, observer le déplacement et l'excursion de l'aiguille ; pour la montre, mesurer la vitesse angulaire de la transmission et la dérive de marche ; pour l'astrolabe, mesurer le faux-rond observé et la continuité de rotation des anneaux ;
+- chaque résultat dynamique doit exposer sa durée, son nombre d'échantillons, son unité, sa tolérance et sa provenance ; une simple validation de bouton ou une valeur statique ne constitue pas un essai dynamique ;
+- qualifier explicitement ces mesures comme observations du modèle logiciel simulé, jamais comme mesures physiques validées ou données de capteurs réels ;
 - améliorer les modèles 3D prioritaires et les matériaux ;
 - remplacer les emojis du HUD final par une iconographie SVG cohérente ;
 - affiner le feedback tactile et le foley mécanique ;
