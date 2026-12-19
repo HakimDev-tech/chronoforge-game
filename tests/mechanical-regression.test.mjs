@@ -40,9 +40,11 @@ test('replacement gear remains mounted and transmits the expected tooth ratio', 
   const original = driven.gear;
   const replacement = driven.installReplacement(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial));
 
-  assert.equal(original.visible, false);
+  assert.equal(original.parent, null);
   assert.equal(replacement.parent, driven.root);
   assert.equal(driven.gear, replacement);
+  assert.deepEqual(replacement.position.toArray(), original.position.toArray());
+  assert.deepEqual(replacement.rotation.toArray(), original.rotation.toArray());
   new GearTrain([driver, driven]).step(1, 2);
   assert.ok(Math.abs(driver.gear.rotation.y - 2) < 1e-9);
   assert.ok(Math.abs(driven.gear.rotation.y + 1) < 1e-9);
