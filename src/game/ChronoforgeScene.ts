@@ -201,6 +201,7 @@ export class ChronoforgeScene {
   private brokenGearMesh!: THREE.Mesh;
   private spareGearMesh!: THREE.Mesh;
   private spareGearHitArea!: THREE.Mesh;
+  private spareGearHalo!: THREE.Mesh;
   private screwTray!: THREE.Mesh;
   private extraGears: THREE.Mesh[] = [];
   private gearAssemblies: GearAssembly[] = [];
@@ -466,14 +467,14 @@ export class ChronoforgeScene {
     this.spareGearMesh.castShadow = true;
     this.spareGearMesh.userData = { role: 'spareGear' };
     this.scene.add(this.spareGearMesh);
-    const spareGearHalo = new THREE.Mesh(
+    this.spareGearHalo = new THREE.Mesh(
       new THREE.TorusGeometry(0.72, 0.035, 8, 48),
       new THREE.MeshBasicMaterial({ color: '#f0cf7b', transparent: true, opacity: 0.8 })
     );
-    spareGearHalo.rotation.x = Math.PI / 2;
-    spareGearHalo.position.set(3.35, 0.105, 2.18);
-    spareGearHalo.userData = { role: 'spareGearHalo' };
-    this.scene.add(spareGearHalo);
+    this.spareGearHalo.rotation.x = Math.PI / 2;
+    this.spareGearHalo.position.set(3.35, 0.105, 2.18);
+    this.spareGearHalo.userData = { role: 'spareGearHalo' };
+    this.scene.add(this.spareGearHalo);
     this.spareGearHitArea = new THREE.Mesh(
       new THREE.CylinderGeometry(0.82, 0.82, 0.32, 32),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
@@ -724,6 +725,8 @@ export class ChronoforgeScene {
     this.autoScrewActive = false;
 
     this.spareGearMesh.visible = true;
+    this.spareGearHalo.visible = true;
+    this.spareGearHitArea.visible = true;
     this.spareGearMesh.position.set(3.35, 0.16, 2.18);
     this.spareGearHitArea.position.set(3.35, 0.16, 2.18);
     this.spareGearMesh.rotation.set(0, 0, 0);
@@ -861,6 +864,8 @@ export class ChronoforgeScene {
             this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
             this.extraGears.push(this.replacementGear);
             this.spareGearMesh.visible = false;
+            this.spareGearHalo.visible = false;
+            this.spareGearHitArea.visible = false;
             this.replacementMounted = true;
           }
           this.foley.playGearSnap();
