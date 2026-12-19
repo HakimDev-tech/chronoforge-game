@@ -38,8 +38,10 @@
 - [x] Ajouter les métadonnées de partage et de référencement de base
 - [x] Mettre à jour la documentation d'état du projet
 - [ ] Mesurer le poids réel des bundles et vérifier le chargement sous sous-chemin
-- [ ] Profilage WebGL et réglages adaptatifs pour appareils mobiles modestes
-- [ ] Vérifier pause/reprise du rendu lorsque l'onglet est masqué
+- [x] Ajouter un profil de rendu contraint basé sur le pointeur tactile et le nombre de cœurs CPU (anticrénelage, ratio de pixels et ombres réduits)
+- [x] Suspendre la boucle de rendu lorsque l'onglet est masqué et la reprendre à son retour
+- [ ] Profiler WebGL sur appareils modestes et ajuster les seuils à partir de mesures réelles
+- [ ] Vérifier pause/reprise et stabilité du delta temporel sur navigateurs cibles
 
 ### 4.2 — Compatibilité portails
 - [ ] Définir un paquet HTML5 autonome et documenter la procédure d'export
