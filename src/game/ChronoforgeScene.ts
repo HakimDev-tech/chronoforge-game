@@ -224,7 +224,7 @@ export class ChronoforgeScene {
     }
     if (this.pointerSession.activePointerId !== null && !this.pointerSession.matches(event.pointerId)) return;
     this.updatePointer(event);
-    if (this.pointerSession.activePointerId !== null && this.currentTool === 'brush') {
+    if (this.pointerSession.activePointerId !== null && this.currentTool === 'brush' && !this.suppressBrushUntilPointerRelease) {
       event.preventDefault();
       this.handleInteraction(true);
     }
@@ -234,6 +234,7 @@ export class ChronoforgeScene {
     this.brushStroke.reset();
   };
   private readonly handlePointerUp = (event: PointerEvent): void => {
+    if (this.pointerSession.matches(event.pointerId)) this.suppressBrushUntilPointerRelease = false;
     if (event.pointerType === 'touch') {
       if (this.pendingTouchTapId === event.pointerId && !this.touchGestureActive && !this.singleTouchPanActive && (this.currentTool !== 'brush' || this.pendingDiagnosticRepair !== null)) {
         this.updatePointer(event);
@@ -247,6 +248,7 @@ export class ChronoforgeScene {
     this.finishPointer(event.pointerId);
   };
   private readonly handlePointerCancel = (event: PointerEvent): void => {
+    if (this.pointerSession.matches(event.pointerId)) this.suppressBrushUntilPointerRelease = false;
     if (event.pointerType === 'touch') {
       if (this.pendingTouchTapId === event.pointerId) this.pendingTouchTapId = null;
       this.touchPointers.delete(event.pointerId);
@@ -266,6 +268,7 @@ export class ChronoforgeScene {
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
   private diagnosticMechanicalProfile: DiagnosticMechanicalProfile | null = null;
   private pendingDiagnosticRepair: PendingDiagnosticRepair | null = null;
+  private suppressBrushUntilPointerRelease = false;
   private readonly completedDiagnosticRepairIds = new Set<string>();
   private rafId = 0;
   private clock = new THREE.Clock();
@@ -950,6 +953,7 @@ export class ChronoforgeScene {
     const pending = this.pendingDiagnosticRepair;
     if (!pending) return;
     this.completedDiagnosticRepairIds.add(pending.interventionId);
+    if (pending.interventionId === 'clean-bearing' || pending.interventionId === 'clean-ring-track') this.suppressBrushUntilPointerRelease = true;
     if (this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
       && this.completedDiagnosticRepairIds.has('clean-bearing')
       && this.completedDiagnosticRepairIds.has('lubricate-bearing')) {
