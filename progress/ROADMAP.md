@@ -26,9 +26,9 @@
 - [x] Horloge hydraulique 3D et puzzle de calibration des valves
 - [x] Interface de gestion responsive et traductions FR / EN / AR
 - [x] Nettoyage des événements et ressources Three.js à la destruction/reconstruction
-- [ ] Validation du build TypeScript/Vite sur la branche Phase 3
-- [ ] Playtest économie, calibration et ergonomie mobile
-- [ ] Vérification visuelle et audio finale de conformité
+- [x] Validation du build TypeScript/Vite sur la branche Phase 3 (CI réussie après fusion de la PR #6)
+- [ ] Playtest manuel économie, calibration et ergonomie tactile sur appareil mobile réel
+- [ ] Vérification visuelle et audio finale de conformité sur les niveaux et appareils cibles
 
 ## Phase 4 — Portails Web 0$
 - [ ] Optimisation bundle et tactile mobile
