@@ -665,3 +665,71 @@ button {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Mobile-first task drawer: keep the mechanism visible during play. */
+.tasks-toggle {
+  display: none;
+  border: 1px solid rgba(140, 109, 39, .55);
+  border-radius: 5px;
+  background: #1b3b2d;
+  color: #f0cf7b;
+  min-height: 30px;
+  padding: 4px 9px;
+  font: 700 10px/1 inherit;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .order-ticket {
+    top: auto;
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    bottom: calc(74px + var(--safe-bottom));
+    width: auto;
+    max-height: 52px;
+    overflow: hidden;
+    padding: 7px 9px;
+    border-top-width: 3px;
+    transition: max-height .22s ease, padding .22s ease;
+    z-index: 12;
+  }
+  .ticket-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-height: 30px;
+    font-size: 10px;
+  }
+  .ticket-tag {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+  .tasks-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .checklist, .hint-text { display: none; }
+  .ticket-progress { margin-top: 5px; height: 4px; }
+  body.mobile-tasks-open .order-ticket {
+    bottom: calc(72px + var(--safe-bottom));
+    max-height: min(48dvh, 370px);
+    overflow-y: auto;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  }
+  body.mobile-tasks-open .ticket-header { margin-bottom: 7px; padding-bottom: 6px; border-bottom: 1px dashed rgba(42,33,24,.25); }
+  body.mobile-tasks-open .checklist { display: flex; gap: 9px; font-size: 12px; }
+  body.mobile-tasks-open .checklist li { min-height: 28px; gap: 7px; }
+  body.mobile-tasks-open .checklist li em { font-size: 11px; }
+  body.mobile-tasks-open .hint-text { display: block; margin-top: 9px; font-size: 11px; line-height: 1.35; }
+  .tool-dock { z-index: 14; }
+  .tool-btn { min-height: 58px; }
+  #canvas-container canvas { touch-action: none; }
+}
+@media (max-width: 390px) {
+  .order-ticket { bottom: calc(70px + var(--safe-bottom)); }
+  body.mobile-tasks-open .order-ticket { bottom: calc(70px + var(--safe-bottom)); }
+  .tool-dock { bottom: calc(5px + var(--safe-bottom)); }
+  .tool-btn { min-height: 54px; }
+}
