@@ -15,7 +15,7 @@
 - [x] Scripts de clips ASMR
 - [x] Workflow GitHub Pages ajouté sur main
 
-## Phase 3 — Progression & Automatisation
+## Phase 3 — Progression & Automatisation ✅
 - [x] Économie CF centralisée et sauvegarde v2 avec migration
 - [x] Boutique : brosse, cliquet, auto-vis et bonus de certification
 - [x] Bac ultrasonique avec production de pièces nettoyées
@@ -26,14 +26,34 @@
 - [x] Horloge hydraulique 3D et puzzle de calibration des valves
 - [x] Interface de gestion responsive et traductions FR / EN / AR
 - [x] Nettoyage des événements et ressources Three.js à la destruction/reconstruction
-- [x] Validation du build TypeScript/Vite sur la branche Phase 3 (CI réussie après fusion de la PR #6)
-- [ ] Playtest manuel économie, calibration et ergonomie tactile sur appareil mobile réel
-- [ ] Vérification visuelle et audio finale de conformité sur les niveaux et appareils cibles
+- [x] Correctifs ergonomie tactile, plateau de vis adaptatif et calibration du chronographe
+- [x] Build TypeScript/Vite et déploiement GitHub Pages vérifiés
+- [x] Playtest et vérification visuelle/audio finale confirmés par le propriétaire du projet
 
-## Phase 4 — Portails Web 0$
-- [ ] Optimisation bundle et tactile mobile
-- [ ] Adaptateurs SDK de plateformes, uniquement après validation des règles éditeur
-- [ ] Soumission itch.io et portails Web
+## Phase 4 — Portails Web 0 $ (en cours)
+
+### 4.1 — Préparation technique
+- [x] Découper Three.js dans un chunk fournisseur indépendant
+- [x] Réduire le seuil d'assets intégrés pour éviter d'embarquer inutilement des fichiers dans le JavaScript
+- [x] Ajouter les métadonnées de partage et de référencement de base
+- [x] Mettre à jour la documentation d'état du projet
+- [ ] Mesurer le poids réel des bundles et vérifier le chargement sous sous-chemin
+- [x] Ajouter un profil de rendu contraint basé sur le pointeur tactile et le nombre de cœurs CPU (anticrénelage, ratio de pixels et ombres réduits)
+- [x] Suspendre la boucle de rendu lorsque l'onglet est masqué et la reprendre à son retour
+- [ ] Profiler WebGL sur appareils modestes et ajuster les seuils à partir de mesures réelles
+- [ ] Vérifier pause/reprise et stabilité du delta temporel sur navigateurs cibles
+
+### 4.2 — Compatibilité portails
+- [ ] Définir un paquet HTML5 autonome et documenter la procédure d'export
+- [ ] Vérifier les exigences de chaque portail (format, iframe, stockage, audio, SDK, politique de contenu)
+- [ ] Ajouter uniquement les adaptateurs SDK réellement requis, derrière des interfaces optionnelles
+- [ ] Vérifier le fonctionnement sans SDK et sans compte éditeur
+
+### 4.3 — Distribution
+- [ ] Préparer la page de présentation et les médias de CHRONOFORGE
+- [ ] Soumettre à itch.io en HTML5
+- [ ] Évaluer puis soumettre à d'autres portails Web gratuits adaptés
+- [ ] Vérifier les builds publiés, les contrôles de contenu et les retours joueurs
 
 ## Phase 5 — Autofinancement Steam
 - [ ] Financer Steam Direct par les revenus du jeu Web

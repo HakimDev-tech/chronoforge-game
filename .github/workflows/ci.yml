@@ -20,6 +20,12 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: TypeScript and production build
         run: npm run build
+      - name: Verify portal-ready output
+        run: |
+          test -s dist/index.html
+          test -d dist/assets
+          grep -q './assets/' dist/index.html
+          find dist/assets -maxdepth 1 -type f -name 'three-vendor-*.js' | grep -q .

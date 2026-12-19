@@ -1,0 +1,59 @@
+# Phase 4 — Préparation et distribution sur les portails Web
+
+## Objectif
+
+Transformer le build Vite actuel en un paquet HTML5/WebGL léger, stable et portable, puis le distribuer sur des portails qui acceptent les jeux Web sans exiger de budget initial.
+
+Le jeu doit rester pleinement jouable sans SDK tiers. Les SDK de portails sont des intégrations optionnelles, ajoutées uniquement lorsqu'un portail ciblé les exige et après vérification de sa documentation et de ses règles éditeur.
+
+## Contraintes non négociables
+
+- Conserver le gameplay Three.js, la cinématique des engrenages et les interactions tactiles validées.
+- Conserver le support français, anglais et arabe RTL.
+- Conserver les sauvegardes locales et prévoir un comportement dégradé si le stockage est bloqué par une iframe.
+- Aucun SDK publicitaire, achat intégré ou suivi tiers ajouté par défaut.
+- Aucune publicité ne doit bloquer une action obligatoire ou la progression.
+- Le build doit fonctionner depuis un chemin relatif et dans un contexte d'intégration iframe lorsque le portail l'autorise.
+- Ne jamais déclarer une soumission ou une validation éditeur comme effectuée sans preuve.
+
+## Livrables et critères d'acceptation
+
+### 4.1 Préparation technique
+- Rapport avant/après sur la taille des fichiers JavaScript et CSS produits.
+- Vérification des chemins d'assets sur GitHub Pages et sous un sous-chemin de test.
+- Profilage sur desktop et appareil mobile modeste : FPS, temps de démarrage, mémoire GPU et interactions.
+- Réglages adaptatifs de rendu documentés et sans régression visuelle majeure.
+- Boucle de rendu suspendue lorsque la page est masquée, puis reprise proprement.
+
+**Implémentation initiale :** le rendu contraint est activé sur pointeur tactile ou appareil détecté avec quatre cœurs CPU ou moins : ratio de pixels plafonné à 1,35, anticrénelage désactivé et carte d'ombre réduite à 1024 px. Les autres appareils sont plafonnés à 1,75 et conservent les ombres 2048 px. Le rendu est suspendu sur `visibilitychange` et redémarre avec une horloge réinitialisée au retour de l'onglet.
+
+Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS et un contrôle visuel sur appareils réels.
+
+### 4.2 Compatibilité portails
+- Procédure reproductible pour produire une archive HTML5 autonome.
+- Matrice de compatibilité par portail : formats acceptés, limites de taille, iframe, stockage, audio, SDK et règles de contenu.
+- Adaptateurs SDK isolés et facultatifs, sans coupler le cœur du jeu à un fournisseur.
+- Mode autonome vérifié sans SDK.
+
+### 4.3 Distribution
+- Page de présentation avec description, captures d'écran, commandes, langues et exigences.
+- Archive de production validée et testée.
+- Soumission itch.io HTML5, puis soumissions aux portails retenus selon leurs conditions.
+- Suivi des validations, refus, changements demandés et métriques disponibles.
+
+## Décisions déjà prises
+
+- Hébergement public de référence : GitHub Pages.
+- Build : Vite, sortie `dist/`, chemins relatifs `base: './'`.
+- Découpage fournisseur : Three.js dans un chunk séparé pour permettre son cache indépendant.
+- SDK : aucun choix fournisseur à ce stade.
+- Monétisation : aucune intégration tant que la distribution et les règles éditeur ne sont pas vérifiées.
+
+## Journal
+
+### 19 décembre 2026
+- Démarrage de la Phase 4.
+- Ajout du découpage Three.js dans un chunk fournisseur.
+- Réduction du seuil d'assets inline de 4 Ko à 2 Ko.
+- Ajout des métadonnées descriptives et Open Graph.
+- Mise à jour de la roadmap et du README après confirmation de clôture de la Phase 3.

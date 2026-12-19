@@ -9,6 +9,7 @@ Jeu de simulation mécanique en 3D : démonter, nettoyer, diagnostiquer et resta
 - Sauvegarde : localStorage versionné avec migration
 - Langues : français, anglais et arabe avec RTL
 - Plateforme cible : navigateur desktop et mobile
+- Distribution visée : portails Web compatibles HTML5/WebGL, en priorité sans frais initiaux
 
 ## Charte de conformité
 
@@ -17,6 +18,7 @@ Jeu de simulation mécanique en 3D : démonter, nettoyer, diagnostiquer et resta
 - Aucun hasard payant, lootbox, pari ou gambling.
 - Aucun élément magique, occulte, alcool, romance ou gore.
 - L'astrolabe est présenté comme un instrument scientifique de mesure et de géométrie.
+- Aucun SDK publicitaire ou SDK éditeur n'est chargé sans vérification préalable des règles, du consentement requis et de la compatibilité avec l'hébergement ciblé.
 
 ## Gameplay actuel
 
@@ -42,7 +44,10 @@ Les productions hors ligne sont calculées à partir d'horodatages, plafonnées 
 npm install
 npm run dev
 npm run build
+npm run preview
 ~~~
+
+Le build de production est généré dans `dist/`. Les chemins d'assets sont relatifs afin de permettre un hébergement sous un sous-chemin, notamment GitHub Pages et les portails qui acceptent un paquet HTML5.
 
 ## Structure
 
@@ -57,11 +62,12 @@ docs/           # GDD, architecture, conformité et recherche
 progress/       # Roadmap, journal et décisions
 ~~~
 
-## État
+## État du projet
 
-- Phase 0 : conception et documentation
-- Phase 1 : prototype 3D PBR
-- Phase 2 : vertical slice multi-artefacts
-- Phase 3 : économie, améliorations, automatisation et deux artefacts avancés — implémentation en cours de validation
+- Phase 0 : conception et documentation — terminée
+- Phase 1 : prototype 3D PBR — terminée
+- Phase 2 : vertical slice multi-artefacts — terminée
+- Phase 3 : progression, économie et automatisation — terminée
+- Phase 4 : optimisation et distribution Web — en cours
 
-Consulter la roadmap et le journal de progression.
+Consulter [la roadmap](progress/ROADMAP.md) et le journal des retours joueurs.
