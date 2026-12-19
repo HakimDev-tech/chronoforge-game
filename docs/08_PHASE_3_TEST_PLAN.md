@@ -36,3 +36,7 @@ Le workflow CI valide TypeScript et la compilation Vite. Les scénarios ci-desso
 - [ ] Aucun fichier ou événement musical n'est introduit.
 - [ ] Les sons ajoutés restent des bruitages mécaniques non mélodiques.
 - [ ] Aucun personnage, visage ou symbole occulte n'est présent.
+
+
+## Statut CI
+La compilation TypeScript et le build Vite sont exécutés automatiquement par le workflow CI sur chaque push. La validation navigateur reste manuelle.
