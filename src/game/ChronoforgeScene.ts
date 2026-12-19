@@ -16,6 +16,7 @@ import {
 import { ToolCursor3D } from '../render/ToolModels3D';
 import { GearAssembly } from './mechanics/GearAssembly';
 import { GearTrain } from './mechanics/GearTrain';
+import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
@@ -186,6 +187,9 @@ export class ChronoforgeScene {
   private simulationElapsed = 0;
   private isDisposed = false;
   private isConstrainedDevice = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private cameraBaseZ = 6.2;
+  private cameraPanScale = 0.35;
 
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) this.pauseRuntime();
@@ -827,7 +831,7 @@ export class ChronoforgeScene {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    this.cameraTargetOffset.set(this.pointer.x * 0.35, this.pointer.y * 0.25);
+    this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
     if (this.raycaster.ray.intersectPlane(this.workPlane, this.planeHit)) {
@@ -893,7 +897,7 @@ export class ChronoforgeScene {
           const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
           if (assembly) {
             this.replacementGear = assembly.installReplacement(this.spareGearMesh);
-            this.replacementGear.position.set(0, 0, 0);
+            this.replacementGearTarget.copy(this.replacementGear.position);
             this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
             this.extraGears.push(this.replacementGear);
             this.spareGearMesh.visible = false;
@@ -995,6 +999,12 @@ export class ChronoforgeScene {
     window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('pointercancel', this.handlePointerCancel);
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(this.handleResize);
+      this.resizeObserver.observe(this.container);
+    }
     window.addEventListener('blur', this.handleWindowBlur);
     window.addEventListener('focus', this.handleWindowFocus);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
@@ -1003,12 +1013,12 @@ export class ChronoforgeScene {
   private updateCameraForViewport(): void {
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
-    const aspect = width / height;
-    this.camera.aspect = aspect;
-    // Portrait screens need a wider world-space view so the complete artifact and
-    // its spare parts remain visible instead of being cropped by the narrow frustum.
-    const portraitFactor = aspect < 1 ? Math.min(1.9, 1 / Math.max(0.52, aspect)) : 1;
-    this.camera.position.set(0, 7.6 + (portraitFactor - 1) * 1.25, 6.2 + (portraitFactor - 1) * 3.1);
+    const framing = getViewportFraming(width, height);
+    this.camera.aspect = framing.aspect;
+    this.camera.fov = framing.verticalFov;
+    this.camera.position.set(0, 7.6, 6.2);
+    this.cameraBaseZ = 6.2;
+    this.cameraPanScale = framing.pointerPanScale;
     this.camera.updateProjectionMatrix();
   }
 
@@ -1085,7 +1095,7 @@ export class ChronoforgeScene {
     }
 
     const targetCamX = this.cameraTargetOffset.x;
-    const targetCamZ = 6.2 - this.cameraTargetOffset.y;
+    const targetCamZ = this.cameraBaseZ - this.cameraTargetOffset.y;
     this.camera.position.x += (targetCamX - this.camera.position.x) * dt * 3;
     this.camera.position.z += (targetCamZ - this.camera.position.z) * dt * 3;
     this.camera.lookAt(0, 0.2, 0.2);
@@ -1183,6 +1193,10 @@ export class ChronoforgeScene {
     window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('pointercancel', this.handlePointerCancel);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener('blur', this.handleWindowBlur);
     window.removeEventListener('focus', this.handleWindowFocus);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);

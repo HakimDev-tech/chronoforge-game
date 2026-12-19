@@ -50,3 +50,14 @@ test('brush sampler rejects invalid interpolation spacing', () => {
   assert.throws(() => new BrushStrokeSampler(0), RangeError);
   assert.throws(() => new BrushStrokeSampler(Number.NaN), RangeError);
 });
+
+
+test('responsive camera framing preserves horizontal coverage in portrait and landscape', async () => {
+  const { getViewportFraming } = await import('../src/game/ViewportFraming.ts');
+  const portrait = getViewportFraming(390, 844);
+  const landscape = getViewportFraming(844, 475);
+  assert.ok(portrait.verticalFov > landscape.verticalFov);
+  assert.ok(Math.abs(portrait.horizontalFov - landscape.horizontalFov) < 0.1);
+  assert.ok(portrait.pointerPanScale < landscape.pointerPanScale);
+  assert.equal(portrait.aspect, 390 / 844);
+});
