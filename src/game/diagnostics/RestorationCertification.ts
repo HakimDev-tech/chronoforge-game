@@ -72,17 +72,34 @@ export function runRestorationTestStep(
   if (!assemblyComplete || session.caseId !== state.caseId) return null;
   const step = session.protocol.find((item) => item.id === stepId);
   if (!step || session.results[stepId]) return null;
-  const reading = isRuntimeRestorationStep(stepId)
-    ? runtimeReading
-    : measureRestorationEvidence(session.caseId, step.evidenceId, state);
+  if (isRuntimeRestorationStep(stepId)) {
+    if (!runtimeReading) return null;
+    return {
+      ...session,
+      results: {
+        ...session.results,
+        [step.id]: {
+          stepId: step.id,
+          reading: runtimeReading,
+          passed: runtimeReading.status === 'in-tolerance',
+          source: 'runtime-scene-transform',
+        },
+      },
+    };
+  }
+
+  const reading = measureRestorationEvidence(session.caseId, step.evidenceId, state);
   if (!reading) return null;
   return {
     ...session,
     results: {
       ...session.results,
-      [step.id]: 'source' in reading
-        ? { stepId: step.id, reading, passed: reading.status === 'in-tolerance', source: 'runtime-scene-transform' }
-        : { stepId: step.id, reading, passed: reading.status === 'in-tolerance', source: 'mechanical-state' },
+      [step.id]: {
+        stepId: step.id,
+        reading,
+        passed: reading.status === 'in-tolerance',
+        source: 'mechanical-state',
+      },
     },
   };
 }
