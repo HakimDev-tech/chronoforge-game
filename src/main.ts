@@ -370,6 +370,8 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     diagnosticTestBench = null;
     certificationMechanicalState = null;
     restorationCertification = null;
+    activeRestorationTestStep = null;
+    scene?.cancelRestorationMeasurement();
     certificationPanel.hidden = true;
     diagnosticRepairArmed = null;
     scene?.cancelDiagnosticRepair();
@@ -386,6 +388,8 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   diagnosticTestBench = null;
   certificationMechanicalState = null;
   restorationCertification = null;
+  activeRestorationTestStep = null;
+  scene?.cancelRestorationMeasurement();
   certificationPanel.hidden = true;
   diagnosticRepairArmed = null;
   diagnosticInspectionPending = null;
