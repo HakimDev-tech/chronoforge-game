@@ -144,4 +144,12 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
   await expect(panel.locator('.diagnostic-stage-heading p').last()).toContainText('2 / 2');
   expect(pageErrors).toEqual([]);
+
+  // The diagnostic test bench is also gated by the completed repair state.
+  await panel.locator('[data-bench-step="pivot-freedom"]').click();
+  await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
+  await expect(panel.locator('[data-action="continue-restoration"]')).toBeVisible();
+  await panel.locator('[data-action="continue-restoration"]').click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
 });
