@@ -79,7 +79,8 @@ function createGearGeometry(outerRadius: number, innerRadius: number, teeth: num
     const a4 = a0 + step * 0.72;
 
     const rRoot = outerRadius * 0.84;
-    const rTip = outerRadius - (outerRadius - rRoot) * Math.max(0, Math.min(1, toothWearRatio));
+    const isWornTooth = toothWearRatio > 0 && i % 4 === 1;
+    const rTip = outerRadius - (outerRadius - rRoot) * (isWornTooth ? Math.max(0, Math.min(1, toothWearRatio)) : 0);
     if (i === 0) shape.moveTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
     else shape.lineTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
 
@@ -887,10 +888,12 @@ export class ChronoforgeScene {
     const misalignedCompass = caseId === 'compass-axis-alignment';
     this.needleGroup.position.x = misalignedCompass ? 0.035 : 0;
     const contaminatedBearing = caseId === 'compass-bearing-friction';
+    const contaminatedPivot = this.pivots[this.pivots.length - 1];
     this.pivots.forEach((pivot) => {
+      const isContaminated = contaminatedBearing && pivot === contaminatedPivot;
       const material = pivot.mesh.material as THREE.MeshStandardMaterial;
-      material.color.set(contaminatedBearing ? '#76505a' : '#a82834');
-      material.roughness = contaminatedBearing ? 0.72 : 0.22;
+      material.color.set(isContaminated ? '#76505a' : '#a82834');
+      material.roughness = isContaminated ? 0.72 : 0.22;
       pivot.mesh.userData.cleaned = false;
     });
     const contaminatedTrack = caseId === 'astrolabe-ring-friction';
@@ -959,8 +962,11 @@ export class ChronoforgeScene {
     };
 
     if (state.bearingContamination > 5) {
-      for (const pivot of this.pivots) {
-        const position = pivot.mesh.position.clone();
+      const affectedPivots = state.caseId === 'compass-bearing-friction' ? this.pivots.slice(-1) : this.pivots;
+      this.dynamicGroup.updateWorldMatrix(true, false);
+      for (const pivot of affectedPivots) {
+        const position = pivot.mesh.getWorldPosition(new THREE.Vector3());
+        this.dynamicGroup.worldToLocal(position);
         position.y += 0.035;
         addResidue(position, 0.072, Math.max(3, Math.round(state.bearingContamination / 6)), 0.012, 0.18);
       }
@@ -1232,7 +1238,9 @@ export class ChronoforgeScene {
       'needle-resistance': [this.needleGroup],
       'needle-wobble': [this.needleGroup],
       'rate-drift': [this.needleGroup],
-      'bearing-deposit': this.pivots.map((pivot) => pivot.mesh),
+      'bearing-deposit': profile.caseId === 'compass-bearing-friction'
+        ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
+        : this.pivots.map((pivot) => pivot.mesh),
       'pivot-offset': this.pivots.map((pivot) => pivot.mesh),
       'central-axis-offset': this.pivots.map((pivot) => pivot.mesh),
       'tooth-wear': [this.brokenGearMesh],
