@@ -31,6 +31,10 @@ Le jeu doit rester pleinement jouable sans SDK tiers. Les SDK de portails sont d
 
 Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS et un contrôle visuel sur appareils réels.
 
+**Baseline du build CI (19 décembre 2026) :** CSS 15,1 KiB brut / 3,8 KiB gzip / 3,3 KiB Brotli ; JavaScript applicatif 65,8 / 20,0 / 17,3 KiB ; chunk Three.js 494,6 / 125,9 / 103,6 KiB. Total JS + CSS : **575,5 KiB brut / 149,7 KiB gzip / 124,3 KiB Brotli**. Les images, polices et autres ressources statiques ne sont pas incluses.
+
+**Budgets bloquants CI :** total gzip ≤ 180 KiB, total Brotli ≤ 150 KiB, chunk Three.js gzip ≤ 145 KiB. Ces plafonds donnent environ 20 % de marge au-dessus de la baseline mesurée ; ils seront révisés si une optimisation ou un changement fonctionnel le justifie.
+
 ### 4.2 Compatibilité portails
 - Procédure reproductible pour produire une archive HTML5 autonome.
 - Matrice de compatibilité par portail : formats acceptés, limites de taille, iframe, stockage, audio, SDK et règles de contenu.
@@ -57,6 +61,8 @@ Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS e
 - Ajout d'un rapport automatique de taille des bundles JS/CSS : brut, gzip et Brotli.
 - Publication du rapport dans le résumé CI et comme artefact téléchargeable pendant 30 jours.
 - Suppression d'une allocation de `Vector3` à chaque frame dans l'animation de l'engrenage de remplacement, au profit d'une cible réutilisée.
+- Première baseline mesurée : 575,5 KiB brut / 149,7 KiB gzip / 124,3 KiB Brotli pour JS + CSS.
+- Ajout de budgets bloquants CI : 180 KiB gzip total, 150 KiB Brotli total et 145 KiB gzip pour le chunk Three.js.
 
 ### 19 décembre 2026 — Démarrage
 - Démarrage de la Phase 4.
