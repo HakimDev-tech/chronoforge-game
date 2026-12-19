@@ -22,6 +22,13 @@ import { getDiagnosticMechanicalProfile, measureDiagnosticEvidence, type Diagnos
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
+export type DiagnosticRepairTool = 'screwdriver' | 'brush' | 'tweezers' | 'oil';
+interface PendingDiagnosticRepair {
+  readonly interventionId: string;
+  readonly onCompleted: (interventionId: string) => void;
+  stage: 'remove-gear' | 'install-gear';
+}
+
 export interface DiagnosticInspectionMeasurement {
   readonly target: string;
   readonly position: readonly [number, number, number];
@@ -257,6 +264,7 @@ export class ChronoforgeScene {
   } | null = null;
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
   private diagnosticMechanicalProfile: DiagnosticMechanicalProfile | null = null;
+  private pendingDiagnosticRepair: PendingDiagnosticRepair | null = null;
   private rafId = 0;
   private clock = new THREE.Clock();
   private simulationElapsed = 0;
@@ -872,6 +880,211 @@ export class ChronoforgeScene {
     }
   }
 
+  public armDiagnosticRepair(
+    interventionId: string,
+    onCompleted: (interventionId: string) => void,
+  ): boolean {
+    const supported = new Set([
+      'clean-bearing', 'lubricate-bearing', 'realign-axis', 'replace-worn-gear',
+      'verify-mesh', 'adjust-regulator', 'realign-concentric-axis', 'calibrate-rings',
+      'clean-ring-track', 'lubricate-ring-bearing',
+    ]);
+    if (!supported.has(interventionId) || this.pendingDiagnosticRepair) return false;
+    this.pendingDiagnosticRepair = {
+      interventionId,
+      onCompleted,
+      stage: interventionId === 'replace-worn-gear' ? 'remove-gear' : 'install-gear',
+    };
+    return true;
+  }
+
+  public cancelDiagnosticRepair(): void {
+    this.pendingDiagnosticRepair = null;
+  }
+
+  private completeDiagnosticRepair(): void {
+    const pending = this.pendingDiagnosticRepair;
+    if (!pending) return;
+    this.pendingDiagnosticRepair = null;
+    pending.onCompleted(pending.interventionId);
+  }
+
+  private handleDiagnosticRepairInteraction(isDrag: boolean): boolean {
+    const pending = this.pendingDiagnosticRepair;
+    if (!pending) return false;
+    if (isDrag) return true;
+
+    const hit = (targets: THREE.Object3D[]): THREE.Intersection<THREE.Object3D> | null => {
+      const visible = targets.filter((target) => target && target.visible);
+      return this.raycaster.intersectObjects(visible, true)[0] ?? null;
+    };
+    const pivotTargets = this.pivots.map((pivot) => pivot.mesh);
+    const ringTargets = this.alignmentRings;
+    const finish = (): void => {
+      this.toolCursor.triggerAction();
+      this.foley.playGearSnap();
+      this.completeDiagnosticRepair();
+      this.emitSnapshot();
+    };
+
+    switch (pending.interventionId) {
+      case 'clean-bearing': {
+        const target = hit(pivotTargets);
+        if (!target) return true;
+        const mesh = target.object as THREE.Mesh;
+        mesh.userData.cleaned = true;
+        const material = mesh.material as THREE.MeshStandardMaterial;
+        material.color.set('#d75b62');
+        material.roughness = 0.28;
+        this.spawnDustBurst(target.point, 5);
+        this.foley.playBrushScrub();
+        finish();
+        return true;
+      }
+      case 'lubricate-bearing': {
+        const target = hit(pivotTargets);
+        if (!target) return true;
+        const index = Number(target.object.userData.index);
+        const pivot = this.pivots[index];
+        if (!pivot) return true;
+        pivot.oiled = true;
+        this.foley.playOilDrop();
+        finish();
+        return true;
+      }
+      case 'realign-axis': {
+        const needleTargets = this.needleGroup.children;
+        const target = hit([...needleTargets, ...pivotTargets]);
+        if (!target) return true;
+        this.needleGroup.position.x = 0;
+        this.needleGroup.rotation.z = 0;
+        if (this.diagnosticMechanicalProfile) {
+          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, needleWobbleRadians: 0.008 };
+        }
+        finish();
+        return true;
+      }
+      case 'replace-worn-gear': {
+        if (pending.stage === 'remove-gear' && !this.hasBrokenGearRemoved && !this.gearTransitionBusy) {
+          const target = hit([this.brokenGearMesh]);
+          if (!target) return true;
+          const oldGear = this.brokenGearMesh;
+          oldGear.userData.assemblyLocalTransform = {
+            position: oldGear.position.toArray() as [number, number, number],
+            rotation: oldGear.rotation.toArray() as [number, number, number, string],
+            scale: oldGear.scale.toArray() as [number, number, number],
+          };
+          oldGear.updateWorldMatrix(true, false);
+          this.scene.attach(oldGear);
+          this.gearReturnAnimation = {
+            mesh: oldGear, from: oldGear.position.clone(),
+            to: new THREE.Vector3(3.35, 0.17, -0.45),
+            elapsed: 0, duration: 0.82, startRotationY: oldGear.rotation.y,
+          };
+          this.gearTransitionBusy = true;
+          return true;
+        }
+        if (pending.stage === 'install-gear' && this.hasBrokenGearRemoved && !this.gearReplaced && !this.gearTransitionBusy) {
+          const target = hit([this.spareGearHitArea]);
+          if (!target) return true;
+          const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
+          if (!assembly) return true;
+          this.spareGearMesh.updateWorldMatrix(true, false);
+          const startWorld = this.spareGearMesh.getWorldPosition(new THREE.Vector3());
+          assembly.root.updateWorldMatrix(true, false);
+          const startLocal = assembly.root.worldToLocal(startWorld);
+          this.replacementGear = assembly.installReplacement(this.spareGearMesh, true);
+          this.replacementGearTarget.copy(this.replacementGear.position);
+          this.replacementGear.position.copy(startLocal);
+          this.replacementGearAnimation = {
+            from: startLocal.clone(), to: this.replacementGearTarget.clone(),
+            elapsed: 0, duration: 0.9, startRotationY: this.replacementGear.rotation.y,
+          };
+          this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
+          this.extraGears.push(this.replacementGear);
+          this.spareGearMesh.visible = false;
+          this.spareGearHalo.visible = false;
+          this.spareGearHitArea.visible = false;
+          this.replacementMounted = true;
+          this.gearTransitionBusy = true;
+        }
+        return true;
+      }
+      case 'verify-mesh': {
+        const target = hit(this.replacementGear ? [this.replacementGear] : []);
+        if (!target) return true;
+        this.replacementGear!.rotation.y += 0.12;
+        if (this.diagnosticMechanicalProfile) {
+          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, gearContinuity: 1 };
+        }
+        finish();
+        return true;
+      }
+      case 'adjust-regulator': {
+        const target = this.regulatorLever ? hit([this.regulatorLever]) : null;
+        if (!target || !this.regulatorLever) return true;
+        this.regulatorLever.userData.calibrationStep = 3;
+        this.regulatorLever.rotation.y = 0;
+        (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
+        this.calibrated = true;
+        if (this.diagnosticMechanicalProfile) {
+          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, rateErrorSecondsPerDay: 0 };
+        }
+        finish();
+        return true;
+      }
+      case 'realign-concentric-axis': {
+        const target = hit(ringTargets);
+        if (!target) return true;
+        this.alignmentRings.forEach((ring) => { ring.position.x = 0; ring.position.z = 0; });
+        if (this.diagnosticMechanicalProfile) {
+          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, ringRunoutMm: 0.02 };
+        }
+        finish();
+        return true;
+      }
+      case 'calibrate-rings': {
+        const target = hit(ringTargets);
+        if (!target) return true;
+        const ring = target.object as THREE.Mesh;
+        const index = Number(ring.userData.index);
+        const targets = [Math.PI / 3, (2 * Math.PI) / 3, Math.PI];
+        if (!Number.isInteger(index) || !targets[index]) return true;
+        ring.rotation.y = targets[index];
+        ring.userData.calibrated = true;
+        if (this.alignmentRings.every((item) => item.userData.calibrated === true)) finish();
+        else {
+          this.toolCursor.triggerAction();
+          this.foley.playRatchetClick();
+        }
+        return true;
+      }
+      case 'clean-ring-track': {
+        const target = hit(ringTargets);
+        if (!target) return true;
+        const ring = target.object as THREE.Mesh;
+        ring.userData.trackClean = true;
+        (ring.material as THREE.MeshStandardMaterial).color.set('#e2c77e');
+        this.spawnDustBurst(target.point, 5);
+        this.foley.playBrushScrub();
+        finish();
+        return true;
+      }
+      case 'lubricate-ring-bearing': {
+        const target = hit(ringTargets);
+        if (!target) return true;
+        const ring = target.object as THREE.Mesh;
+        ring.userData.lubricated = true;
+        (ring.material as THREE.MeshStandardMaterial).color.set('#e6b95f');
+        this.foley.playOilDrop();
+        finish();
+        return true;
+      }
+      default:
+        return true;
+    }
+  }
+
   public beginDiagnosticInspection(
     evidenceId: string,
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
@@ -1011,6 +1224,8 @@ export class ChronoforgeScene {
     this.foley.unlock();
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const snap = this.getSnapshot();
+
+    if (this.pendingDiagnosticRepair && this.handleDiagnosticRepairInteraction(isDrag)) return;
 
     if (this.pendingDiagnosticInspection && !isDrag) {
       const inspection = this.pendingDiagnosticInspection;
@@ -1373,6 +1588,7 @@ export class ChronoforgeScene {
         this.gearReturnAnimation = null;
         this.hasBrokenGearRemoved = true;
         this.gearTransitionBusy = false;
+        if (this.pendingDiagnosticRepair?.interventionId === 'replace-worn-gear') this.pendingDiagnosticRepair.stage = 'install-gear';
         this.foley.playGearSnap();
         this.emitSnapshot();
       }
@@ -1390,6 +1606,10 @@ export class ChronoforgeScene {
         this.replacementGearAnimation = null;
         this.gearReplaced = true;
         this.gearTransitionBusy = false;
+        if (this.pendingDiagnosticRepair?.interventionId === 'replace-worn-gear') {
+          if (this.diagnosticMechanicalProfile) this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, gearContinuity: 1 };
+          this.completeDiagnosticRepair();
+        }
         this.foley.playGearSnap();
         this.emitSnapshot();
       }
