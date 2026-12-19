@@ -1130,3 +1130,54 @@ html[dir="rtl"] .diagnostic-footer { direction: rtl; }
 @media (prefers-reduced-motion: reduce) {
   .diagnostic-choice { transition: none; }
 }
+
+
+/* Diagnostic inspection mode: keep the instrument visible and raycast-accessible. */
+.diagnostic-overlay {
+  place-items: start end;
+  padding: 76px 18px 18px;
+  background: transparent;
+  pointer-events: none;
+}
+.diagnostic-shell {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.diagnostic-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.diagnostic-brief { padding: 17px 20px; }
+.diagnostic-brief h2 { margin-top: 8px; font-size: 18px; }
+.diagnostic-brief > p { margin-top: 6px; font-size: 11px; line-height: 1.5; }
+.diagnostic-case-id { padding-top: 10px; }
+.diagnostic-workspace { padding: 16px 18px 18px; }
+.diagnostic-header { padding: 17px 20px 14px; gap: 12px; }
+.diagnostic-header h1 { font-size: 22px; }
+.diagnostic-header > div:first-child > p { font-size: 11px; line-height: 1.45; }
+.diagnostic-footer { padding: 10px 18px; }
+.diagnostic-evidence.is-inspecting {
+  border-color: rgba(240, 207, 123, .8);
+  background: rgba(197, 164, 95, .1);
+}
+.diagnostic-evidence-copy p { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .diagnostic-overlay {
+    place-items: end center;
+    padding: 0 8px calc(8px + var(--safe-bottom));
+  }
+  .diagnostic-shell {
+    width: 100%;
+    max-height: min(48dvh, 430px);
+  }
+  .diagnostic-brief { display: none; }
+  .diagnostic-header { padding: 12px 14px 10px; }
+  .diagnostic-header h1 { font-size: 19px; }
+  .diagnostic-header > div:first-child > p { font-size: 10px; }
+  .diagnostic-workspace { padding: 12px 14px; }
+  .diagnostic-stage-heading { margin-bottom: 9px; }
+  .diagnostic-evidence { grid-template-columns: 20px minmax(0,1fr); }
+  .diagnostic-evidence button { grid-column: 2; }
+  .diagnostic-footer { padding: 8px 14px; }
+}
