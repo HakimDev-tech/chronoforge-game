@@ -81,21 +81,26 @@ export function createDiagnosticRepairSession(
   };
 }
 
+export function getDiagnosticRepairBlockReason(
+  session: DiagnosticRepairSession,
+  interventionId: string,
+): DiagnosticRepairFailure | null {
+  const diagnosticCase = getDiagnosticCase(session.caseId);
+  if (!diagnosticCase) return 'unknown-case';
+  if (!diagnosticCase.interventions.some((item) => item.id === interventionId)) return 'unknown-intervention';
+  if (!session.requiredInterventionIds.includes(interventionId)) return 'not-required';
+  if (session.appliedInterventionIds.includes(interventionId)) return 'already-applied';
+  const prerequisites = PREREQUISITES[interventionId] ?? [];
+  if (prerequisites.some((id) => !session.appliedInterventionIds.includes(id))) return 'prerequisite-missing';
+  return null;
+}
+
 export function applyDiagnosticRepairIntervention(
   session: DiagnosticRepairSession,
   interventionId: string,
 ): DiagnosticRepairResult {
-  if (!getDiagnosticCase(session.caseId)) return { accepted: false, reason: 'unknown-case', session };
-  const diagnosticCase = getDiagnosticCase(session.caseId)!;
-  if (!diagnosticCase.interventions.some((item) => item.id === interventionId)) {
-    return { accepted: false, reason: 'unknown-intervention', session };
-  }
-  if (!session.requiredInterventionIds.includes(interventionId)) return { accepted: false, reason: 'not-required', session };
-  if (session.appliedInterventionIds.includes(interventionId)) return { accepted: false, reason: 'already-applied', session };
-  const prerequisites = PREREQUISITES[interventionId] ?? [];
-  if (prerequisites.some((id) => !session.appliedInterventionIds.includes(id))) {
-    return { accepted: false, reason: 'prerequisite-missing', session };
-  }
+  const blocked = getDiagnosticRepairBlockReason(session, interventionId);
+  if (blocked) return { accepted: false, reason: blocked, session };
 
   const readings = { ...session.readings };
   const patch = REPAIR_PATCHES[interventionId] ?? {};
