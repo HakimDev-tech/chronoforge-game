@@ -1678,7 +1678,6 @@ export class ChronoforgeScene {
         this.gearReplaced = true;
         this.gearTransitionBusy = false;
         if (this.pendingDiagnosticRepair?.interventionId === 'replace-worn-gear') {
-          if (this.diagnosticMechanicalProfile) this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, gearContinuity: 1 };
           this.completeDiagnosticRepair();
         }
         this.foley.playGearSnap();
