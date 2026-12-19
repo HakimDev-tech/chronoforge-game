@@ -74,8 +74,6 @@ test('WebGL initialization failure exposes recovery UI without disabling the HUD
   await expect(page.locator('#credits-value')).toBeVisible();
 });
 
-import { expect, test } from '@playwright/test';
-
 test('compass diagnostic requires real 3D inspection, evidence-based diagnosis and mechanical repair', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
