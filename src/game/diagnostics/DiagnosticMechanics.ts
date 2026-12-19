@@ -22,6 +22,15 @@ export interface DiagnosticMechanicalReading {
  * Deterministic fault parameters for the diagnostic training scenarios.
  * These are simulated instrument readings, not measurements from physical hardware.
  */
+const CASE_EVIDENCE: Readonly<Record<string, readonly string[]>> = {
+  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit'],
+  'compass-axis-alignment': ['needle-wobble', 'pivot-offset'],
+  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption'],
+  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact'],
+  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset'],
+  'astrolabe-ring-friction': ['ring-binding', 'track-residue'],
+};
+
 const PROFILES: Readonly<Record<string, DiagnosticMechanicalProfile>> = {
   'compass-bearing-friction': {
     caseId: 'compass-bearing-friction', faultFamily: 'friction',
@@ -64,7 +73,7 @@ export function measureDiagnosticEvidence(
   evidenceId: string,
 ): DiagnosticMechanicalReading | null {
   const profile = getDiagnosticMechanicalProfile(caseId);
-  if (!profile) return null;
+  if (!profile || !CASE_EVIDENCE[caseId]?.includes(evidenceId)) return null;
 
   const readings: Record<string, DiagnosticMechanicalReading> = {
     'needle-resistance': { label: 'Pivot breakaway torque', value: 2.8, unit: 'mN·m', reference: '≤ 0.6 mN·m', status: 'out-of-tolerance' },
