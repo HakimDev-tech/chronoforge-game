@@ -28,23 +28,6 @@ const PREREQUISITES: Readonly<Record<string, readonly string[]>> = {
   'calibrate-rings': ['realign-concentric-axis'],
 };
 
-function withinTolerance(evidenceId: string, value: number): boolean {
-  switch (evidenceId) {
-    case 'needle-resistance': return value <= 0.6;
-    case 'bearing-deposit': return value <= 5;
-    case 'needle-wobble': return value <= 0.05;
-    case 'pivot-offset': return value <= 0.04;
-    case 'tooth-wear': return value <= 3;
-    case 'train-interruption': return value >= 98;
-    case 'rate-drift': return Math.abs(value) <= 5;
-    case 'spring-contact': return value >= 0.25 && value <= 0.45;
-    case 'ring-wobble': return value <= 0.05;
-    case 'central-axis-offset': return value <= 0.04;
-    case 'ring-binding': return value <= 0.7;
-    case 'track-residue': return value <= 5;
-    default: return false;
-  }
-}
 
 function createReadings(
   caseId: string,
@@ -104,12 +87,12 @@ export function applyDiagnosticRepairIntervention(
   const mechanicalState = applyDiagnosticMechanicalIntervention(session.mechanicalState, interventionId);
   const readings = createReadings(session.caseId, mechanicalState);
   const appliedInterventionIds = [...session.appliedInterventionIds, interventionId];
-  const allEvidenceVerified = Object.entries(readings).every(([evidenceId, reading]) => withinTolerance(evidenceId, reading.value));
+  const allEvidenceVerified = Object.values(readings).every((reading) => reading.status === 'in-tolerance');
   const allInterventionsApplied = session.requiredInterventionIds.every((id) => appliedInterventionIds.includes(id));
   const status: DiagnosticRepairStatus = allEvidenceVerified && allInterventionsApplied ? 'verified' : 'in-progress';
   const nextSession: DiagnosticRepairSession = { ...session, mechanicalState, readings, appliedInterventionIds, status };
   const newlyVerifiedEvidenceIds = Object.entries(readings)
-    .filter(([evidenceId, reading]) => withinTolerance(evidenceId, reading.value) && !withinTolerance(evidenceId, session.readings[evidenceId].value))
+    .filter(([evidenceId, reading]) => reading.status === 'in-tolerance' && session.readings[evidenceId].status !== 'in-tolerance')
     .map(([evidenceId]) => evidenceId);
   return {
     accepted: true,
