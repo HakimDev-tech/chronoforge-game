@@ -867,7 +867,7 @@ export class ChronoforgeScene {
       'central-axis-offset': this.pivots.map((pivot) => pivot.mesh),
       'tooth-wear': [this.brokenGearMesh],
       'train-interruption': this.gearAssemblies.map((assembly) => assembly.gear),
-      'spring-contact': [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Object3D => item !== null),
+      'spring-contact': [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
       'ring-wobble': this.alignmentRings,
       'ring-binding': this.alignmentRings,
       'track-residue': this.alignmentRings,
