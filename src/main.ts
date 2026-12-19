@@ -389,7 +389,7 @@ function renderDiagnosticPanel(): void {
           const measurement = diagnosticMeasurements.get(evidence.id);
           const isPending = diagnosticInspectionPending === evidence.id;
           const measurementText = measurement
-            ? `${formatDiagnosticReading(measurement)} · 3D XYZ ${measurement.position.join(', ')} · ${measurement.dimensions.join(' × ')}`
+            ? `${saveState.lang === 'fr' ? 'SIMULÉ' : saveState.lang === 'ar' ? 'محاكاة' : 'SIMULATED'} · ${formatDiagnosticReading(measurement)} · 3D XYZ ${measurement.position.join(', ')} · ${measurement.dimensions.join(' × ')}`
             : '';
           return `<article class="diagnostic-evidence ${observed ? 'is-observed' : ''} ${isPending ? 'is-inspecting' : ''}">
             <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
