@@ -27,7 +27,7 @@
 
     <div class="hud-top">
       <div class="brand-badge">
-        <span class="gear-icon">⚙</span>
+        <svg class="gear-icon" aria-hidden="true"><use href="#icon-gear"></use></svg>
         <div>
           <div class="brand-title">CHRONOFORGE</div>
           <div class="brand-sub" data-i18n="subtitle">Atelier de précision • 3D</div>
@@ -45,7 +45,7 @@
         </div>
         <button class="icon-btn workshop-toggle" id="workshop-btn" data-i18n="workshopBtn">Atelier</button>
         <button class="icon-btn" id="lang-btn" title="Language">FR</button>
-        <button class="icon-btn" id="mute-btn" title="Audio SFX">🔊</button>
+        <button class="icon-btn audio-toggle" id="mute-btn" type="button" title="Audio SFX" aria-label="Activer le son" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#icon-volume"></use></svg></button>
       </div>
     </div>
 
@@ -78,27 +78,27 @@
 
     <nav class="tool-dock" aria-label="Outils d'atelier">
       <button class="tool-btn active" data-tool="screwdriver">
-        <span class="tool-icon">🪛</span>
+        <svg class="tool-icon" aria-hidden="true"><use href="#icon-screwdriver"></use></svg>
         <span class="tool-name" data-i18n="toolScrewdriver">Tournevis</span>
         <span class="tool-key">1</span>
       </button>
       <button class="tool-btn" data-tool="brush">
-        <span class="tool-icon">🪥</span>
+        <svg class="tool-icon" aria-hidden="true"><use href="#icon-brush"></use></svg>
         <span class="tool-name" data-i18n="toolBrush">Brosse</span>
         <span class="tool-key">2</span>
       </button>
       <button class="tool-btn" data-tool="tweezers">
-        <span class="tool-icon">🔧</span>
+        <svg class="tool-icon" aria-hidden="true"><use href="#icon-tweezers"></use></svg>
         <span class="tool-name" data-i18n="toolTweezers">Pince</span>
         <span class="tool-key">3</span>
       </button>
       <button class="tool-btn" data-tool="oil">
-        <span class="tool-icon">💧</span>
+        <svg class="tool-icon" aria-hidden="true"><use href="#icon-oil"></use></svg>
         <span class="tool-name" data-i18n="toolOil">Burette</span>
         <span class="tool-key">4</span>
       </button>
       <button class="tool-btn tool-btn-accent" data-tool="wind">
-        <span class="tool-icon">⏱</span>
+        <svg class="tool-icon" aria-hidden="true"><use href="#icon-winding-key"></use></svg>
         <span class="tool-name" data-i18n="toolWind">Certifier</span>
         <span class="tool-key">5</span>
       </button>
