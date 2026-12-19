@@ -173,6 +173,11 @@ export class ChronoforgeScene {
   private autoScrewDelay = 0;
   private autoScrewAccumulator = 0;
   private autoScrewActive = false;
+  private machineVisuals = { bath: new THREE.Group(), oiler: new THREE.Group(), bench: new THREE.Group() };
+  private bathWater!: THREE.Mesh;
+  private bathRipple!: THREE.Mesh;
+  private oilerArm = new THREE.Group();
+  private secondaryGears: THREE.Mesh[] = [];
 
   private toolCursor = new ToolCursor3D();
 
@@ -255,6 +260,7 @@ export class ChronoforgeScene {
 
     this.buildLighting();
     this.buildWorkbench();
+    this.buildAutomationMachines();
     this.buildStaticHousing();
     this.scene.add(this.toolCursor.root);
 
@@ -315,6 +321,81 @@ export class ChronoforgeScene {
     partsTray.castShadow = true;
     partsTray.receiveShadow = true;
     this.scene.add(partsTray);
+  }
+
+  private buildAutomationMachines(): void {
+    const { bath, oiler, bench } = this.machineVisuals;
+
+    bath.position.set(-4.55, 0, -2.05);
+    const bathBase = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.58, 1.12),
+      new THREE.MeshStandardMaterial({ color: '#34423e', metalness: 0.78, roughness: 0.34 }));
+    bathBase.position.y = 0.31;
+    const bathRim = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 1.0), this.brassMat);
+    bathRim.position.y = 0.64;
+    const bathTank = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.47, 0.68, 32), this.glassMat);
+    bathTank.position.y = 0.98;
+    this.bathWater = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.035, 32),
+      new THREE.MeshStandardMaterial({ color: '#5b9f9a', transparent: true, opacity: 0.78, roughness: 0.18 }));
+    this.bathWater.position.y = 0.88;
+    this.bathRipple = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.012, 6, 48),
+      new THREE.MeshStandardMaterial({ color: '#b5d9d0', metalness: 0.25, roughness: 0.2 }));
+    this.bathRipple.rotation.x = Math.PI / 2;
+    this.bathRipple.position.y = 0.91;
+    bath.add(bathBase, bathRim, bathTank, this.bathWater, this.bathRipple);
+    bath.traverse((object) => { if ((object as THREE.Mesh).isMesh) (object as THREE.Mesh).castShadow = true; });
+    this.scene.add(bath);
+    bath.visible = false;
+
+    oiler.position.set(4.55, 0, -2.05);
+    const oilerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.55, 0.22, 32), this.darkBrassMat);
+    oilerBase.position.y = 0.11;
+    const oilerColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.78, 20), this.steelMat);
+    oilerColumn.position.y = 0.58;
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 16), this.brassMat);
+    shoulder.position.y = 0.98;
+    this.oilerArm.position.set(0, 0.98, 0);
+    const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.14), this.brassMat);
+    upperArm.position.set(0.22, 0.22, 0);
+    upperArm.rotation.z = -0.58;
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), this.darkBrassMat);
+    elbow.position.set(0.43, 0.48, 0);
+    const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.32, 16), this.steelMat);
+    nozzle.position.set(0.52, -0.02, 0);
+    nozzle.rotation.z = Math.PI;
+    this.oilerArm.add(upperArm, elbow, nozzle);
+    oiler.add(oilerBase, oilerColumn, shoulder, this.oilerArm);
+    oiler.traverse((object) => { if ((object as THREE.Mesh).isMesh) (object as THREE.Mesh).castShadow = true; });
+    this.scene.add(oiler);
+    oiler.visible = false;
+
+    bench.position.set(0, 0, -3.85);
+    const benchTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 1.25),
+      new THREE.MeshStandardMaterial({ color: '#4b382b', roughness: 0.62, metalness: 0.12 }));
+    benchTop.position.y = 0.12;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.95), this.darkBrassMat);
+    plate.position.y = 0.25;
+    bench.add(benchTop, plate);
+    const gearA = new THREE.Mesh(createGearGeometry(0.36, 0.09, 12, 0.07), this.brassMat);
+    gearA.position.set(-0.34, 0.34, 0);
+    const gearB = new THREE.Mesh(createGearGeometry(0.28, 0.07, 10, 0.07), this.steelMat);
+    gearB.position.set(0.28, 0.34, 0);
+    bench.add(gearA, gearB);
+    this.secondaryGears = [gearA, gearB];
+    bench.traverse((object) => { if ((object as THREE.Mesh).isMesh) (object as THREE.Mesh).castShadow = true; });
+    this.scene.add(bench);
+    bench.visible = false;
+  }
+
+  public setAutomationState(state: { machines: Record<string, { unlocked: boolean; level: number }> }): void {
+    const bath = state.machines.ultrasonic_bath;
+    const oiler = state.machines.automatic_oiler;
+    const bench = state.machines.secondary_bench;
+    this.machineVisuals.bath.visible = bath?.unlocked === true;
+    this.machineVisuals.oiler.visible = oiler?.unlocked === true;
+    this.machineVisuals.bench.visible = bench?.unlocked === true;
+    if (bath?.unlocked) this.machineVisuals.bath.scale.setScalar(1 + Math.min(9, Math.max(0, bath.level - 1)) * 0.018);
+    if (oiler?.unlocked) this.machineVisuals.oiler.scale.setScalar(1 + Math.min(9, Math.max(0, oiler.level - 1)) * 0.018);
+    if (bench?.unlocked) this.machineVisuals.bench.scale.setScalar(1 + Math.min(9, Math.max(0, bench.level - 1)) * 0.018);
   }
 
   private buildStaticHousing(): void {
@@ -808,6 +889,17 @@ export class ChronoforgeScene {
     const snap = this.getSnapshot();
 
     this.toolCursor.update(dt, elapsed);
+
+    if (this.machineVisuals.bath.visible) {
+      this.bathWater.position.y = 0.88 + Math.sin(elapsed * 5.2) * 0.012;
+      this.bathRipple.rotation.z += dt * 0.8;
+      this.bathRipple.scale.setScalar(1 + Math.sin(elapsed * 4.5) * 0.035);
+    }
+    if (this.machineVisuals.oiler.visible) this.oilerArm.rotation.z = Math.sin(elapsed * 1.25) * 0.12;
+    if (this.machineVisuals.bench.visible) {
+      this.secondaryGears[0].rotation.y += dt * 1.4;
+      this.secondaryGears[1].rotation.y -= dt * 1.68;
+    }
 
     if (this.autoScrewActive && this.autoScrewDelay > 0) {
       this.autoScrewAccumulator += dt;

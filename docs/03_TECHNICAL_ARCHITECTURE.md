@@ -65,6 +65,7 @@ Le chargeur accepte l'ancienne clé v1, normalise les valeurs et écrit le forma
 - Astrolabe : trois anneaux rotatifs avec cibles angulaires déterministes. L'alignement est validé par une tolérance angulaire.
 - Horloge hydraulique : réservoir translucide, niveau d'eau, flotteurs animés et trois valves à quatre positions. La calibration exige la séquence de positions définie.
 - Les modèles restent générés en géométrie Three.js et textures canvas, sans dépendance à des assets payants.
+- Les trois machines disposent de modèles 3D visibles et d'animations propres ; leur visibilité et leur échelle suivent leur état de déblocage/niveau.
 
 ## Qualité et contraintes
 

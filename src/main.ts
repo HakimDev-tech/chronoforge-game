@@ -266,6 +266,7 @@ const scene = new ChronoforgeScene(
 );
 
 scene.setGameplayModifiers(upgrades.getModifiers());
+scene.setAutomationState(automation.getSnapshot());
 
 function renderWorkshopPanel(): void {
   automation.update(Date.now());
@@ -331,6 +332,8 @@ workshopPanel.addEventListener('click', (event) => {
   }
   if (changed) {
     scene.setGameplayModifiers(upgrades.getModifiers());
+    scene.setAutomationState(automation.getSnapshot());
+    foley.playGearSnap();
     SaveManager.save(saveState);
     updateStats();
   }

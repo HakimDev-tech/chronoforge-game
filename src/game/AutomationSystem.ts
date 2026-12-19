@@ -47,7 +47,7 @@ export class AutomationSystem {
     }
     const bench = machines.secondary_bench;
     if (bench.unlocked && bench.level > 0) {
-      const accumulated = this.save.automation.passiveCreditRemainder + elapsed * bench.level * 0.08;
+      const accumulated = this.save.automation.passiveCreditRemainder + elapsed * bench.level * 0.025;
       const wholeCredits = Math.floor(accumulated);
       if (wholeCredits > 0) this.economy.earn(wholeCredits);
       this.save.automation.passiveCreditRemainder = accumulated - wholeCredits;

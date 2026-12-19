@@ -14,13 +14,14 @@ EconomySystem centralise les débits et crédits. Les dépenses sont refusées s
 ### Automatisation
 - Bac ultrasonique : une pièce nettoyée toutes les 180 secondes par niveau.
 - Bras huileur : un pivot lubrifié toutes les 240 secondes par niveau.
-- Établi secondaire : 0,08 CF par seconde et par niveau.
+- Établi secondaire : 0,025 CF par seconde et par niveau.
 - Ressources plafonnées à 30 unités ; production hors ligne plafonnée à 8 heures.
 - Le reliquat fractionnaire de crédits est sauvegardé pour ne pas perdre la production entre deux mises à jour.
 
 ### Artefacts
 - Astrolabe : trois anneaux concentriques, graduations scientifiques et alignement par pas de 30 degrés.
 - Horloge hydraulique : réservoir, niveau d'eau, flotteurs animés et trois valves à quatre positions.
+- Les trois machines disposent de modèles 3D PBR visibles dans l'atelier lorsqu'elles sont débloquées, avec animations indépendantes.
 - La calibration ne peut être validée qu'après remplacement de l'engrenage.
 
 ## Économie de réparation
