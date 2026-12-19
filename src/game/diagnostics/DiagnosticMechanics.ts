@@ -72,12 +72,12 @@ const PROFILES: Readonly<Record<string, DiagnosticMechanicalProfile>> = {
 };
 
 const EVIDENCE_BY_CASE: Readonly<Record<string, readonly string[]>> = {
-  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit'],
-  'compass-axis-alignment': ['needle-wobble', 'pivot-offset'],
-  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption'],
-  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact'],
-  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset'],
-  'astrolabe-ring-friction': ['ring-binding', 'track-residue'],
+  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit', 'needle-wobble', 'pivot-offset'],
+  'compass-axis-alignment': ['needle-wobble', 'pivot-offset', 'needle-resistance', 'bearing-deposit'],
+  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption', 'rate-drift', 'spring-contact'],
+  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact', 'tooth-wear', 'train-interruption'],
+  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset', 'ring-binding', 'track-residue'],
+  'astrolabe-ring-friction': ['ring-binding', 'track-residue', 'ring-wobble', 'central-axis-offset'],
 };
 
 function isWithinTolerance(evidenceId: string, value: number): boolean {
@@ -174,7 +174,7 @@ export function applyDiagnosticMechanicalIntervention(
     case 'clean-ring-track':
       return { ...state, trackContamination: 0 };
     case 'lubricate-ring-bearing':
-      return { ...state, ringBreakawayTorque: 0.4 };
+      return { ...state, ringBreakawayTorque: 0.4, ringRadialRunout: Math.min(state.ringRadialRunout, 0.03) };
     default:
       return state;
   }
