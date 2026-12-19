@@ -49,7 +49,8 @@
 ### 4.2 — Compatibilité portails
 - [x] Ajouter à la CI la génération et la validation d'une archive HTML5 ZIP avec index.html à la racine
 - [x] Documenter la matrice de compatibilité et l'ordre de priorité itch.io → CrazyGames → Poki
-- [ ] Vérifier le fonctionnement du paquet dans une iframe et sous sous-chemin
+- [x] Ajouter un smoke test HTTP CI des chemins relatifs sous `/nested/portal/`
+- [ ] Vérifier le rendu réel dans une iframe navigateur (dimensions, scroll parent, audio et stockage)
 - [ ] Ajouter uniquement les adaptateurs SDK réellement requis, derrière des interfaces optionnelles
 - [ ] Vérifier le fonctionnement sans SDK et sans compte éditeur
 
