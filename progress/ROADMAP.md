@@ -38,7 +38,8 @@
 - [x] Ajouter les métadonnées de partage et de référencement de base
 - [x] Mettre à jour la documentation d'état du projet
 - [x] Ajouter à la CI un rapport des tailles JS/CSS brutes, gzip et Brotli, conservé comme artefact
-- [ ] Exploiter le rapport de build pour fixer des budgets de poids justifiés par les mesures
+- [x] Mesurer le build initial : 575,5 KiB bruts, 149,7 KiB gzip, 124,3 KiB Brotli (JS + CSS)
+- [x] Fixer des budgets CI : 180 KiB gzip total, 150 KiB Brotli total, 145 KiB gzip pour Three.js
 - [ ] Vérifier le chargement sous sous-chemin et dans une iframe de portail
 - [x] Ajouter un profil de rendu contraint basé sur le pointeur tactile et le nombre de cœurs CPU (anticrénelage, ratio de pixels et ombres réduits)
 - [x] Suspendre la boucle de rendu lorsque l'onglet est masqué et la reprendre à son retour
