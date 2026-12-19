@@ -449,7 +449,7 @@ function renderDiagnosticPanel(): void {
           const blocked = repair ? getDiagnosticRepairBlockReason(repair, id) : 'unknown-case';
           const selected = diagnosticRepairArmed === id;
           return `
-          <button type="button" class="diagnostic-choice diagnostic-intervention ${applied.has(id) ? 'is-selected' : ''} ${selected ? 'is-armed' : ''}" data-repair-action="${id}" ${applied.has(id) || (blocked !== null && !selected) ? 'disabled' : ''}>
+          <button type="button" class="diagnostic-choice diagnostic-intervention ${applied.has(id) ? 'is-selected' : ''} ${selected ? 'is-armed' : ''}" data-repair-action="${id}" ${applied.has(id) || blocked !== null || diagnosticRepairArmed !== null ? 'disabled' : ''}>
             <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[id] ?? id)} ${applied.has(id) ? '✓' : selected ? ' · ' + (saveState.lang === 'fr' ? 'En cours' : saveState.lang === 'ar' ? 'قيد التنفيذ' : 'Armed') : ''}</span>
           </button>`;
         }).join('')}
@@ -537,7 +537,8 @@ diagnosticPanel.addEventListener('click', (event) => {
     }
     diagnosticRepairArmed = interventionId;
     selectTool(toolByIntervention[interventionId] ?? 'tweezers');
-  }  } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified') {
+    renderDiagnosticPanel();
+  } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified') {
     diagnosticInspectionPending = null;
     diagnosticRepairArmed = null;
     scene?.cancelDiagnosticRepair();
