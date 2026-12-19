@@ -25,6 +25,10 @@ Le jeu doit rester pleinement jouable sans SDK tiers. Les SDK de portails sont d
 - Réglages adaptatifs de rendu documentés et sans régression visuelle majeure.
 - Boucle de rendu suspendue lorsque la page est masquée, puis reprise proprement.
 
+**Implémentation initiale :** le rendu contraint est activé sur pointeur tactile ou appareil détecté avec quatre cœurs CPU ou moins : ratio de pixels plafonné à 1,35, anticrénelage désactivé et carte d'ombre réduite à 1024 px. Les autres appareils sont plafonnés à 1,75 et conservent les ombres 2048 px. Le rendu est suspendu sur `visibilitychange` et redémarre avec une horloge réinitialisée au retour de l'onglet.
+
+Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS et un contrôle visuel sur appareils réels.
+
 ### 4.2 Compatibilité portails
 - Procédure reproductible pour produire une archive HTML5 autonome.
 - Matrice de compatibilité par portail : formats acceptés, limites de taille, iframe, stockage, audio, SDK et règles de contenu.
