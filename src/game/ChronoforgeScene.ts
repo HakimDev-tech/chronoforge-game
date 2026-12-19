@@ -18,7 +18,7 @@ import { GearAssembly } from './mechanics/GearAssembly';
 import { GearTrain } from './mechanics/GearTrain';
 import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
-import { getDiagnosticMechanicalProfile, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading } from './diagnostics/DiagnosticMechanics';
+import { createDiagnosticMechanicalState, getDiagnosticMechanicalProfileForState, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './diagnostics/DiagnosticMechanics';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
@@ -269,6 +269,7 @@ export class ChronoforgeScene {
   } | null = null;
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
   private diagnosticMechanicalProfile: DiagnosticMechanicalProfile | null = null;
+  private diagnosticMechanicalState: DiagnosticMechanicalState | null = null;
   private pendingDiagnosticRepair: PendingDiagnosticRepair | null = null;
   private suppressBrushUntilPointerRelease = false;
   private readonly completedDiagnosticRepairIds = new Set<string>();
@@ -877,7 +878,7 @@ export class ChronoforgeScene {
    */
   public setDiagnosticCase(caseId: string | null): void {
     this.cancelDiagnosticInspection();
-    this.diagnosticMechanicalProfile = caseId ? getDiagnosticMechanicalProfile(caseId) : null;
+    this.setDiagnosticMechanicalState(caseId ? createDiagnosticMechanicalState(caseId) : null);
     this.completedDiagnosticRepairIds.clear();
     this.pendingDiagnosticRepair = null;
     const misalignedCompass = caseId === 'compass-axis-alignment';
@@ -902,6 +903,12 @@ export class ChronoforgeScene {
       const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
       material.color.set(springContact ? '#e0a13a' : '#d9534f');
     }
+  }
+
+  /** Synchronize scene motion with the authoritative diagnostic domain state. */
+  public setDiagnosticMechanicalState(state: DiagnosticMechanicalState | null): void {
+    this.diagnosticMechanicalState = state;
+    this.diagnosticMechanicalProfile = state ? getDiagnosticMechanicalProfileForState(state) : null;
   }
 
   public armDiagnosticRepair(
@@ -956,16 +963,6 @@ export class ChronoforgeScene {
     if (!pending) return;
     this.completedDiagnosticRepairIds.add(pending.interventionId);
     if (pending.interventionId === 'clean-bearing' || pending.interventionId === 'clean-ring-track') this.suppressBrushUntilPointerRelease = true;
-    if (this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
-      && this.completedDiagnosticRepairIds.has('clean-bearing')
-      && this.completedDiagnosticRepairIds.has('lubricate-bearing')) {
-      this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, needleDamping: 0.95 };
-    }
-    if (this.diagnosticMechanicalProfile?.caseId === 'astrolabe-ring-friction'
-      && this.completedDiagnosticRepairIds.has('clean-ring-track')
-      && this.completedDiagnosticRepairIds.has('lubricate-ring-bearing')) {
-      this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, faultFamily: 'alignment', ringRunoutMm: 0 };
-    }
     this.pendingDiagnosticRepair = null;
     this.clearDiagnosticInspectionHelpers();
     pending.onCompleted(pending.interventionId);
@@ -1032,7 +1029,6 @@ export class ChronoforgeScene {
         this.needleGroup.position.x = 0;
         this.needleGroup.rotation.z = 0;
         if (this.diagnosticMechanicalProfile) {
-          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, needleWobbleRadians: 0.008 };
         }
         finish();
         return true;
@@ -1088,7 +1084,6 @@ export class ChronoforgeScene {
         if (!target) return true;
         this.replacementGear!.rotation.y += 0.12;
         if (this.diagnosticMechanicalProfile) {
-          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, gearContinuity: 1 };
         }
         finish();
         return true;
@@ -1102,7 +1097,6 @@ export class ChronoforgeScene {
         (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
         this.calibrated = true;
         if (this.diagnosticMechanicalProfile) {
-          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, rateErrorSecondsPerDay: 0 };
         }
         finish();
         return true;
@@ -1112,7 +1106,6 @@ export class ChronoforgeScene {
         if (!target) return true;
         this.alignmentRings.forEach((ring) => { ring.position.x = 0; ring.position.z = 0; });
         if (this.diagnosticMechanicalProfile) {
-          this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, ringRunoutMm: 0.02 };
         }
         finish();
         return true;
@@ -1166,7 +1159,9 @@ export class ChronoforgeScene {
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
   ): boolean {
     const profile = this.diagnosticMechanicalProfile;
-    const reading = profile ? measureDiagnosticEvidence(profile.caseId, evidenceId) : null;
+    const reading = profile && this.diagnosticMechanicalState
+      ? measureDiagnosticEvidence(profile.caseId, evidenceId, this.diagnosticMechanicalState)
+      : null;
     if (!reading) return false;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
       'needle-resistance': [this.needleGroup],
