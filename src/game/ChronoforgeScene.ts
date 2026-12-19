@@ -909,6 +909,29 @@ export class ChronoforgeScene {
       'clean-ring-track', 'lubricate-ring-bearing',
     ]);
     if (!supported.has(interventionId) || this.pendingDiagnosticRepair) return false;
+    const pivotTargets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
+      ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
+      : this.pivots.map((pivot) => pivot.mesh);
+    const targetsByIntervention: Record<string, THREE.Object3D[]> = {
+      'clean-bearing': pivotTargets,
+      'lubricate-bearing': pivotTargets,
+      'realign-axis': [...this.needleGroup.children, ...this.pivots.map((pivot) => pivot.mesh)],
+      'replace-worn-gear': [this.brokenGearMesh, this.spareGearHitArea],
+      'verify-mesh': this.replacementGear ? [this.replacementGear] : [],
+      'adjust-regulator': this.regulatorLever ? [this.regulatorLever] : [],
+      'realign-concentric-axis': this.alignmentRings,
+      'calibrate-rings': this.alignmentRings,
+      'clean-ring-track': this.alignmentRings,
+      'lubricate-ring-bearing': this.alignmentRings,
+    };
+    const targets = (targetsByIntervention[interventionId] ?? []).filter((target) => target?.visible);
+    if (targets.length === 0) return false;
+    this.clearDiagnosticInspectionHelpers();
+    for (const target of targets) {
+      const helper = new THREE.BoxHelper(target, '#e2c77e');
+      this.diagnosticInspectionHelpers.push(helper);
+      this.scene.add(helper);
+    }
     this.pendingDiagnosticRepair = {
       interventionId,
       onCompleted,
@@ -920,6 +943,7 @@ export class ChronoforgeScene {
 
   public cancelDiagnosticRepair(): void {
     this.pendingDiagnosticRepair = null;
+    this.clearDiagnosticInspectionHelpers();
   }
 
   private completeDiagnosticRepair(): void {
@@ -937,6 +961,7 @@ export class ChronoforgeScene {
       this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, faultFamily: 'alignment', ringRunoutMm: 0 };
     }
     this.pendingDiagnosticRepair = null;
+    this.clearDiagnosticInspectionHelpers();
     pending.onCompleted(pending.interventionId);
   }
 
