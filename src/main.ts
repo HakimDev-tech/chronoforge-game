@@ -6,7 +6,7 @@ import { UpgradeSystem } from './game/UpgradeSystem';
 import { UPGRADE_DEFINITIONS } from './game/UpgradeDefinitions';
 import { AutomationSystem } from './game/AutomationSystem';
 import { MACHINE_DEFINITIONS, type MachineId } from './game/AutomationDefinitions';
-import { ChronoforgeScene, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
+import { ChronoforgeScene, type DiagnosticInspectionMeasurement, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
 import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
@@ -308,6 +308,8 @@ function updateChecklist(snap: GameSnapshot): void {
 
 let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = null;
 let diagnosticSession: DiagnosticSession | null = null;
+let diagnosticInspectionPending: string | null = null;
+const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
 
 function escapeDiagnosticText(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -327,6 +329,9 @@ function beginDiagnosticForOrder(orderNumber: number): void {
 
   activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
+  diagnosticInspectionPending = null;
+  diagnosticMeasurements.clear();
+  scene?.cancelDiagnosticInspection();
   document.body.classList.add('diagnostic-active');
   renderDiagnosticPanel();
 }
@@ -357,13 +362,18 @@ function renderDiagnosticPanel(): void {
         ${activeDiagnosticCase.evidence.map((evidence, index) => {
           const itemCopy = caseCopy.evidence[evidence.id];
           const observed = session.observedEvidenceIds.includes(evidence.id);
-          return `<article class="diagnostic-evidence ${observed ? 'is-observed' : ''}">
+          const measurement = diagnosticMeasurements.get(evidence.id);
+          const isPending = diagnosticInspectionPending === evidence.id;
+          const measurementText = measurement
+            ? `3D · ${measurement.target} · XYZ ${measurement.position.join(', ')} · ${measurement.dimensions.join(' × ')}`
+            : '';
+          return `<article class="diagnostic-evidence ${observed ? 'is-observed' : ''} ${isPending ? 'is-inspecting' : ''}">
             <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
             <div class="diagnostic-evidence-copy">
               <strong>${escapeDiagnosticText(itemCopy.action)}</strong>
-              ${observed ? `<p>${escapeDiagnosticText(itemCopy.result)}</p>` : '<small>—</small>'}
+              ${observed ? `<p>${escapeDiagnosticText(measurementText)}</p>` : isPending ? '<small>Inspectez la pièce correspondante dans la scène 3D.</small>' : '<small>—</small>'}
             </div>
-            <button type="button" data-evidence="${evidence.id}" ${observed ? 'disabled' : ''}>${observed ? copy.observed : copy.runTest}</button>
+            <button type="button" data-evidence="${evidence.id}" ${observed || isPending ? 'disabled' : ''}>${observed ? copy.observed : isPending ? 'Inspection…' : copy.runTest}</button>
           </article>`;
         }).join('')}
       </div>
@@ -410,7 +420,7 @@ function renderDiagnosticPanel(): void {
       </div>
       <footer class="diagnostic-footer">
         <span class="diagnostic-status-dot" data-tone="${feedbackTone}"></span>
-        <p aria-live="polite">${escapeDiagnosticText(feedback || copy.locked)}</p>
+        <p aria-live="polite">${escapeDiagnosticText(diagnosticInspectionPending ? (saveState.lang === 'fr' ? 'Cliquez sur la pièce ciblée dans la scène 3D pour relever sa géométrie.' : saveState.lang === 'en' ? 'Select the targeted part in the 3D scene to capture its geometry.' : 'حدد الجزء المستهدف في المشهد ثلاثي الأبعاد لقياس هندسته.') : feedback || copy.locked)}</p>
       </footer>
     </div>`;
   diagnosticPanel.hidden = false;
@@ -420,14 +430,28 @@ diagnosticPanel.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!target || !diagnosticSession) return;
 
-  if (target.dataset.evidence) diagnosticSession = recordEvidence(diagnosticSession, target.dataset.evidence);
-  else if (target.dataset.hypothesis) diagnosticSession = selectHypothesis(diagnosticSession, target.dataset.hypothesis);
+  if (target.dataset.evidence) {
+    const evidenceId = target.dataset.evidence;
+    const armed = scene?.beginDiagnosticInspection(evidenceId, (inspectedId, measurement) => {
+      diagnosticMeasurements.set(inspectedId, measurement);
+      diagnosticSession = recordEvidence(diagnosticSession!, inspectedId);
+      diagnosticInspectionPending = null;
+      renderDiagnosticPanel();
+    }) ?? false;
+    if (armed) {
+      diagnosticInspectionPending = evidenceId;
+      renderDiagnosticPanel();
+    }
+    return;
+  } else if (target.dataset.hypothesis) diagnosticSession = selectHypothesis(diagnosticSession, target.dataset.hypothesis);
   else if (target.dataset.intervention) diagnosticSession = toggleIntervention(diagnosticSession, target.dataset.intervention);
   else if (target.dataset.action === 'submit-diagnosis') diagnosticSession = submitDiagnosis(diagnosticSession);
   else if (target.dataset.action === 'submit-plan') diagnosticSession = submitInterventionPlan(diagnosticSession);
   else return;
 
   if (diagnosticSession.phase === 'repair') {
+    diagnosticInspectionPending = null;
+    scene?.cancelDiagnosticInspection();
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     selectTool('screwdriver');
