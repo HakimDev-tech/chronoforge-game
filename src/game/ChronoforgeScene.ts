@@ -234,7 +234,7 @@ export class ChronoforgeScene {
   };
   private readonly handlePointerUp = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') {
-      if (this.pendingTouchTapId === event.pointerId && !this.touchGestureActive && !this.singleTouchPanActive && this.currentTool !== 'brush') {
+      if (this.pendingTouchTapId === event.pointerId && !this.touchGestureActive && !this.singleTouchPanActive && (this.currentTool !== 'brush' || this.pendingDiagnosticRepair !== null)) {
         this.updatePointer(event);
         this.handleInteraction(false);
       }
@@ -927,6 +927,13 @@ export class ChronoforgeScene {
     const pending = this.pendingDiagnosticRepair;
     if (!pending) return false;
     if (isDrag) return true;
+    const requiredTool: Record<string, ToolType> = {
+      'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
+      'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
+      'realign-concentric-axis': 'tweezers', 'calibrate-rings': 'tweezers',
+      'clean-ring-track': 'brush', 'lubricate-ring-bearing': 'oil',
+    };
+    if (this.currentTool !== requiredTool[pending.interventionId]) return true;
 
     const hit = (targets: THREE.Object3D[]): THREE.Intersection<THREE.Object3D> | null => {
       const visible = targets.filter((target) => target && target.visible);
