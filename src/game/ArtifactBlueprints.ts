@@ -18,27 +18,31 @@ export interface ArtifactBlueprint {
 export const ARTIFACT_BLUEPRINTS: Record<ArtifactKind, ArtifactBlueprint> = {
   compass: {
     kind: 'compass', nameKey: 'artifactCompass', baseReward: 150, screwCount: 4, screwRadius: 1.88, gearCount: 2,
-    pivotPositions: [[-0.66, 0.68, 0.42], [0.32, 0.69, 0.42], [0, 0.69, 0]],
+    // Ruby bearings are positioned at the exact gear axes; the third pivot supports the central needle.
+    pivotPositions: [[-0.66, 0.64, 0.38], [0.32, 0.64, 0.42], [0, 0.69, 0]],
     hasMainspring: false, hasCalibration: false, tickInterval: 0.5,
   },
   pocket_watch: {
     kind: 'pocket_watch', nameKey: 'artifactPocketWatch', baseReward: 260, screwCount: 4, screwRadius: 1.88, gearCount: 3,
-    pivotPositions: [[-0.78, 0.68, 0.38], [0.18, 0.69, 0.42], [0.82, 0.68, -0.35], [0, 0.69, 0]],
+    // Match drive, replacement and third gear axes exactly; retain the central needle pivot.
+    pivotPositions: [[-0.78, 0.64, 0.38], [0.18, 0.64, 0.42], [0.84, 0.64, -0.34], [0, 0.69, 0]],
     hasMainspring: true, hasCalibration: false, tickInterval: 0.36,
   },
   chronograph: {
     kind: 'chronograph', nameKey: 'artifactChronograph', baseReward: 400, screwCount: 6, screwRadius: 1.9, gearCount: 4,
-    pivotPositions: [[-0.86, 0.68, 0.34], [0.16, 0.69, 0.42], [0.86, 0.68, -0.32], [-0.58, 0.68, -0.68], [0, 0.69, 0]],
+    pivotPositions: [[-0.78, 0.64, 0.38], [0.18, 0.64, 0.42], [0.84, 0.64, -0.34], [-0.58, 0.64, -0.68], [0, 0.69, 0]],
     hasMainspring: true, hasCalibration: true, tickInterval: 0.28,
   },
   astrolabe: {
     kind: 'astrolabe', nameKey: 'artifactAstrolabe', baseReward: 650, screwCount: 8, screwRadius: 1.98, gearCount: 5,
-    pivotPositions: [[-0.9, 0.69, 0], [0.9, 0.69, 0], [0, 0.69, -0.9], [0, 0.69, 0.9], [0, 0.69, 0]],
+    // Five ruby bearings share the five gear centers instead of using unrelated cardinal coordinates.
+    pivotPositions: [[-0.78, 0.64, 0.38], [0.18, 0.64, 0.42], [0.84, 0.64, -0.34], [-0.58, 0.64, -0.68], [0.95, 0.64, 0.78]],
     hasMainspring: false, hasCalibration: true, tickInterval: 0.24, specialMechanic: 'astrolabe_alignment',
   },
   water_clock: {
     kind: 'water_clock', nameKey: 'artifactWaterClock', baseReward: 850, screwCount: 10, screwRadius: 2.02, gearCount: 6,
-    pivotPositions: [[-0.9, 0.69, 0], [0.9, 0.69, 0], [0, 0.69, -0.9], [0, 0.69, 0.9], [-0.55, 0.69, -0.55], [0.55, 0.69, 0.55]],
+    // Six ruby bearings share the six gear centers, including the two outer gears.
+    pivotPositions: [[-0.78, 0.64, 0.38], [0.18, 0.64, 0.42], [0.84, 0.64, -0.34], [-0.58, 0.64, -0.68], [0.95, 0.64, 0.78], [-0.98, 0.64, 0.78]],
     hasMainspring: false, hasCalibration: true, tickInterval: 0.2, specialMechanic: 'hydraulic_calibration',
   },
 };
