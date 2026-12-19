@@ -690,16 +690,17 @@ diagnosticPanel.addEventListener('click', (event) => {
 certificationPanel.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!target?.dataset.certificationStep || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) return;
+  const snapshot = lastSnapshot;
   const next = runRestorationTestStep(
     restorationCertification,
     certificationMechanicalState,
     target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2],
-    lastSnapshot.readyToTest,
+    snapshot.readyToTest,
   );
   if (!next) return;
   restorationCertification = next;
   if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
-  renderRestorationCertificationPanel(lastSnapshot);
+  renderRestorationCertificationPanel(snapshot);
 });
 
 let scene: ChronoforgeScene | null = null;
