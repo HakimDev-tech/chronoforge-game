@@ -1,0 +1,283 @@
+import * as THREE from 'three';
+
+/** Tapis de découpe vert d'atelier avec grille millimétrée */
+export function createCuttingMatTexture(): THREE.CanvasTexture {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#1b3b2f';
+  ctx.fillRect(0, 0, size, size);
+
+  // Grain subtil
+  for (let i = 0; i < 6000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.03)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Grille fine
+  ctx.strokeStyle = 'rgba(182, 224, 200, 0.14)';
+  ctx.lineWidth = 1;
+  const minor = size / 32;
+  for (let i = 0; i <= 32; i++) {
+    const p = i * minor;
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+    ctx.stroke();
+  }
+
+  // Grille principale
+  ctx.strokeStyle = 'rgba(218, 239, 226, 0.28)';
+  ctx.lineWidth = 2;
+  const major = size / 8;
+  for (let i = 0; i <= 8; i++) {
+    const p = i * major;
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+    ctx.stroke();
+  }
+
+  // Cercle de centrage façon blueprint horloger
+  ctx.strokeStyle = 'rgba(240, 207, 123, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size * 0.24, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Texture laiton brossé procédurale */
+export function createBrushedBrassTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#c8a24a';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y++) {
+    const alpha = 0.03 + Math.random() * 0.07;
+    ctx.fillStyle = Math.random() > 0.5 ? `rgba(255, 240, 190, ${alpha})` : `rgba(80, 56, 15, ${alpha})`;
+    ctx.fillRect(0, y, size, 1);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Texture bois de noyer pour la bordure d'établi */
+export function createWalnutTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#2c1e16';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y += 2) {
+    const wave = Math.sin(y * 0.05) * 14;
+    ctx.strokeStyle = Math.random() > 0.45 ? 'rgba(68, 46, 32, 0.35)' : 'rgba(18, 11, 7, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(size * 0.33, y + wave, size * 0.66, y - wave, size, y);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Cadran de boussole géométrique (style instrument scientifique) */
+export function createCompassDialTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Fond parchemin chaud
+  const grad = ctx.createRadialGradient(c, c, 20, c, c, c);
+  grad.addColorStop(0, '#f5ecd9');
+  grad.addColorStop(0.85, '#e3d2ae');
+  grad.addColorStop(1, '#c3ac7f');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Anneaux gradués
+  ctx.strokeStyle = '#2d2318';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(c, c, 232, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(c, c, 205, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Graduations tous les 5°
+  for (let deg = 0; deg < 360; deg += 5) {
+    const rad = (deg * Math.PI) / 180;
+    const isMajor = deg % 30 === 0;
+    const isMid = deg % 15 === 0;
+    const rOuter = 228;
+    const rInner = isMajor ? 196 : isMid ? 208 : 217;
+    ctx.strokeStyle = isMajor ? '#22180e' : '#564331';
+    ctx.lineWidth = isMajor ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(rad) * rInner, c + Math.sin(rad) * rInner);
+    ctx.lineTo(c + Math.cos(rad) * rOuter, c + Math.sin(rad) * rOuter);
+    ctx.stroke();
+  }
+
+  // Rose des vents géométrique 8 branches
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const len = i % 2 === 0 ? 155 : 105;
+    ctx.fillStyle = i === 6 ? '#9e2a2b' : i % 2 === 0 ? '#2b2218' : '#7a5d29';
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * len, c + Math.sin(a) * len);
+    ctx.lineTo(c + Math.cos(a + 0.16) * 26, c + Math.sin(a + 0.16) * 26);
+    ctx.lineTo(c, c);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#c9a24b';
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * len, c + Math.sin(a) * len);
+    ctx.lineTo(c + Math.cos(a - 0.16) * 26, c + Math.sin(a - 0.16) * 26);
+    ctx.lineTo(c, c);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Points cardinaux (N / E / S / W)
+  ctx.fillStyle = '#1f1710';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#9e2a2b';
+  ctx.fillText('N', c, c - 170);
+  ctx.fillStyle = '#1f1710';
+  ctx.fillText('S', c, c + 172);
+  ctx.fillText('E', c + 172, c + 2);
+  ctx.fillText('W', c - 172, c + 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Masque d'oxydation/rouille dynamique effaçable au brossage */
+export interface RustLayer {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  texture: THREE.CanvasTexture;
+  seedRandomRust: (seed: number) => void;
+  scrubAtUV: (u: number, v: number, radiusPx?: number) => boolean;
+  getCleanRatio: () => number;
+}
+
+export function createRustLayer(): RustLayer {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  let initialOpaquePixels = 1;
+
+  const countOpaque = (): number => {
+    const data = ctx.getImageData(0, 0, size, size).data;
+    let count = 0;
+    for (let i = 3; i < data.length; i += 16) {
+      if (data[i] > 40) count++;
+    }
+    return count;
+  };
+
+  const seedRandomRust = (seed: number): void => {
+    ctx.clearRect(0, 0, size, size);
+    const rng = (n: number) => {
+      const x = Math.sin(seed * 91.7 + n * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
+    };
+
+    const patches = 18;
+    for (let i = 0; i < patches; i++) {
+      const angle = rng(i * 3) * Math.PI * 2;
+      const dist = 16 + rng(i * 3 + 1) * 76;
+      const x = size / 2 + Math.cos(angle) * dist;
+      const y = size / 2 + Math.sin(angle) * dist;
+      const r = 18 + rng(i * 3 + 2) * 26;
+
+      const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
+      grad.addColorStop(0, i % 3 === 0 ? 'rgba(92, 124, 107, 0.96)' : 'rgba(116, 66, 36, 0.94)');
+      grad.addColorStop(1, 'rgba(92, 124, 107, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    initialOpaquePixels = Math.max(1, countOpaque());
+    texture.needsUpdate = true;
+  };
+
+  const scrubAtUV = (u: number, v: number, radiusPx = 30): boolean => {
+    const x = u * size;
+    const y = (1 - v) * size;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    const grad = ctx.createRadialGradient(x, y, radiusPx * 0.2, x, y, radiusPx);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radiusPx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    texture.needsUpdate = true;
+    return true;
+  };
+
+  const getCleanRatio = (): number => {
+    const remaining = countOpaque();
+    const cleaned = 1 - remaining / initialOpaquePixels;
+    return Math.min(1, Math.max(0, cleaned));
+  };
+
+  return { canvas, ctx, texture, seedRandomRust, scrubAtUV, getCleanRatio };
+}

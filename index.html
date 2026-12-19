@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>CHRONOFORGE — Atelier Mécanique 3D</title>
+  </head>
+  <body>
+    <div id="canvas-container"></div>
+
+    <!-- Interface atelier minimaliste (0 visage, 0 musique) -->
+    <div class="hud-top">
+      <div class="brand-badge">
+        <span class="gear-icon">⚙</span>
+        <div>
+          <div class="brand-title">CHRONOFORGE</div>
+          <div class="brand-sub" data-i18n="subtitle">Atelier de précision • 3D</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-pill">
+          <span class="stat-label" data-i18n="creditsLabel">Crédits</span>
+          <span class="stat-value" id="credits-value">0 CF</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label" data-i18n="ordersLabel">Certifiées</span>
+          <span class="stat-value" id="orders-value">0</span>
+        </div>
+        <button class="icon-btn" id="lang-btn" title="Language">FR</button>
+        <button class="icon-btn" id="mute-btn" title="Audio SFX">🔊</button>
+      </div>
+    </div>
+
+    <!-- Ticket de commande papier (sans personnage) -->
+    <aside class="order-ticket">
+      <div class="ticket-header">
+        <span id="order-id">CMD #001</span>
+        <span class="ticket-tag" data-i18n="artifactName">Boussole Laiton</span>
+      </div>
+      <ul class="checklist" id="step-checklist">
+        <li data-step="screws"><span class="chk">○</span> <span data-i18n="stepScrews">Dévisser le boîtier</span> <em id="screws-count">0/4</em></li>
+        <li data-step="rust"><span class="chk">○</span> <span data-i18n="stepRust">Brosser l'oxydation</span> <em id="rust-count">0%</em></li>
+        <li data-step="gear"><span class="chk">○</span> <span data-i18n="stepGear">Remplacer l'engrenage</span> <em id="gear-count">0/1</em></li>
+        <li data-step="oil"><span class="chk">○</span> <span data-i18n="stepOil">Huiler les pivots</span> <em id="oil-count">0/3</em></li>
+        <li data-step="test"><span class="chk">○</span> <span data-i18n="stepTest">Remonter & certifier</span></li>
+      </ul>
+      <div class="ticket-progress">
+        <div class="ticket-progress-bar" id="overall-progress"></div>
+      </div>
+      <div class="hint-text" id="hint-text" data-i18n="hintScrews">
+        Sélectionnez le tournevis et cliquez sur les 4 vis en laiton.
+      </div>
+    </aside>
+
+    <!-- Barre d'outils en bas -->
+    <nav class="tool-dock" aria-label="Outils d'atelier">
+      <button class="tool-btn active" data-tool="screwdriver">
+        <span class="tool-icon">🪛</span>
+        <span class="tool-name" data-i18n="toolScrewdriver">Tournevis</span>
+        <span class="tool-key">1</span>
+      </button>
+      <button class="tool-btn" data-tool="brush">
+        <span class="tool-icon">🪥</span>
+        <span class="tool-name" data-i18n="toolBrush">Brosse</span>
+        <span class="tool-key">2</span>
+      </button>
+      <button class="tool-btn" data-tool="tweezers">
+        <span class="tool-icon">🔧</span>
+        <span class="tool-name" data-i18n="toolTweezers">Pince</span>
+        <span class="tool-key">3</span>
+      </button>
+      <button class="tool-btn" data-tool="oil">
+        <span class="tool-icon">💧</span>
+        <span class="tool-name" data-i18n="toolOil">Burette</span>
+        <span class="tool-key">4</span>
+      </button>
+      <button class="tool-btn tool-btn-accent" data-tool="wind">
+        <span class="tool-icon">⏱</span>
+        <span class="tool-name" data-i18n="toolWind">Certifier</span>
+        <span class="tool-key">5</span>
+      </button>
+    </nav>
+
+    <!-- Tampon de certification -->
+    <div class="certified-overlay hidden" id="certified-overlay">
+      <div class="certified-card">
+        <div class="stamp-badge" data-i18n="certifiedStamp">CERTIFIÉ</div>
+        <div class="certified-reward" id="reward-text">+150 CF</div>
+        <p class="certified-desc" data-i18n="certifiedDesc">
+          Mécanisme nettoyé, lubrifié et calibré avec précision.
+        </p>
+        <button class="next-order-btn" id="next-order-btn" data-i18n="nextOrderBtn">
+          Commande suivante →
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
