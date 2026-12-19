@@ -608,15 +608,6 @@ function renderRestorationCertificationPanel(snap: GameSnapshot): void {
 diagnosticPanel.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!target) return;
-  if (target.dataset.certificationStep && restorationCertification && certificationMechanicalState && lastSnapshot?.readyToTest) {
-    const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, target.dataset.certificationStep as any, lastSnapshot.readyToTest);
-    if (next) {
-      restorationCertification = next;
-      if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
-      renderRestorationCertificationPanel(lastSnapshot);
-    }
-    return;
-  }
   if (!diagnosticSession) return;
 
   if (target.dataset.evidence) {
@@ -694,6 +685,21 @@ diagnosticPanel.addEventListener('click', (event) => {
     if (!diagnosticRepairSession) diagnosticSession = { ...diagnosticSession, phase: 'intervention', feedback: 'plan-incorrect' };
   }
   renderDiagnosticPanel();
+});
+
+certificationPanel.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target?.dataset.certificationStep || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) return;
+  const next = runRestorationTestStep(
+    restorationCertification,
+    certificationMechanicalState,
+    target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2],
+    lastSnapshot.readyToTest,
+  );
+  if (!next) return;
+  restorationCertification = next;
+  if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
+  renderRestorationCertificationPanel(lastSnapshot);
 });
 
 let scene: ChronoforgeScene | null = null;
