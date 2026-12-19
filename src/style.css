@@ -676,7 +676,10 @@ button {
   color: #f0cf7b;
   min-height: 30px;
   padding: 4px 9px;
-  font: 700 10px/1 inherit;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
 }
 @media (max-width: 720px) {
