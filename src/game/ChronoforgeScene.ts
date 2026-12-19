@@ -218,6 +218,7 @@ export class ChronoforgeScene {
   private gearAssemblies: GearAssembly[] = [];
   private gearTrain: GearTrain | null = null;
   private replacementGear: THREE.Mesh | null = null;
+  private readonly replacementGearTarget = new THREE.Vector3(0, 0, 0);
   private replacementMounted = false;
   private mainspringMesh: THREE.Mesh | null = null;
   private regulatorLever: THREE.Mesh | null = null;
@@ -1062,7 +1063,7 @@ export class ChronoforgeScene {
     this.lidGroup.rotation.x = -this.lidOpenProgress * 0.35;
 
     if (this.replacementGear) {
-      this.replacementGear.position.lerp(new THREE.Vector3(0, 0, 0), dt * 6);
+      this.replacementGear.position.lerp(this.replacementGearTarget, dt * 6);
     }
 
     if (this.regulatorLever) {
