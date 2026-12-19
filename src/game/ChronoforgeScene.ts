@@ -200,6 +200,8 @@ export class ChronoforgeScene {
   private needleGroup = new THREE.Group();
   private brokenGearMesh!: THREE.Mesh;
   private spareGearMesh!: THREE.Mesh;
+  private spareGearHitArea!: THREE.Mesh;
+  private screwTray!: THREE.Mesh;
   private extraGears: THREE.Mesh[] = [];
   private gearAssemblies: GearAssembly[] = [];
   private gearTrain: GearTrain | null = null;
@@ -325,11 +327,11 @@ export class ChronoforgeScene {
     this.scene.add(deskBase);
 
     const trayMat = new THREE.MeshStandardMaterial({ color: '#39464e', metalness: 0.78, roughness: 0.38 });
-    const screwTray = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 2.5), trayMat);
-    screwTray.position.set(-3.35, 0.07, 0.25);
-    screwTray.castShadow = true;
-    screwTray.receiveShadow = true;
-    this.scene.add(screwTray);
+    this.screwTray = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 2.5), trayMat);
+    this.screwTray.position.set(-3.35, 0.07, 0.25);
+    this.screwTray.castShadow = true;
+    this.screwTray.receiveShadow = true;
+    this.scene.add(this.screwTray);
 
     const partsTray = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 2.5), trayMat);
     partsTray.position.set(3.35, 0.07, 0.25);
@@ -460,10 +462,25 @@ export class ChronoforgeScene {
     this.artifactGroup.add(this.lidGroup);
 
     this.spareGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.brassMat);
-    this.spareGearMesh.position.set(3.35, 0.16, 0.25);
+    this.spareGearMesh.position.set(3.35, 0.16, 2.18);
     this.spareGearMesh.castShadow = true;
     this.spareGearMesh.userData = { role: 'spareGear' };
     this.scene.add(this.spareGearMesh);
+    const spareGearHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.72, 0.035, 8, 48),
+      new THREE.MeshBasicMaterial({ color: '#f0cf7b', transparent: true, opacity: 0.8 })
+    );
+    spareGearHalo.rotation.x = Math.PI / 2;
+    spareGearHalo.position.set(3.35, 0.105, 2.18);
+    spareGearHalo.userData = { role: 'spareGearHalo' };
+    this.scene.add(spareGearHalo);
+    this.spareGearHitArea = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.82, 0.32, 32),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    this.spareGearHitArea.position.set(3.35, 0.16, 2.18);
+    this.spareGearHitArea.userData = { role: 'spareGearHitArea' };
+    this.scene.add(this.spareGearHitArea);
   }
 
   private clearDynamicParts(): void {
@@ -607,6 +624,7 @@ export class ChronoforgeScene {
       );
       this.regulatorLever.position.set(0, 0.69, 0.92);
       this.regulatorLever.rotation.y = 0.52;
+      this.regulatorLever.userData.calibrationStep = 0;
       this.regulatorLever.userData = { role: 'regulator' };
       this.regulatorLever.castShadow = true;
       this.dynamicGroup.add(this.regulatorLever);
@@ -662,9 +680,16 @@ export class ChronoforgeScene {
       screwGroup.add(head, slot);
 
       const startPos = new THREE.Vector3(Math.cos(a) * this.blueprint.screwRadius, 0.76, Math.sin(a) * this.blueprint.screwRadius);
-      const col = i % 2 === 0 ? -0.35 : 0.35;
-      const row = Math.floor(i / 2) * 0.65 - 0.5;
-      const trayPos = new THREE.Vector3(-3.35 + col, 0.19, 0.25 + row);
+      const trayColumns = 2;
+      const trayRows = Math.ceil(count / trayColumns);
+      const trayDepth = Math.max(2.5, trayRows * 0.52 + 0.42);
+      const trayWidth = 1.75;
+      this.screwTray.geometry.dispose();
+      this.screwTray.geometry = new THREE.BoxGeometry(trayWidth, 0.14, trayDepth);
+      this.screwTray.position.set(-3.35, 0.07, 0.25);
+      const col = i % trayColumns === 0 ? -0.35 : 0.35;
+      const row = Math.floor(i / trayColumns);
+      const trayPos = new THREE.Vector3(-3.35 + col, 0.19, 0.25 - trayDepth / 2 + 0.34 + row * 0.52);
       screwGroup.position.copy(startPos);
       screwGroup.userData = { role: 'screw', index: i };
       this.dynamicGroup.add(screwGroup);
@@ -699,7 +724,8 @@ export class ChronoforgeScene {
     this.autoScrewActive = false;
 
     this.spareGearMesh.visible = true;
-    this.spareGearMesh.position.set(3.35, 0.16, 0.25);
+    this.spareGearMesh.position.set(3.35, 0.16, 2.18);
+    this.spareGearHitArea.position.set(3.35, 0.16, 2.18);
     this.spareGearMesh.rotation.set(0, 0, 0);
     this.replacementMounted = false;
     this.replacementGear = null;
@@ -825,13 +851,13 @@ export class ChronoforgeScene {
           return;
         }
       } else if (!this.gearReplaced) {
-        const hits = this.raycaster.intersectObject(this.spareGearMesh);
+        const hits = this.raycaster.intersectObject(this.spareGearHitArea);
         if (hits.length > 0) {
           this.gearReplaced = true;
           const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
           if (assembly) {
             this.replacementGear = assembly.installReplacement(this.spareGearMesh);
-            this.replacementGear.position.set(3.35 - assembly.root.position.x, -0.42, -0.17);
+            this.replacementGear.position.set(0, 0, 0);
             this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
             this.extraGears.push(this.replacementGear);
             this.spareGearMesh.visible = false;
@@ -875,8 +901,12 @@ export class ChronoforgeScene {
       if (this.regulatorLever && !this.calibrated) {
         const hits = this.raycaster.intersectObject(this.regulatorLever);
         if (hits.length > 0) {
-          this.calibrated = true;
-          (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
+          const step = Number(this.regulatorLever.userData.calibrationStep ?? 0) + 1;
+          this.regulatorLever.userData.calibrationStep = step;
+          this.regulatorLever.rotation.y = 0.52 + step * (Math.PI / 12);
+          const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
+          material.color.set(step >= 3 ? '#38b87c' : '#d99b42');
+          this.calibrated = step >= 3;
           this.foley.playRatchetClick();
           this.emitSnapshot();
         }
