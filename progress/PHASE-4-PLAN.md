@@ -23,6 +23,8 @@ Le jeu doit rester pleinement jouable sans SDK tiers. Les SDK de portails sont d
 - Rapport automatique CI des tailles brutes, gzip et Brotli, publié dans le résumé GitHub Actions et conservé 30 jours comme artefact.
 - Budgets de poids fixés après collecte d'une première mesure fiable, et non sur des estimations.
 - Vérification des chemins d'assets sur GitHub Pages et sous un sous-chemin de test.
+- Smoke test CI qui sert le build sous `/nested/portal/` et vérifie que `index.html` ainsi que chaque asset JS/CSS local répondent correctement.
+- Test réel dans une iframe navigateur encore requis pour valider le scroll parent, les dimensions, l'audio et le comportement de stockage.
 - Profilage sur desktop et appareil mobile modeste : FPS, temps de démarrage, mémoire GPU et interactions.
 - Réglages adaptatifs de rendu documentés et sans régression visuelle majeure.
 - Boucle de rendu suspendue lorsque la page est masquée, puis reprise proprement.
@@ -57,6 +59,11 @@ Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS e
 - Monétisation : aucune intégration tant que la distribution et les règles éditeur ne sont pas vérifiées.
 
 ## Journal
+
+### 19 décembre 2026 — Test de sous-chemin
+- Ajout de `scripts/smoke-subpath.mjs` : serveur HTTP de test temporaire qui monte le build sous `/nested/portal/`, récupère `index.html`, puis vérifie toutes les références locales JS/CSS.
+- Ajout du smoke test à la CI avant la mesure de bundle et le packaging ZIP.
+- Le test vérifie le routage HTTP et les chemins relatifs ; il ne remplace pas un test navigateur réel en iframe.
 
 ### 19 décembre 2026 — Préparation de l'archive et sélection des portails
 - Ajout d'une étape CI qui produit `chronoforge-html5.zip`, vérifie l'intégrité de l'archive et impose `index.html` à la racine.
