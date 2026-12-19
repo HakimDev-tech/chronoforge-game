@@ -10,7 +10,7 @@ import { ChronoforgeScene, type DiagnosticInspectionMeasurement, type GameSnapsh
 import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
-import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
+import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
   createDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
   toggleIntervention, submitInterventionPlan, type DiagnosticSession,
@@ -310,6 +310,7 @@ function updateChecklist(snap: GameSnapshot): void {
 let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = null;
 let diagnosticSession: DiagnosticSession | null = null;
 let diagnosticRepairSession: DiagnosticRepairSession | null = null;
+let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
 
@@ -347,6 +348,8 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     activeDiagnosticCase = null;
     diagnosticSession = null;
     diagnosticRepairSession = null;
+    diagnosticRepairArmed = null;
+    scene?.cancelDiagnosticRepair();
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     scene?.setDiagnosticCase(null);
@@ -357,7 +360,9 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   scene?.setDiagnosticCase(activeDiagnosticCase.id);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
   diagnosticRepairSession = null;
+  diagnosticRepairArmed = null;
   diagnosticInspectionPending = null;
+  scene?.cancelDiagnosticRepair();
   diagnosticMeasurements.clear();
   scene?.cancelDiagnosticInspection();
   document.body.classList.add('diagnostic-active');
@@ -436,11 +441,18 @@ function renderDiagnosticPanel(): void {
     const pendingStatus = saveState.lang === 'fr' ? 'À corriger' : saveState.lang === 'ar' ? 'يحتاج إلى إصلاح' : 'Needs repair';
     stageMarkup = `
       <div class="diagnostic-stage-heading"><span>04</span><div><small>${saveState.lang === 'fr' ? 'Réparation mécanique' : saveState.lang === 'ar' ? 'الإصلاح الميكانيكي' : 'Mechanical repair'}</small><p>${applied.size} / ${repair?.requiredInterventionIds.length ?? 0}</p></div></div>
+      <p class="diagnostic-guidance">${diagnosticRepairArmed
+        ? (saveState.lang === 'fr' ? 'Outil sélectionné : utilisez-le sur le composant correspondant dans la scène 3D.' : saveState.lang === 'ar' ? 'الأداة محددة: استخدمها على الجزء المناسب في المشهد ثلاثي الأبعاد.' : 'Tool selected: use it on the matching component in the 3D scene.')
+        : (saveState.lang === 'fr' ? 'Sélectionnez une opération, puis effectuez-la directement sur le mécanisme.' : saveState.lang === 'ar' ? 'حدد عملية ثم نفذها مباشرة على الآلية.' : 'Select an operation, then perform it directly on the mechanism.')}</p>
       <div class="diagnostic-choice-list">
-        ${(repair?.requiredInterventionIds ?? []).map((id) => `
-          <button type="button" class="diagnostic-choice diagnostic-intervention ${applied.has(id) ? 'is-selected' : ''}" data-repair="${id}" ${applied.has(id) ? 'disabled' : ''}>
-            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[id] ?? id)} ${applied.has(id) ? '✓' : ''}</span>
-          </button>`).join('')}
+        ${(repair?.requiredInterventionIds ?? []).map((id) => {
+          const blocked = repair ? getDiagnosticRepairBlockReason(repair, id) : 'unknown-case';
+          const selected = diagnosticRepairArmed === id;
+          return `
+          <button type="button" class="diagnostic-choice diagnostic-intervention ${applied.has(id) ? 'is-selected' : ''} ${selected ? 'is-armed' : ''}" data-repair-action="${id}" ${applied.has(id) || (blocked !== null && !selected) ? 'disabled' : ''}>
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[id] ?? id)} ${applied.has(id) ? '✓' : selected ? ' · ' + (saveState.lang === 'fr' ? 'En cours' : saveState.lang === 'ar' ? 'قيد التنفيذ' : 'Armed') : ''}</span>
+          </button>`;
+        }).join('')}
       </div>
       <div class="diagnostic-evidence-list">
         ${Object.entries(repair?.readings ?? {}).map(([, reading]) => `
@@ -470,7 +482,7 @@ function renderDiagnosticPanel(): void {
       </div>
       <footer class="diagnostic-footer">
         <span class="diagnostic-status-dot" data-tone="${feedbackTone}"></span>
-        <p aria-live="polite">${escapeDiagnosticText(diagnosticInspectionPending ? (saveState.lang === 'fr' ? 'Cliquez sur la pièce ciblée dans la scène 3D pour relever sa géométrie.' : saveState.lang === 'en' ? 'Select the targeted part in the 3D scene to capture its geometry.' : 'حدد الجزء المستهدف في المشهد ثلاثي الأبعاد لقياس هندسته.') : feedback || copy.locked)}</p>
+        <p aria-live="polite">${escapeDiagnosticText(diagnosticRepairArmed ? (saveState.lang === 'fr' ? 'Effectuez la manipulation sur la pièce ciblée dans la scène 3D.' : saveState.lang === 'ar' ? 'نفّذ العملية على الجزء المحدد في المشهد ثلاثي الأبعاد.' : 'Perform the operation on the target component in the 3D scene.') : diagnosticInspectionPending ? (saveState.lang === 'fr' ? 'Cliquez sur la pièce ciblée dans la scène 3D pour relever sa géométrie.' : saveState.lang === 'en' ? 'Select the targeted part in the 3D scene to capture its geometry.' : 'حدد الجزء المستهدف في المشهد ثلاثي الأبعاد لقياس هندسته.') : feedback || copy.locked)}</p>
       </footer>
     </div>`;
   diagnosticPanel.hidden = false;
@@ -497,11 +509,38 @@ diagnosticPanel.addEventListener('click', (event) => {
   else if (target.dataset.intervention) diagnosticSession = toggleIntervention(diagnosticSession, target.dataset.intervention);
   else if (target.dataset.action === 'submit-diagnosis') diagnosticSession = submitDiagnosis(diagnosticSession);
   else if (target.dataset.action === 'submit-plan') diagnosticSession = submitInterventionPlan(diagnosticSession);
-  else if (target.dataset.repair && diagnosticRepairSession) {
-    const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, target.dataset.repair);
-    if (result.accepted) diagnosticRepairSession = result.session;
-  } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified') {
+  else if (target.dataset.repairAction && diagnosticRepairSession) {
+    const interventionId = target.dataset.repairAction;
+    const blocked = getDiagnosticRepairBlockReason(diagnosticRepairSession, interventionId);
+    if (blocked) {
+      hintEl.textContent = blocked === 'prerequisite-missing'
+        ? (saveState.lang === 'fr' ? 'Effectuez d’abord la réparation préalable.' : saveState.lang === 'ar' ? 'نفّذ الإصلاح المطلوب أولاً.' : 'Complete the prerequisite repair first.')
+        : (saveState.lang === 'fr' ? 'Cette intervention est indisponible.' : saveState.lang === 'ar' ? 'هذا التدخل غير متاح.' : 'This intervention is unavailable.');
+      return;
+    }
+    const toolByIntervention: Record<string, ToolType> = {
+      'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
+      'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
+      'realign-concentric-axis': 'tweezers', 'calibrate-rings': 'tweezers',
+      'clean-ring-track': 'brush', 'lubricate-ring-bearing': 'oil',
+    };
+    const armed = scene?.armDiagnosticRepair(interventionId, (completedId) => {
+      if (!diagnosticRepairSession) return;
+      const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
+      if (result.accepted) diagnosticRepairSession = result.session;
+      diagnosticRepairArmed = null;
+      renderDiagnosticPanel();
+    }) ?? false;
+    if (!armed) {
+      hintEl.textContent = saveState.lang === 'fr' ? 'Impossible d’armer cette intervention.' : saveState.lang === 'ar' ? 'تعذر تجهيز هذا التدخل.' : 'Could not arm this intervention.';
+      return;
+    }
+    diagnosticRepairArmed = interventionId;
+    selectTool(toolByIntervention[interventionId] ?? 'tweezers');
+  }  } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified') {
     diagnosticInspectionPending = null;
+    diagnosticRepairArmed = null;
+    scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.setDiagnosticCase(null);
     diagnosticPanel.hidden = true;
