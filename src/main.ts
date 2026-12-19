@@ -11,6 +11,13 @@ import { ChronoforgeScene, type GameSnapshot, type ToolType } from './game/Chron
 const I18N: Record<SupportedLang, Record<string, string>> = {
   fr: {
     subtitle: 'Atelier de précision • 3D',
+    runtimeErrorTitle: 'Atelier 3D indisponible',
+    runtimeErrorMessage: 'L’environnement 3D n’a pas pu être initialisé. Vérifiez la prise en charge WebGL de votre navigateur, puis réessayez.',
+    retryLabel: 'Réessayer',
+    storageUnavailable: 'Sauvegarde locale indisponible. La progression de cette session ne sera pas conservée.',
+    storageWriteFailed: 'Écriture impossible dans le stockage local. Vérifiez l’espace disponible ; la progression de cette session risque de ne pas être conservée.',
+    storageCorrupt: 'La sauvegarde actuelle est illisible. Une ancienne copie peut être utilisée ; les données originales restent protégées.',
+    storageUnsupported: 'Cette sauvegarde provient d’une version plus récente. Elle est protégée ; utilisez cette version du jeu pour la retrouver.',
     creditsLabel: 'Crédits',
     ordersLabel: 'Certifiées',
     artifactCompass: 'Boussole Laiton',
@@ -56,6 +63,13 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
   },
   en: {
     subtitle: 'Precision Workshop • 3D',
+    runtimeErrorTitle: '3D workshop unavailable',
+    runtimeErrorMessage: 'The 3D environment could not be initialized. Check WebGL support in your browser, then try again.',
+    retryLabel: 'Retry',
+    storageUnavailable: 'Local storage is unavailable. Progress from this session cannot be saved.',
+    storageWriteFailed: 'The local save could not be written. Check available storage; progress from this session may not be preserved.',
+    storageCorrupt: 'The current save is unreadable. An older copy may be used; original data remains protected.',
+    storageUnsupported: 'This save belongs to a newer game version. It is protected; use that version to access it.',
     creditsLabel: 'Credits',
     ordersLabel: 'Certified',
     artifactCompass: 'Brass Compass',
@@ -101,6 +115,13 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
   },
   ar: {
     subtitle: 'ورشة الدقة • ثلاثي الأبعاد',
+    runtimeErrorTitle: 'الورشة ثلاثية الأبعاد غير متاحة',
+    runtimeErrorMessage: 'تعذر تهيئة البيئة ثلاثية الأبعاد. تحقق من دعم WebGL في المتصفح ثم أعد المحاولة.',
+    retryLabel: 'إعادة المحاولة',
+    storageUnavailable: 'التخزين المحلي غير متاح. لن يتم حفظ التقدم في هذه الجلسة.',
+    storageWriteFailed: 'تعذرت كتابة ملف الحفظ المحلي. تحقق من المساحة المتاحة؛ قد لا يتم الاحتفاظ بتقدم هذه الجلسة.',
+    storageCorrupt: 'تعذرت قراءة ملف الحفظ الحالي. قد تُستخدم نسخة أقدم؛ وتبقى البيانات الأصلية محمية.',
+    storageUnsupported: 'ملف الحفظ هذا من إصدار أحدث. تمت حمايته؛ استخدم ذلك الإصدار لاستعادته.',
     creditsLabel: 'الرصيد',
     ordersLabel: 'المعتمدة',
     artifactCompass: 'بوصلة نحاسية',
@@ -168,6 +189,9 @@ const rewardText = document.getElementById('reward-text')!;
 const nextOrderBtn = document.getElementById('next-order-btn')!;
 const tasksToggle = document.getElementById('tasks-toggle') as HTMLButtonElement;
 const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tool-btn'));
+const runtimeErrorEl = document.getElementById('runtime-error') as HTMLElement;
+const runtimeRetryBtn = document.getElementById('runtime-retry') as HTMLButtonElement;
+const persistenceWarningEl = document.getElementById('persistence-warning') as HTMLElement;
 
 let lastSnapshot: GameSnapshot | null = null;
 
@@ -181,12 +205,32 @@ function applyTranslations(): void {
     if (key && dict[key]) el.textContent = dict[key];
   });
   if (lastSnapshot) updateChecklist(lastSnapshot);
+  updatePersistenceStatus();
+}
+
+function updatePersistenceStatus(): void {
+  const issue = SaveManager.getIssue();
+  if (!issue) {
+    persistenceWarningEl.hidden = true;
+    persistenceWarningEl.textContent = '';
+    return;
+  }
+  const dict = I18N[saveState.lang];
+  const messages = {
+    unavailable: dict.storageUnavailable,
+    corrupt: dict.storageCorrupt,
+    'unsupported-version': dict.storageUnsupported,
+    'write-failed': dict.storageWriteFailed,
+  } as const;
+  persistenceWarningEl.textContent = messages[issue];
+  persistenceWarningEl.hidden = false;
 }
 
 function updateStats(): void {
   creditsEl.textContent = `${saveState.credits} CF`;
   ordersEl.textContent = `${saveState.ordersCompleted}`;
   muteBtn.textContent = saveState.muted ? '🔇' : '🔊';
+  updatePersistenceStatus();
 }
 
 function updateStepRow(step: string, done: boolean): void {
@@ -252,25 +296,32 @@ function updateChecklist(snap: GameSnapshot): void {
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
 }
 
-const scene = new ChronoforgeScene(
-  document.getElementById('canvas-container')!,
-  foley,
-  saveState.ordersCompleted + 1,
-  updateChecklist,
-  (reward) => {
-    automation.update(Date.now());
-    const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
-    economy.earn(payout);
-    saveState.ordersCompleted += 1;
-    SaveManager.save(saveState);
-    updateStats();
-    rewardText.textContent = `+${payout} CF`;
-    certifiedOverlay.classList.remove('hidden');
-  }
-);
-
-scene.setGameplayModifiers(upgrades.getModifiers());
-scene.setAutomationState(automation.getSnapshot());
+let scene: ChronoforgeScene | null = null;
+try {
+  scene = new ChronoforgeScene(
+    document.getElementById('canvas-container')!,
+    foley,
+    saveState.ordersCompleted + 1,
+    updateChecklist,
+    (reward) => {
+      automation.update(Date.now());
+      const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
+      economy.earn(payout);
+      saveState.ordersCompleted += 1;
+      SaveManager.save(saveState);
+      updateStats();
+      rewardText.textContent = `+${payout} CF`;
+      certifiedOverlay.classList.remove('hidden');
+    }
+  );
+  
+  scene?.setGameplayModifiers(upgrades.getModifiers());
+  scene?.setAutomationState(automation.getSnapshot());
+} catch (error) {
+  console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
+  runtimeErrorEl.hidden = false;
+}
+runtimeRetryBtn.addEventListener('click', () => window.location.reload());
 
 function renderWorkshopPanel(): void {
   automation.update(Date.now());
@@ -341,8 +392,8 @@ workshopPanel.addEventListener('click', (event) => {
     changed = state.unlocked ? automation.upgrade(machineId) : automation.unlock(machineId);
   }
   if (changed) {
-    scene.setGameplayModifiers(upgrades.getModifiers());
-    scene.setAutomationState(automation.getSnapshot());
+    scene?.setGameplayModifiers(upgrades.getModifiers());
+    scene?.setAutomationState(automation.getSnapshot());
     foley.playGearSnap();
     SaveManager.save(saveState);
     updateStats();
@@ -362,7 +413,7 @@ window.addEventListener('beforeunload', () => {
 });
 
 function selectTool(tool: ToolType): void {
-  scene.setTool(tool);
+  scene?.setTool(tool);
   toolButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tool === tool));
 }
 
@@ -371,7 +422,7 @@ toolButtons.forEach((btn) => {
     const tool = btn.dataset.tool as ToolType;
     selectTool(tool);
     if (tool === 'wind' && lastSnapshot?.readyToCertify) {
-      scene.certifyOrder();
+      scene?.certifyOrder();
     }
   });
 });
@@ -383,7 +434,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === '4') selectTool('oil');
   if (e.key === '5') {
     selectTool('wind');
-    if (lastSnapshot?.readyToCertify) scene.certifyOrder();
+    if (lastSnapshot?.readyToCertify) scene?.certifyOrder();
   }
 });
 
@@ -404,7 +455,7 @@ langBtn.addEventListener('click', () => {
 nextOrderBtn.addEventListener('click', () => {
   certifiedOverlay.classList.add('hidden');
   selectTool('screwdriver');
-  scene.resetOrder(saveState.ordersCompleted + 1);
+  scene?.resetOrder(saveState.ordersCompleted + 1);
 });
 
 updateStats();

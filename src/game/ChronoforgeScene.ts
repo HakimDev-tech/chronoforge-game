@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { AudioFoley } from '../core/AudioFoley';
+import { BrushStrokeSampler } from '../core/BrushStrokeSampler';
+import { clampFrameDelta } from '../core/FrameTiming';
+import { PointerSession } from '../core/PointerSession';
 import {
   createBrushedBrassTexture,
   createChronographDialTexture,
@@ -146,38 +149,50 @@ export class ChronoforgeScene {
   private pointer = new THREE.Vector2();
   private workPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.82);
   private planeHit = new THREE.Vector3();
-  private isPointerDown = false;
+  private readonly pointerSession = new PointerSession();
+  private readonly brushStroke = new BrushStrokeSampler();
   private activePointerType: string = 'mouse';
-  private lastBrushUv: THREE.Vector2 | null = null;
   private readonly handlePointerDown = (event: PointerEvent): void => {
+    if (this.isDisposed || !this.pointerSession.begin(event.pointerId)) return;
     if (event.pointerType === 'touch') event.preventDefault();
-    this.isPointerDown = true;
     this.activePointerType = event.pointerType || 'mouse';
-    this.lastBrushUv = null;
-    this.renderer.domElement.setPointerCapture?.(event.pointerId);
+    this.brushStroke.reset();
+    try {
+      this.renderer.domElement.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Pointer capture is an enhancement; the active pointer remains tracked.
+    }
     this.updatePointer(event);
     this.handleInteraction(false);
   };
   private readonly handlePointerMove = (event: PointerEvent): void => {
+    if (this.pointerSession.activePointerId !== null && !this.pointerSession.matches(event.pointerId)) return;
     this.updatePointer(event);
-    if (this.isPointerDown && this.currentTool === 'brush') { event.preventDefault(); this.handleInteraction(true); }
+    if (this.pointerSession.activePointerId !== null && this.currentTool === 'brush') {
+      event.preventDefault();
+      this.handleInteraction(true);
+    }
   };
-  private readonly handlePointerLeave = (): void => { this.toolCursor.setTarget(null); };
-  private readonly handlePointerUp = (): void => { this.isPointerDown = false; this.lastBrushUv = null; };
+  private readonly handlePointerLeave = (): void => {
+    this.toolCursor.setTarget(null);
+    this.brushStroke.reset();
+  };
+  private readonly handlePointerUp = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
+  private readonly handlePointerCancel = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
+  private readonly handleLostPointerCapture = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
   private currentTool: ToolType = 'screwdriver';
   private rafId = 0;
   private clock = new THREE.Clock();
+  private simulationElapsed = 0;
+  private isDisposed = false;
   private isConstrainedDevice = false;
 
   private readonly handleVisibilityChange = (): void => {
-    if (document.hidden) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
-      return;
-    }
-    this.clock.start();
-    if (this.rafId === 0) this.animate();
+    if (document.hidden) this.pauseRuntime();
+    else this.resumeRuntime();
   };
+  private readonly handleWindowBlur = (): void => { this.pauseRuntime(); };
+  private readonly handleWindowFocus = (): void => { this.resumeRuntime(); };
 
   private brassMat: THREE.MeshStandardMaterial;
   private darkBrassMat: THREE.MeshStandardMaterial;
@@ -270,42 +285,47 @@ export class ChronoforgeScene {
       antialias: !this.isConstrainedDevice,
       powerPreference: 'high-performance',
     });
-    const initialWidth = Math.max(1, container.clientWidth || window.innerWidth);
-    const initialHeight = Math.max(1, container.clientHeight || window.innerHeight);
-    this.renderer.setSize(initialWidth, initialHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
-    container.appendChild(this.renderer.domElement);
-
-    const brassTex = createBrushedBrassTexture();
-    this.brassMat = new THREE.MeshStandardMaterial({ map: brassTex, color: '#e2bf6a', metalness: 0.88, roughness: 0.25 });
-    this.darkBrassMat = new THREE.MeshStandardMaterial({ color: '#8f6e29', metalness: 0.85, roughness: 0.42 });
-    this.steelMat = new THREE.MeshStandardMaterial({ color: '#b7c8d3', metalness: 0.92, roughness: 0.2 });
-    this.rustedGearMat = new THREE.MeshStandardMaterial({ color: '#6b4730', metalness: 0.35, roughness: 0.88 });
-    this.glassMat = new THREE.MeshPhysicalMaterial({ color: '#e8f5ff', transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.05, reflectivity: 0.95 });
-
-    this.dialTextures = {
-      compass: createCompassDialTexture(),
-      pocket_watch: createPocketWatchDialTexture(),
-      chronograph: createChronographDialTexture(),
-      astrolabe: createTechnicalDialTexture('ASTROLABE • DEGREE SCALE', '#8c6d27'),
-      water_clock: createTechnicalDialTexture('HYDRAULIC REGULATOR', '#315e52'),
-    };
-
-    this.rustLayer = createRustLayer();
-
-    this.buildLighting();
-    this.buildWorkbench();
-    this.buildAutomationMachines();
-    this.buildStaticHousing();
-    this.scene.add(this.toolCursor.root);
-
-    this.resetOrder(this.orderNumber);
-    this.bindEvents();
-    this.animate();
+    try {
+      const initialWidth = Math.max(1, container.clientWidth || window.innerWidth);
+      const initialHeight = Math.max(1, container.clientHeight || window.innerHeight);
+      this.renderer.setSize(initialWidth, initialHeight);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.2;
+      container.appendChild(this.renderer.domElement);
+  
+      const brassTex = createBrushedBrassTexture();
+      this.brassMat = new THREE.MeshStandardMaterial({ map: brassTex, color: '#e2bf6a', metalness: 0.88, roughness: 0.25 });
+      this.darkBrassMat = new THREE.MeshStandardMaterial({ color: '#8f6e29', metalness: 0.85, roughness: 0.42 });
+      this.steelMat = new THREE.MeshStandardMaterial({ color: '#b7c8d3', metalness: 0.92, roughness: 0.2 });
+      this.rustedGearMat = new THREE.MeshStandardMaterial({ color: '#6b4730', metalness: 0.35, roughness: 0.88 });
+      this.glassMat = new THREE.MeshPhysicalMaterial({ color: '#e8f5ff', transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.05, reflectivity: 0.95 });
+  
+      this.dialTextures = {
+        compass: createCompassDialTexture(),
+        pocket_watch: createPocketWatchDialTexture(),
+        chronograph: createChronographDialTexture(),
+        astrolabe: createTechnicalDialTexture('ASTROLABE • DEGREE SCALE', '#8c6d27'),
+        water_clock: createTechnicalDialTexture('HYDRAULIC REGULATOR', '#315e52'),
+      };
+  
+      this.rustLayer = createRustLayer();
+  
+      this.buildLighting();
+      this.buildWorkbench();
+      this.buildAutomationMachines();
+      this.buildStaticHousing();
+      this.scene.add(this.toolCursor.root);
+  
+      this.resetOrder(this.orderNumber);
+      this.bindEvents();
+      this.animate();
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
 
   private buildLighting(): void {
@@ -843,22 +863,15 @@ export class ChronoforgeScene {
       if (hits.length > 0 && hits[0].uv) {
         const uv = hits[0].uv;
         const radius = Math.round((this.activePointerType === 'touch' ? 48 : 34) * this.brushEfficiency);
-        const previous = this.lastBrushUv;
-        const distance = previous ? previous.distanceTo(uv) : 0;
-        const steps = Math.max(1, Math.ceil(distance / 0.018));
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          const u = previous ? THREE.MathUtils.lerp(previous.x, uv.x, t) : uv.x;
-          const v = previous ? THREE.MathUtils.lerp(previous.y, uv.y, t) : uv.y;
-          this.rustLayer.scrubAtUV(u, v, radius);
+        for (const sample of this.brushStroke.sample(uv)) {
+          this.rustLayer.scrubAtUV(sample.x, sample.y, radius);
         }
-        this.lastBrushUv = uv.clone();
         this.toolCursor.triggerAction();
         this.foley.playBrushScrub();
         this.spawnDustBurst(hits[0].point, 2);
         this.emitSnapshot();
-      } else if (!isDrag) {
-        this.lastBrushUv = null;
+      } else {
+        this.brushStroke.reset();
       }
       return;
     }
@@ -977,9 +990,13 @@ export class ChronoforgeScene {
     dom.addEventListener('pointermove', this.handlePointerMove);
     dom.addEventListener('pointerleave', this.handlePointerLeave);
     dom.addEventListener('pointerup', this.handlePointerUp);
-    dom.addEventListener('pointercancel', this.handlePointerUp);
+    dom.addEventListener('pointercancel', this.handlePointerCancel);
+    dom.addEventListener('lostpointercapture', this.handleLostPointerCapture);
     window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('pointercancel', this.handlePointerCancel);
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('blur', this.handleWindowBlur);
+    window.addEventListener('focus', this.handleWindowFocus);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
@@ -996,20 +1013,47 @@ export class ChronoforgeScene {
   }
 
   private handleResize = (): void => {
+    if (this.isDisposed) return;
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
     this.renderer.setSize(width, height);
     this.updateCameraForViewport();
   };
 
+  private pauseRuntime(): void {
+    if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    this.clock.stop();
+    const pointerId = this.pointerSession.activePointerId;
+    if (pointerId !== null) this.finishPointer(pointerId);
+  }
+
+  private resumeRuntime(): void {
+    if (this.isDisposed || document.hidden || this.rafId !== 0) return;
+    this.clock.start();
+    this.animate();
+  }
+
+  private finishPointer(pointerId: number): void {
+    if (!this.pointerSession.finish(pointerId)) return;
+    this.brushStroke.reset();
+    const dom = this.renderer.domElement;
+    try {
+      if (dom.hasPointerCapture?.(pointerId)) dom.releasePointerCapture(pointerId);
+    } catch {
+      // The browser may already have released capture during cancellation.
+    }
+  }
+
   private animate = (): void => {
-    if (document.hidden) {
+    if (this.isDisposed || document.hidden) {
       this.rafId = 0;
       return;
     }
     this.rafId = requestAnimationFrame(this.animate);
-    const dt = Math.min(this.clock.getDelta(), 0.05);
-    const elapsed = this.clock.elapsedTime;
+    const dt = clampFrameDelta(this.clock.getDelta());
+    this.simulationElapsed += dt;
+    const elapsed = this.simulationElapsed;
     const snap = this.getSnapshot();
 
     this.toolCursor.update(dt, elapsed);
@@ -1123,15 +1167,24 @@ export class ChronoforgeScene {
   };
 
   public dispose(): void {
-    cancelAnimationFrame(this.rafId);
+    if (this.isDisposed) return;
+    this.isDisposed = true;
+    if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    const pointerId = this.pointerSession.activePointerId;
+    if (pointerId !== null) this.finishPointer(pointerId);
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     dom.removeEventListener('pointermove', this.handlePointerMove);
     dom.removeEventListener('pointerleave', this.handlePointerLeave);
     dom.removeEventListener('pointerup', this.handlePointerUp);
-    dom.removeEventListener('pointercancel', this.handlePointerUp);
+    dom.removeEventListener('pointercancel', this.handlePointerCancel);
+    dom.removeEventListener('lostpointercapture', this.handleLostPointerCapture);
     window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointercancel', this.handlePointerCancel);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('blur', this.handleWindowBlur);
+    window.removeEventListener('focus', this.handleWindowFocus);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
@@ -1151,7 +1204,7 @@ export class ChronoforgeScene {
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((material) => material.dispose());
     textures.forEach((texture) => texture.dispose());
-    Object.values(this.dialTextures).forEach((texture) => texture.dispose());
+    if (this.dialTextures) Object.values(this.dialTextures).forEach((texture) => texture.dispose());
     this.particleGeo.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
