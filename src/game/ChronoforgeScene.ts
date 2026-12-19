@@ -200,8 +200,8 @@ export class ChronoforgeScene {
         const height = Math.max(1, this.container.clientHeight || window.innerHeight);
         const scale = 1 / this.cameraZoom;
         this.cameraPan.set(
-          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.x - (event.clientX - this.singleTouchPanStart.x) / width * 2.6 * scale, -1.35, 1.35),
-          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.y + (event.clientY - this.singleTouchPanStart.y) / height * 2.2 * scale, -1.2, 1.2),
+          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.x - (event.clientX - this.singleTouchPanStart.x) / width * 5.2 * scale, -2.8, 2.8),
+          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.y + (event.clientY - this.singleTouchPanStart.y) / height * 4.4 * scale, -2.8, 2.8),
         );
         return;
       }
@@ -1135,8 +1135,8 @@ export class ChronoforgeScene {
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
     const scale = 1 / this.cameraZoom;
     this.cameraPan.set(
-      THREE.MathUtils.clamp(this.touchGestureStartPan.x - (centerX - this.touchGestureStartCenter.x) / width * 2.6 * scale, -1.35, 1.35),
-      THREE.MathUtils.clamp(this.touchGestureStartPan.y + (centerY - this.touchGestureStartCenter.y) / height * 2.2 * scale, -1.2, 1.2),
+      THREE.MathUtils.clamp(this.touchGestureStartPan.x - (centerX - this.touchGestureStartCenter.x) / width * 5.2 * scale, -2.8, 2.8),
+      THREE.MathUtils.clamp(this.touchGestureStartPan.y + (centerY - this.touchGestureStartCenter.y) / height * 4.4 * scale, -2.8, 2.8),
     );
   }
 
@@ -1223,7 +1223,7 @@ export class ChronoforgeScene {
       }
     }
 
-    const panAlpha = 1 - Math.exp(-12 * dt);
+    const panAlpha = 1 - Math.exp(-24 * dt);
     this.cameraPanCurrent.lerp(this.cameraPan, panAlpha);
     const lookAtX = this.cameraPanCurrent.x;
     const lookAtZ = 0.2 + this.cameraPanCurrent.y;
