@@ -33,4 +33,6 @@ test('unknown cases and evidence cannot produce invented readings', () => {
   assert.equal(getDiagnosticMechanicalProfile('unknown-case'), null);
   assert.equal(measureDiagnosticEvidence('unknown-case', 'needle-resistance'), null);
   assert.equal(measureDiagnosticEvidence('compass-bearing-friction', 'unknown-evidence'), null);
+  assert.equal(measureDiagnosticEvidence('compass-bearing-friction', 'rate-drift'), null);
+  assert.equal(measureDiagnosticEvidence('astrolabe-axis-alignment', 'ring-binding'), null);
 });
