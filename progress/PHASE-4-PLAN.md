@@ -20,6 +20,8 @@ Le jeu doit rester pleinement jouable sans SDK tiers. Les SDK de portails sont d
 
 ### 4.1 Préparation technique
 - Rapport avant/après sur la taille des fichiers JavaScript et CSS produits.
+- Rapport automatique CI des tailles brutes, gzip et Brotli, publié dans le résumé GitHub Actions et conservé 30 jours comme artefact.
+- Budgets de poids fixés après collecte d'une première mesure fiable, et non sur des estimations.
 - Vérification des chemins d'assets sur GitHub Pages et sous un sous-chemin de test.
 - Profilage sur desktop et appareil mobile modeste : FPS, temps de démarrage, mémoire GPU et interactions.
 - Réglages adaptatifs de rendu documentés et sans régression visuelle majeure.
@@ -51,7 +53,12 @@ Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS e
 
 ## Journal
 
-### 19 décembre 2026
+### 19 décembre 2026 — Livraison technique suivante
+- Ajout d'un rapport automatique de taille des bundles JS/CSS : brut, gzip et Brotli.
+- Publication du rapport dans le résumé CI et comme artefact téléchargeable pendant 30 jours.
+- Suppression d'une allocation de `Vector3` à chaque frame dans l'animation de l'engrenage de remplacement, au profit d'une cible réutilisée.
+
+### 19 décembre 2026 — Démarrage
 - Démarrage de la Phase 4.
 - Ajout du découpage Three.js dans un chunk fournisseur.
 - Réduction du seuil d'assets inline de 4 Ko à 2 Ko.
