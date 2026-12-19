@@ -154,19 +154,36 @@ export class ChronoforgeScene {
   private readonly brushStroke = new BrushStrokeSampler();
   private activePointerType: string = 'mouse';
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (this.isDisposed || !this.pointerSession.begin(event.pointerId)) return;
-    if (event.pointerType === 'touch') event.preventDefault();
+    if (this.isDisposed) return;
+    if (event.pointerType === 'touch') {
+      event.preventDefault();
+      this.touchPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
+      if (this.touchPointers.size >= 2) {
+        this.touchGestureActive = true;
+        const activeId = this.pointerSession.activePointerId;
+        if (activeId !== null) this.finishPointer(activeId);
+        this.beginTouchGesture();
+        return;
+      }
+    }
+    if (!this.pointerSession.begin(event.pointerId)) return;
     this.activePointerType = event.pointerType || 'mouse';
     this.brushStroke.reset();
-    try {
-      this.renderer.domElement.setPointerCapture?.(event.pointerId);
-    } catch {
+    try { this.renderer.domElement.setPointerCapture?.(event.pointerId); } catch {
       // Pointer capture is an enhancement; the active pointer remains tracked.
     }
     this.updatePointer(event);
     this.handleInteraction(false);
   };
   private readonly handlePointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' && this.touchPointers.has(event.pointerId)) {
+      this.touchPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
+      if (this.touchGestureActive && this.touchPointers.size >= 2) {
+        event.preventDefault();
+        this.updateTouchGesture();
+        return;
+      }
+    }
     if (this.pointerSession.activePointerId !== null && !this.pointerSession.matches(event.pointerId)) return;
     this.updatePointer(event);
     if (this.pointerSession.activePointerId !== null && this.currentTool === 'brush') {
@@ -178,8 +195,20 @@ export class ChronoforgeScene {
     this.toolCursor.setTarget(null);
     this.brushStroke.reset();
   };
-  private readonly handlePointerUp = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
-  private readonly handlePointerCancel = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
+  private readonly handlePointerUp = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') {
+      this.touchPointers.delete(event.pointerId);
+      if (this.touchPointers.size < 2) this.touchGestureActive = false;
+    }
+    this.finishPointer(event.pointerId);
+  };
+  private readonly handlePointerCancel = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') {
+      this.touchPointers.delete(event.pointerId);
+      if (this.touchPointers.size < 2) this.touchGestureActive = false;
+    }
+    this.finishPointer(event.pointerId);
+  };
   private readonly handleLostPointerCapture = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
   private currentTool: ToolType = 'screwdriver';
   private rafId = 0;
@@ -190,6 +219,18 @@ export class ChronoforgeScene {
   private resizeObserver: ResizeObserver | null = null;
   private cameraBaseZ = 6.2;
   private cameraPanScale = 0.35;
+  private cameraZoom = 1;
+  private readonly cameraPan = new THREE.Vector2();
+  private readonly touchPointers = new Map<number, THREE.Vector2>();
+  private touchGestureActive = false;
+  private touchGestureStartDistance = 0;
+  private touchGestureStartZoom = 1;
+  private readonly touchGestureStartCenter = new THREE.Vector2();
+  private readonly touchGestureStartPan = new THREE.Vector2();
+  private gearTransitionBusy = false;
+  private gearReturnAnimation: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number; startRotationY: number } | null = null;
+  private replacementGearAnimation: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number; startRotationY: number } | null = null;
+  private readonly returnedGears: THREE.Mesh[] = [];
 
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) this.pauseRuntime();
@@ -508,7 +549,7 @@ export class ChronoforgeScene {
     this.artifactGroup.add(this.lidGroup);
 
     this.spareGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.brassMat);
-    this.spareGearMesh.position.set(3.35, 0.16, 2.18);
+    this.spareGearMesh.position.set(3.35, 0.16, 0.85);
     this.spareGearMesh.castShadow = true;
     this.spareGearMesh.userData = { role: 'spareGear' };
     this.scene.add(this.spareGearMesh);
@@ -517,7 +558,7 @@ export class ChronoforgeScene {
       new THREE.MeshBasicMaterial({ color: '#f0cf7b', transparent: true, opacity: 0.8 })
     );
     this.spareGearHalo.rotation.x = Math.PI / 2;
-    this.spareGearHalo.position.set(3.35, 0.105, 2.18);
+    this.spareGearHalo.position.set(3.35, 0.105, 0.85);
     this.spareGearHalo.userData = { role: 'spareGearHalo' };
     this.scene.add(this.spareGearHalo);
     this.spareGearHitArea = new THREE.Mesh(
@@ -543,6 +584,14 @@ export class ChronoforgeScene {
       });
       this.dynamicGroup.remove(child);
     }
+    this.returnedGears.forEach((gear) => { gear.parent?.remove(gear); gear.geometry.dispose(); });
+    this.returnedGears.length = 0;
+    this.gearReturnAnimation = null;
+    this.replacementGearAnimation = null;
+    this.gearTransitionBusy = false;
+    this.spareGearMesh.visible = true;
+    this.spareGearHalo.visible = true;
+    this.spareGearHitArea.visible = true;
     this.screws = [];
     this.pivots = [];
     this.extraGears = [];
@@ -771,7 +820,7 @@ export class ChronoforgeScene {
     this.spareGearMesh.visible = true;
     this.spareGearHalo.visible = true;
     this.spareGearHitArea.visible = true;
-    this.spareGearMesh.position.set(3.35, 0.16, 2.18);
+    this.spareGearMesh.position.set(3.35, 0.16, 0.85);
     this.spareGearHitArea.position.set(3.35, 0.16, 2.18);
     this.spareGearMesh.rotation.set(0, 0, 0);
     this.replacementMounted = false;
@@ -831,7 +880,8 @@ export class ChronoforgeScene {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
+    if (this.activePointerType === 'touch') this.cameraTargetOffset.set(0, 0);
+    else this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
     if (this.raycaster.ray.intersectPlane(this.workPlane, this.planeHit)) {
@@ -881,32 +931,49 @@ export class ChronoforgeScene {
     }
 
     if (this.currentTool === 'tweezers' && !isDrag && snap.screwsRemoved === snap.screwsTotal) {
-      if (!this.hasBrokenGearRemoved) {
+      if (!this.hasBrokenGearRemoved && !this.gearTransitionBusy) {
         const hits = this.raycaster.intersectObject(this.brokenGearMesh);
         if (hits.length > 0) {
-          this.hasBrokenGearRemoved = true;
-          this.brokenGearMesh.visible = false;
-          this.foley.playGearSnap();
-          this.emitSnapshot();
+          const oldGear = this.brokenGearMesh;
+          oldGear.userData.assemblyLocalTransform = {
+            position: oldGear.position.toArray() as [number, number, number],
+            rotation: oldGear.rotation.toArray() as [number, number, number, string],
+            scale: oldGear.scale.toArray() as [number, number, number],
+          };
+          oldGear.updateWorldMatrix(true, false);
+          this.scene.attach(oldGear);
+          this.gearReturnAnimation = {
+            mesh: oldGear, from: oldGear.position.clone(),
+            to: new THREE.Vector3(3.35, 0.17, -0.45),
+            elapsed: 0, duration: 0.82, startRotationY: oldGear.rotation.y,
+          };
+          this.gearTransitionBusy = true;
           return;
         }
-      } else if (!this.gearReplaced) {
+      } else if (this.hasBrokenGearRemoved && !this.gearReplaced && !this.gearTransitionBusy) {
         const hits = this.raycaster.intersectObject(this.spareGearHitArea);
         if (hits.length > 0) {
-          this.gearReplaced = true;
           const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
           if (assembly) {
-            this.replacementGear = assembly.installReplacement(this.spareGearMesh);
+            this.spareGearMesh.updateWorldMatrix(true, false);
+            const startWorld = this.spareGearMesh.getWorldPosition(new THREE.Vector3());
+            assembly.root.updateWorldMatrix(true, false);
+            const startLocal = assembly.root.worldToLocal(startWorld);
+            this.replacementGear = assembly.installReplacement(this.spareGearMesh, true);
             this.replacementGearTarget.copy(this.replacementGear.position);
+            this.replacementGear.position.copy(startLocal);
+            this.replacementGearAnimation = {
+              from: startLocal.clone(), to: this.replacementGearTarget.clone(),
+              elapsed: 0, duration: 0.9, startRotationY: this.replacementGear.rotation.y,
+            };
             this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
             this.extraGears.push(this.replacementGear);
             this.spareGearMesh.visible = false;
             this.spareGearHalo.visible = false;
             this.spareGearHitArea.visible = false;
             this.replacementMounted = true;
+            this.gearTransitionBusy = true;
           }
-          this.foley.playGearSnap();
-          this.emitSnapshot();
           return;
         }
       }
@@ -990,6 +1057,7 @@ export class ChronoforgeScene {
 
   private bindEvents(): void {
     const dom = this.renderer.domElement;
+    dom.style.touchAction = 'none';
     dom.addEventListener('pointerdown', this.handlePointerDown);
     dom.addEventListener('pointermove', this.handlePointerMove);
     dom.addEventListener('pointerleave', this.handlePointerLeave);
@@ -1010,13 +1078,39 @@ export class ChronoforgeScene {
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
+  private beginTouchGesture(): void {
+    const points = [...this.touchPointers.values()];
+    if (points.length < 2) return;
+    const [a, b] = points;
+    this.touchGestureStartDistance = Math.max(1, a.distanceTo(b));
+    this.touchGestureStartZoom = this.cameraZoom;
+    this.touchGestureStartCenter.set((a.x + b.x) / 2, (a.y + b.y) / 2);
+    this.touchGestureStartPan.copy(this.cameraPan);
+  }
+
+  private updateTouchGesture(): void {
+    const points = [...this.touchPointers.values()];
+    if (points.length < 2 || this.touchGestureStartDistance <= 0) return;
+    const [a, b] = points;
+    const distance = Math.max(1, a.distanceTo(b));
+    const centerX = (a.x + b.x) / 2;
+    const centerY = (a.y + b.y) / 2;
+    this.cameraZoom = THREE.MathUtils.clamp(this.touchGestureStartZoom * distance / this.touchGestureStartDistance, 1, 3);
+    const width = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const scale = 1 / this.cameraZoom;
+    this.cameraPan.set(
+      THREE.MathUtils.clamp(this.touchGestureStartPan.x - (centerX - this.touchGestureStartCenter.x) / width * 5.2 * scale, -2.8, 2.8),
+      THREE.MathUtils.clamp(this.touchGestureStartPan.y + (centerY - this.touchGestureStartCenter.y) / height * 4.4 * scale, -2.8, 2.8),
+    );
+  }
+
   private updateCameraForViewport(): void {
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
     const framing = getViewportFraming(width, height);
     this.camera.aspect = framing.aspect;
     this.camera.fov = framing.verticalFov;
-    this.camera.position.set(0, 7.6, 6.2);
     this.cameraBaseZ = 6.2;
     this.cameraPanScale = framing.pointerPanScale;
     this.camera.updateProjectionMatrix();
@@ -1094,11 +1188,16 @@ export class ChronoforgeScene {
       }
     }
 
-    const targetCamX = this.cameraTargetOffset.x;
-    const targetCamZ = this.cameraBaseZ - this.cameraTargetOffset.y;
-    this.camera.position.x += (targetCamX - this.camera.position.x) * dt * 3;
-    this.camera.position.z += (targetCamZ - this.camera.position.z) * dt * 3;
-    this.camera.lookAt(0, 0.2, 0.2);
+    const lookAtX = this.cameraPan.x;
+    const lookAtZ = 0.2 + this.cameraPan.y;
+    const zoom = this.cameraZoom;
+    const targetCamX = lookAtX + this.cameraTargetOffset.x / zoom;
+    const targetCamY = 0.2 + 7.4 / zoom;
+    const targetCamZ = lookAtZ + (this.cameraBaseZ - 0.2) / zoom - this.cameraTargetOffset.y / zoom;
+    this.camera.position.x += (targetCamX - this.camera.position.x) * dt * 5;
+    this.camera.position.y += (targetCamY - this.camera.position.y) * dt * 5;
+    this.camera.position.z += (targetCamZ - this.camera.position.z) * dt * 5;
+    this.camera.lookAt(lookAtX, 0.2, lookAtZ);
 
     this.screws.forEach((s) => {
       if (s.removed && s.progress < 1) {
@@ -1116,8 +1215,41 @@ export class ChronoforgeScene {
     this.lidGroup.position.set(this.lidOpenProgress * 0.2, 0.62 + this.lidOpenProgress * 0.65, -this.lidOpenProgress * 3.1);
     this.lidGroup.rotation.x = -this.lidOpenProgress * 0.35;
 
-    if (this.replacementGear) {
-      this.replacementGear.position.lerp(this.replacementGearTarget, dt * 6);
+    if (this.gearReturnAnimation) {
+      const animation = this.gearReturnAnimation;
+      animation.elapsed = Math.min(animation.duration, animation.elapsed + dt);
+      const progress = animation.elapsed / animation.duration;
+      const eased = progress * progress * (3 - 2 * progress);
+      animation.mesh.position.lerpVectors(animation.from, animation.to, eased);
+      animation.mesh.position.y += Math.sin(progress * Math.PI) * 0.72;
+      animation.mesh.rotation.y = animation.startRotationY + progress * Math.PI * 1.6;
+      if (progress >= 1) {
+        animation.mesh.position.copy(animation.to);
+        animation.mesh.rotation.y = animation.startRotationY + Math.PI * 1.6;
+        this.returnedGears.push(animation.mesh);
+        this.gearReturnAnimation = null;
+        this.hasBrokenGearRemoved = true;
+        this.gearTransitionBusy = false;
+        this.foley.playGearSnap();
+        this.emitSnapshot();
+      }
+    }
+    if (this.replacementGear && this.replacementGearAnimation) {
+      const animation = this.replacementGearAnimation;
+      animation.elapsed = Math.min(animation.duration, animation.elapsed + dt);
+      const progress = animation.elapsed / animation.duration;
+      const eased = progress * progress * (3 - 2 * progress);
+      this.replacementGear.position.lerpVectors(animation.from, animation.to, eased);
+      this.replacementGear.position.y += Math.sin(progress * Math.PI) * 0.48;
+      this.replacementGear.rotation.y = animation.startRotationY + progress * Math.PI * 1.25;
+      if (progress >= 1) {
+        this.replacementGear.position.copy(animation.to);
+        this.replacementGearAnimation = null;
+        this.gearReplaced = true;
+        this.gearTransitionBusy = false;
+        this.foley.playGearSnap();
+        this.emitSnapshot();
+      }
     }
 
     if (this.regulatorLever) {
