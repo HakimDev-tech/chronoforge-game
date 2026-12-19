@@ -386,7 +386,7 @@ export class ChronoforgeScene {
     bench.visible = false;
   }
 
-  public setAutomationState(state: { machines: Record<string, { unlocked: boolean; level: number }> }): void {
+  public setAutomationState(state: { machines: { ultrasonic_bath: { unlocked: boolean; level: number }; automatic_oiler: { unlocked: boolean; level: number }; secondary_bench: { unlocked: boolean; level: number } } }): void {
     const bath = state.machines.ultrasonic_bath;
     const oiler = state.machines.automatic_oiler;
     const bench = state.machines.secondary_bench;
