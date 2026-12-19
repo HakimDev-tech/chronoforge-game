@@ -92,7 +92,10 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
 
     const bounds = await canvas.boundingBox();
     expect(bounds).not.toBeNull();
-    await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+    const point = { x: bounds!.x + bounds!.width / 2, y: bounds!.y + bounds!.height / 2 };
+    const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point);
+    expect(hitTarget).toBe('canvas');
+    await page.mouse.click(point.x, point.y);
     await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(
       evidenceId === 'needle-resistance' ? 1 : 2,
       { timeout: 8_000 },
@@ -122,7 +125,10 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Effectuez|Perform|نفّذ/i);
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
-  await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+  const point = { x: bounds!.x + bounds!.width / 2, y: bounds!.y + bounds!.height / 2 };
+  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point);
+  expect(hitTarget).toBe('canvas');
+  await page.mouse.click(point.x, point.y);
 
   await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
   await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
