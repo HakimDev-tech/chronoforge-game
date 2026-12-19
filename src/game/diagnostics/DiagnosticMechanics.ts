@@ -15,7 +15,7 @@ export interface DiagnosticMechanicalReading {
   readonly value: number;
   readonly unit: string;
   readonly reference: string;
-  readonly status: 'out-of-tolerance';
+  readonly status: 'out-of-tolerance' | 'in-tolerance';
 }
 
 /**
