@@ -47,8 +47,9 @@
 - [ ] Vérifier pause/reprise et stabilité du delta temporel sur navigateurs cibles
 
 ### 4.2 — Compatibilité portails
-- [ ] Définir un paquet HTML5 autonome et documenter la procédure d'export
-- [ ] Vérifier les exigences de chaque portail (format, iframe, stockage, audio, SDK, politique de contenu)
+- [x] Ajouter à la CI la génération et la validation d'une archive HTML5 ZIP avec index.html à la racine
+- [x] Documenter la matrice de compatibilité et l'ordre de priorité itch.io → CrazyGames → Poki
+- [ ] Vérifier le fonctionnement du paquet dans une iframe et sous sous-chemin
 - [ ] Ajouter uniquement les adaptateurs SDK réellement requis, derrière des interfaces optionnelles
 - [ ] Vérifier le fonctionnement sans SDK et sans compte éditeur
 

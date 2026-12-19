@@ -36,8 +36,9 @@ Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS e
 **Budgets bloquants CI :** total gzip ≤ 180 KiB, total Brotli ≤ 150 KiB, chunk Three.js gzip ≤ 145 KiB. Ces plafonds donnent environ 20 % de marge au-dessus de la baseline mesurée ; ils seront révisés si une optimisation ou un changement fonctionnel le justifie.
 
 ### 4.2 Compatibilité portails
-- Procédure reproductible pour produire une archive HTML5 autonome.
+- Procédure reproductible pour produire une archive HTML5 autonome et validée, avec `index.html` à la racine.
 - Matrice de compatibilité par portail : formats acceptés, limites de taille, iframe, stockage, audio, SDK et règles de contenu.
+- Priorité de soumission : itch.io, puis CrazyGames, puis Poki après adaptations ciblées.
 - Adaptateurs SDK isolés et facultatifs, sans coupler le cœur du jeu à un fournisseur.
 - Mode autonome vérifié sans SDK.
 
@@ -56,6 +57,11 @@ Ces seuils sont provisoires : ils doivent être confirmés par des mesures FPS e
 - Monétisation : aucune intégration tant que la distribution et les règles éditeur ne sont pas vérifiées.
 
 ## Journal
+
+### 19 décembre 2026 — Préparation de l'archive et sélection des portails
+- Ajout d'une étape CI qui produit `chronoforge-html5.zip`, vérifie l'intégrité de l'archive et impose `index.html` à la racine.
+- Ajout de `docs/PORTAL-COMPATIBILITY.md` avec les exigences publiques itch.io, CrazyGames et Poki et une stratégie de soumission graduelle.
+- `SaveManager` confirmé compatible avec un stockage local indisponible : les accès sont protégés par try/catch et le jeu reste jouable sans persistance.
 
 ### 19 décembre 2026 — Livraison technique suivante
 - Ajout d'un rapport automatique de taille des bundles JS/CSS : brut, gzip et Brotli.

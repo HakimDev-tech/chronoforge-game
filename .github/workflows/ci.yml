@@ -96,3 +96,18 @@ jobs:
           path: bundle-report.md
           if-no-files-found: error
           retention-days: 30
+
+      - name: Package standalone HTML5 build
+        run: |
+          cd dist
+          zip -qr "$GITHUB_WORKSPACE/chronoforge-html5.zip" .
+          cd "$GITHUB_WORKSPACE"
+          unzip -t chronoforge-html5.zip
+          unzip -Z1 chronoforge-html5.zip | grep -qx 'index.html'
+      - name: Upload HTML5 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronoforge-html5
+          path: chronoforge-html5.zip
+          if-no-files-found: error
+          retention-days: 30
