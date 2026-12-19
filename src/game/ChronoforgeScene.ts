@@ -1859,8 +1859,20 @@ export class ChronoforgeScene {
         });
       }
       if (this.blueprint.kind === 'compass') {
-        const base = 0.8 + Math.sin(elapsed * 0.7) * (profile.needleDamping * 0.03);
-        this.needleGroup.rotation.y = base + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        const testStep = this.pendingRuntimeMeasurement?.stepId;
+        if (testStep === 'compass-pivot') {
+          const responseAmplitude = profile.needleDamping * 0.1;
+          this.needleGroup.rotation.y = 0.8
+            + Math.sin(elapsed * 2.4) * responseAmplitude
+            + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        } else if (testStep === 'compass-stability') {
+          this.needleGroup.rotation.y = 0.8
+            + Math.sin(elapsed * 2.4) * 0.02
+            + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        } else {
+          const base = 0.8 + Math.sin(elapsed * 0.7) * (profile.needleDamping * 0.03);
+          this.needleGroup.rotation.y = base + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        }
       } else if (this.blueprint.kind === 'pocket_watch') {
         const rateScale = 1 + profile.rateErrorSecondsPerDay / 86400;
         this.needleGroup.rotation.y -= dt * 0.55 * rateScale;
