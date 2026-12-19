@@ -1,4 +1,4 @@
-import { measureDiagnosticEvidence, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './DiagnosticMechanics.ts';
+import { measureRestorationEvidence, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './DiagnosticMechanics.ts';
 
 export interface RestorationTestStep {
   readonly id: 'compass-pivot' | 'compass-stability' | 'watch-transmission' | 'watch-rate' | 'watch-regulator' | 'astrolabe-runout' | 'astrolabe-concentricity' | 'astrolabe-freedom';
@@ -68,7 +68,7 @@ export function runRestorationTestStep(
   if (!assemblyComplete || session.caseId !== state.caseId) return null;
   const step = session.protocol.find((item) => item.id === stepId);
   if (!step || session.results[stepId]) return null;
-  const reading = measureDiagnosticEvidence(session.caseId, step.evidenceId, state);
+  const reading = measureRestorationEvidence(session.caseId, step.evidenceId, state);
   if (!reading) return null;
   return {
     ...session,
