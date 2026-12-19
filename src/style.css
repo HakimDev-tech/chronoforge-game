@@ -63,10 +63,24 @@ body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
+.svg-definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .gear-icon {
-  font-size: 24px;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
   color: var(--brass-bright);
-  line-height: 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .brand-title {
@@ -283,8 +297,31 @@ body {
 }
 
 .tool-icon {
-  font-size: 20px;
-  line-height: 1;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: var(--brass-bright);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-icon {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.audio-toggle {
+  display: inline-grid;
+  place-items: center;
 }
 
 .tool-name {
@@ -427,7 +464,7 @@ html[dir="rtl"] .management-copy { text-align: right; }
   .brand-badge { padding: 6px 9px; gap: 7px; }
   .brand-title { font-size: 12px; }
   .brand-sub { font-size: 9px; }
-  .gear-icon { font-size: 20px; }
+  .gear-icon { width: 22px; height: 22px; flex-basis: 22px; }
   .stats-row { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
   .stat-pill { padding: 4px 7px; }
   .stat-label { font-size: 8px; }
@@ -503,7 +540,7 @@ button {
     line-height: 1.2;
   }
 
-  .gear-icon { font-size: 18px; }
+  .gear-icon { width: 20px; height: 20px; flex-basis: 20px; }
 
   .stats-row {
     min-width: 0;
@@ -568,7 +605,7 @@ button {
     border-radius: 8px;
   }
 
-  .tool-icon { font-size: clamp(16px, 5vw, 20px); }
+  .tool-icon { width: clamp(17px, 5vw, 20px); height: clamp(17px, 5vw, 20px); flex-basis: auto; }
   .tool-name { max-width: 100%; font-size: clamp(8px, 2.5vw, 10px); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
   .tool-key { display: none; }
 
