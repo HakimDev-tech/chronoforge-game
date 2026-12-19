@@ -527,7 +527,10 @@ diagnosticPanel.addEventListener('click', (event) => {
     const armed = scene?.armDiagnosticRepair(interventionId, (completedId) => {
       if (!diagnosticRepairSession) return;
       const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
-      if (result.accepted) diagnosticRepairSession = result.session;
+      if (result.accepted) {
+        diagnosticRepairSession = result.session;
+        scene?.setDiagnosticMechanicalState(result.session.mechanicalState);
+      }
       diagnosticRepairArmed = null;
       renderDiagnosticPanel();
     }) ?? false;
