@@ -38,10 +38,20 @@ test('replacement gear remains mounted and transmits the expected tooth ratio', 
   const driver = makeAssembly('driver', 12);
   const driven = makeAssembly('driven', 24);
   const original = driven.gear;
-  const replacement = driven.installReplacement(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial));
+  original.position.set(0.24, 0.08, -0.16);
+  original.userData.assemblyLocalTransform = {
+    position: original.position.toArray(),
+    rotation: original.rotation.toArray(),
+    scale: original.scale.toArray(),
+  };
+  const expectedLocalPosition = original.position.toArray();
+  const tray = new THREE.Group();
+  tray.add(original);
+  const replacement = driven.installReplacement(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial), true);
 
-  assert.equal(original.parent, null);
+  assert.equal(original.parent, tray);
   assert.equal(replacement.parent, driven.root);
+  assert.deepEqual(replacement.position.toArray(), expectedLocalPosition);
   assert.equal(driven.gear, replacement);
   assert.deepEqual(replacement.position.toArray(), original.position.toArray());
   assert.deepEqual(replacement.rotation.toArray(), original.rotation.toArray());
@@ -49,4 +59,22 @@ test('replacement gear remains mounted and transmits the expected tooth ratio', 
   assert.ok(Math.abs(driver.gear.rotation.y - 2) < 1e-9);
   assert.ok(Math.abs(driven.gear.rotation.y + 1) < 1e-9);
   assert.equal(replacement.parent, driven.root);
+});
+
+
+test('replacement can preserve the removed gear in the parts tray', () => {
+  const bearingMaterial = new THREE.MeshStandardMaterial({ color: '#aa3344' });
+  const oilMaterial = new THREE.MeshStandardMaterial({ color: '#d9a441' });
+  const gearMaterial = new THREE.MeshStandardMaterial({ color: '#b58a42' });
+  const assembly = new GearAssembly(
+    new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial),
+    new THREE.Vector3(), bearingMaterial, oilMaterial, 'replaceable', 12,
+  );
+  const partsTray = new THREE.Group();
+  const removed = assembly.gear;
+  partsTray.add(removed);
+  const replacement = assembly.installReplacement(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial), true);
+  assert.equal(removed.parent, partsTray);
+  assert.equal(replacement.parent, assembly.root);
+  assert.equal(assembly.gear, replacement);
 });
