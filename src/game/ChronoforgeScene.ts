@@ -265,6 +265,7 @@ export class ChronoforgeScene {
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
   private diagnosticMechanicalProfile: DiagnosticMechanicalProfile | null = null;
   private pendingDiagnosticRepair: PendingDiagnosticRepair | null = null;
+  private readonly completedDiagnosticRepairIds = new Set<string>();
   private rafId = 0;
   private clock = new THREE.Clock();
   private simulationElapsed = 0;
@@ -870,6 +871,8 @@ export class ChronoforgeScene {
   public setDiagnosticCase(caseId: string | null): void {
     this.cancelDiagnosticInspection();
     this.diagnosticMechanicalProfile = caseId ? getDiagnosticMechanicalProfile(caseId) : null;
+    this.completedDiagnosticRepairIds.clear();
+    this.pendingDiagnosticRepair = null;
     const misalignedCompass = caseId === 'compass-axis-alignment';
     this.needleGroup.position.x = misalignedCompass ? 0.035 : 0;
     if (this.regulatorLever) {
@@ -905,6 +908,17 @@ export class ChronoforgeScene {
   private completeDiagnosticRepair(): void {
     const pending = this.pendingDiagnosticRepair;
     if (!pending) return;
+    this.completedDiagnosticRepairIds.add(pending.interventionId);
+    if (this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
+      && this.completedDiagnosticRepairIds.has('clean-bearing')
+      && this.completedDiagnosticRepairIds.has('lubricate-bearing')) {
+      this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, needleDamping: 0.95 };
+    }
+    if (this.diagnosticMechanicalProfile?.caseId === 'astrolabe-ring-friction'
+      && this.completedDiagnosticRepairIds.has('clean-ring-track')
+      && this.completedDiagnosticRepairIds.has('lubricate-ring-bearing')) {
+      this.diagnosticMechanicalProfile = { ...this.diagnosticMechanicalProfile, faultFamily: 'alignment', ringRunoutMm: 0 };
+    }
     this.pendingDiagnosticRepair = null;
     pending.onCompleted(pending.interventionId);
   }
