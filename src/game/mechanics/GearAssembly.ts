@@ -33,7 +33,7 @@ export class GearAssembly {
     const replacement = new THREE.Mesh(source.geometry.clone(), source.material);
     const localTransform = previousGear.userData.assemblyLocalTransform as {
       position?: [number, number, number];
-      rotation?: [number, number, number, string];
+      rotation?: [number, number, number, THREE.EulerOrder];
       scale?: [number, number, number];
     } | undefined;
     replacement.position.copy(localTransform?.position ? new THREE.Vector3(...localTransform.position) : previousGear.position);
