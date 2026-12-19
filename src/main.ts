@@ -511,7 +511,12 @@ try {
   
   scene?.setGameplayModifiers(upgrades.getModifiers());
   scene?.setAutomationState(automation.getSnapshot());
-  scene?.setDiagnosticCase(activeDiagnosticCase?.id ?? null);
+  const initialKind = getArtifactKindForOrder(saveState.ordersCompleted + 1);
+  scene?.setDiagnosticCase(
+    initialKind === 'compass' || initialKind === 'pocket_watch' || initialKind === 'astrolabe'
+      ? getDiagnosticCaseForOrder(initialKind, saveState.ordersCompleted + 1).id
+      : null
+  );
 } catch (error) {
   console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
   runtimeErrorEl.hidden = false;
