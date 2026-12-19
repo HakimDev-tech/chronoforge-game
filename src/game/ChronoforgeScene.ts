@@ -167,6 +167,17 @@ export class ChronoforgeScene {
   private currentTool: ToolType = 'screwdriver';
   private rafId = 0;
   private clock = new THREE.Clock();
+  private isConstrainedDevice = false;
+
+  private readonly handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+      return;
+    }
+    this.clock.start();
+    if (this.rafId === 0) this.animate();
+  };
 
   private brassMat: THREE.MeshStandardMaterial;
   private darkBrassMat: THREE.MeshStandardMaterial;
@@ -250,9 +261,18 @@ export class ChronoforgeScene {
     this.updateCameraForViewport();
     this.camera.lookAt(0, 0.2, 0.2);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const hasCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const hardwareThreads = navigator.hardwareConcurrency || 8;
+    this.isConstrainedDevice = hasCoarsePointer || hardwareThreads <= 4;
+    const pixelRatioCap = this.isConstrainedDevice ? 1.35 : 1.75;
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.isConstrainedDevice,
+      powerPreference: 'high-performance',
+    });
+    const initialWidth = Math.max(1, container.clientWidth || window.innerWidth);
+    const initialHeight = Math.max(1, container.clientHeight || window.innerHeight);
+    this.renderer.setSize(initialWidth, initialHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -293,8 +313,8 @@ export class ChronoforgeScene {
     const keyLight = new THREE.DirectionalLight('#fff0d2', 2.45);
     keyLight.position.set(4.5, 9.5, 4.0);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    const shadowMapSize = this.isConstrainedDevice ? 1024 : 2048;
+    keyLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
     keyLight.shadow.camera.near = 2;
     keyLight.shadow.camera.far = 22;
     const d = 6;
@@ -959,6 +979,7 @@ export class ChronoforgeScene {
     dom.addEventListener('pointercancel', this.handlePointerUp);
     window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
   private updateCameraForViewport(): void {
@@ -981,6 +1002,10 @@ export class ChronoforgeScene {
   };
 
   private animate = (): void => {
+    if (document.hidden) {
+      this.rafId = 0;
+      return;
+    }
     this.rafId = requestAnimationFrame(this.animate);
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
@@ -1106,6 +1131,7 @@ export class ChronoforgeScene {
     dom.removeEventListener('pointercancel', this.handlePointerUp);
     window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('resize', this.handleResize);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
     const textures = new Set<THREE.Texture>();
