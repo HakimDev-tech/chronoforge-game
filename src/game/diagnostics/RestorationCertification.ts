@@ -55,7 +55,6 @@ const PROTOCOLS: Readonly<Record<string, readonly RestorationTestStep[]>> = {
 export function createRestorationCertificationSession(
   state: DiagnosticMechanicalState,
   assemblyComplete: boolean,
-  runtimeReading?: RuntimeMechanicalReading,
 ): RestorationCertificationSession | null {
   const protocol = PROTOCOLS[state.caseId];
   if (!assemblyComplete || !protocol) return null;
@@ -67,6 +66,7 @@ export function runRestorationTestStep(
   state: DiagnosticMechanicalState,
   stepId: RestorationTestStep['id'],
   assemblyComplete: boolean,
+  runtimeReading?: RuntimeMechanicalReading,
 ): RestorationCertificationSession | null {
   if (!assemblyComplete || session.caseId !== state.caseId) return null;
   const step = session.protocol.find((item) => item.id === stepId);
