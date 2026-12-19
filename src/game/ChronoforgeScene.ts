@@ -882,7 +882,6 @@ export class ChronoforgeScene {
       material.color.set(contaminatedBearing ? '#76505a' : '#a82834');
       material.roughness = contaminatedBearing ? 0.72 : 0.22;
       pivot.mesh.userData.cleaned = false;
-      pivot.oiled = false;
     });
     const contaminatedTrack = caseId === 'astrolabe-ring-friction';
     this.alignmentRings.forEach((ring) => {
