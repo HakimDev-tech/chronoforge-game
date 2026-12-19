@@ -305,9 +305,9 @@ function renderWorkshopPanel(): void {
     </article>`;
   }).join('');
   workshopPanel.innerHTML = `
-    <header class="management-header"><div><strong>${dict.workshopTitle}</strong><small>${dict.stockLabel}: ${automationState.cleanedParts} · ${automationState.lubricatedPivots}</small></div><button class="management-close" id="workshop-close" aria-label="${dict.closeLabel}">×</button></header>
+    <header class="management-header"><div><strong>${dict.workshopTitle}</strong><small>${dict.stockLabel}: ${Math.floor(automationState.cleanedParts)} · ${Math.floor(automationState.lubricatedPivots)}</small></div><button class="management-close" id="workshop-close" aria-label="${dict.closeLabel}">×</button></header>
     <section><h3>${dict.upgradesTitle}</h3>${upgradesMarkup}</section>
-    <section><h3>${dict.automationTitle}</h3><div class="stock-summary"><span>${dict.cleanedPartsLabel}: <b>${automationState.cleanedParts}</b></span><span>${dict.lubricatedPivotsLabel}: <b>${automationState.lubricatedPivots}</b></span></div>${machinesMarkup}</section>`;
+    <section><h3>${dict.automationTitle}</h3><div class="stock-summary"><span>${dict.cleanedPartsLabel}: <b>${Math.floor(automationState.cleanedParts)}</b></span><span>${dict.lubricatedPivotsLabel}: <b>${Math.floor(automationState.lubricatedPivots)}</b></span></div>${machinesMarkup}</section>`;
 }
 
 workshopBtn.addEventListener('click', () => {
