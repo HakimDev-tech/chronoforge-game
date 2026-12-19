@@ -12,6 +12,7 @@ import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/dia
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
 import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
 import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
+import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
 import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
 import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
@@ -321,6 +322,7 @@ let diagnosticRepairSession: DiagnosticRepairSession | null = null;
 let diagnosticTestBench: TestBenchSession | null = null;
 let certificationMechanicalState: DiagnosticMechanicalState | null = null;
 let restorationCertification: RestorationCertificationSession | null = null;
+let activeRestorationTestStep: string | null = null;
 let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
@@ -691,12 +693,30 @@ certificationPanel.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!target?.dataset.certificationStep || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) return;
   const snapshot = lastSnapshot;
-  const next = runRestorationTestStep(
-    restorationCertification,
-    certificationMechanicalState,
-    target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2],
-    snapshot.readyToTest,
-  );
+  const stepId = target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2];
+  if (isRuntimeRestorationStep(stepId)) {
+    if (activeRestorationTestStep) return;
+    activeRestorationTestStep = stepId;
+    target.disabled = true;
+    const started = scene?.beginRestorationMeasurement(stepId, (runtimeReading) => {
+      activeRestorationTestStep = null;
+      if (!runtimeReading || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) {
+        if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
+        return;
+      }
+      const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, lastSnapshot.readyToTest, runtimeReading);
+      if (!next) { renderRestorationCertificationPanel(lastSnapshot); return; }
+      restorationCertification = next;
+      if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
+      renderRestorationCertificationPanel(lastSnapshot);
+    });
+    if (!started) {
+      activeRestorationTestStep = null;
+      renderRestorationCertificationPanel(snapshot);
+    }
+    return;
+  }
+  const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, snapshot.readyToTest);
   if (!next) return;
   restorationCertification = next;
   if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
