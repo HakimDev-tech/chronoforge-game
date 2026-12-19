@@ -565,7 +565,7 @@ export class ChronoforgeScene {
       new THREE.CylinderGeometry(0.82, 0.82, 0.32, 32),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
-    this.spareGearHitArea.position.set(3.35, 0.16, 2.18);
+    this.spareGearHitArea.position.set(3.35, 0.16, 0.85);
     this.spareGearHitArea.userData = { role: 'spareGearHitArea' };
     this.scene.add(this.spareGearHitArea);
   }
