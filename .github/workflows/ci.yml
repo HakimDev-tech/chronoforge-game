@@ -42,7 +42,7 @@ jobs:
             for (const entry of entries) {
               const fullPath = path.join(dir, entry.name);
               if (entry.isDirectory()) files.push(...await walk(fullPath));
-          else if (entry.name.endsWith('.js') || entry.name.endsWith('.css')) files.push(fullPath);
+              else if (entry.name.endsWith('.js') || entry.name.endsWith('.css')) files.push(fullPath);
             }
             return files;
           }
