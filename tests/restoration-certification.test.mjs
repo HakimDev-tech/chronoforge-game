@@ -37,7 +37,7 @@ test('all six repaired scenarios pass their post-assembly certification protocol
     assert.ok(session);
     for (const step of session.protocol) {
       const next = runRestorationTestStep(session, state, step.id, true);
-      assert.ok(next);
+      assert.ok(next, `${caseId}/${step.id}`);
       session = next;
     }
     assert.equal(isRestorationTestComplete(session), true, caseId);
