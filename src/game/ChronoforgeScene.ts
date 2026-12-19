@@ -27,6 +27,7 @@ interface PendingDiagnosticRepair {
   readonly interventionId: string;
   readonly onCompleted: (interventionId: string) => void;
   stage: 'remove-gear' | 'install-gear';
+  brushSamples: number;
 }
 
 export interface DiagnosticInspectionMeasurement {
@@ -897,6 +898,7 @@ export class ChronoforgeScene {
       interventionId,
       onCompleted,
       stage: interventionId === 'replace-worn-gear' ? 'remove-gear' : 'install-gear',
+      brushSamples: 0,
     };
     return true;
   }
@@ -926,7 +928,7 @@ export class ChronoforgeScene {
   private handleDiagnosticRepairInteraction(isDrag: boolean): boolean {
     const pending = this.pendingDiagnosticRepair;
     if (!pending) return false;
-    if (isDrag) return true;
+    if (isDrag && this.currentTool !== 'brush') return true;
     const requiredTool: Record<string, ToolType> = {
       'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
       'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
@@ -952,13 +954,15 @@ export class ChronoforgeScene {
       case 'clean-bearing': {
         const target = hit(pivotTargets);
         if (!target) return true;
+        pending.brushSamples += 1;
+        this.spawnDustBurst(target.point, 2);
+        this.foley.playBrushScrub();
+        if (pending.brushSamples < 6) return true;
         const mesh = target.object as THREE.Mesh;
         mesh.userData.cleaned = true;
         const material = mesh.material as THREE.MeshStandardMaterial;
         material.color.set('#d75b62');
         material.roughness = 0.28;
-        this.spawnDustBurst(target.point, 5);
-        this.foley.playBrushScrub();
         finish();
         return true;
       }
@@ -1083,11 +1087,13 @@ export class ChronoforgeScene {
       case 'clean-ring-track': {
         const target = hit(ringTargets);
         if (!target) return true;
+        pending.brushSamples += 1;
+        this.spawnDustBurst(target.point, 2);
+        this.foley.playBrushScrub();
+        if (pending.brushSamples < 6) return true;
         const ring = target.object as THREE.Mesh;
         ring.userData.trackClean = true;
         (ring.material as THREE.MeshStandardMaterial).color.set('#e2c77e');
-        this.spawnDustBurst(target.point, 5);
-        this.foley.playBrushScrub();
         finish();
         return true;
       }
