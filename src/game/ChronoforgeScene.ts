@@ -67,7 +67,7 @@ interface PivotItem {
   oiled: boolean;
 }
 
-function createGearGeometry(outerRadius: number, innerRadius: number, teeth: number, thickness: number): THREE.ExtrudeGeometry {
+function createGearGeometry(outerRadius: number, innerRadius: number, teeth: number, thickness: number, toothWearRatio = 0): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   const step = (Math.PI * 2) / teeth;
 
@@ -79,12 +79,13 @@ function createGearGeometry(outerRadius: number, innerRadius: number, teeth: num
     const a4 = a0 + step * 0.72;
 
     const rRoot = outerRadius * 0.84;
+    const rTip = outerRadius - (outerRadius - rRoot) * Math.max(0, Math.min(1, toothWearRatio));
     if (i === 0) shape.moveTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
     else shape.lineTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
 
     shape.lineTo(Math.cos(a1) * rRoot, Math.sin(a1) * rRoot);
-    shape.lineTo(Math.cos(a2) * outerRadius, Math.sin(a2) * outerRadius);
-    shape.lineTo(Math.cos(a3) * outerRadius, Math.sin(a3) * outerRadius);
+    shape.lineTo(Math.cos(a2) * rTip, Math.sin(a2) * rTip);
+    shape.lineTo(Math.cos(a3) * rTip, Math.sin(a3) * rTip);
     shape.lineTo(Math.cos(a4) * rRoot, Math.sin(a4) * rRoot);
   }
   shape.closePath();
@@ -270,6 +271,7 @@ export class ChronoforgeScene {
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
   private diagnosticMechanicalProfile: DiagnosticMechanicalProfile | null = null;
   private diagnosticMechanicalState: DiagnosticMechanicalState | null = null;
+  private readonly diagnosticFaultVisuals: THREE.Mesh[] = [];
   private pendingDiagnosticRepair: PendingDiagnosticRepair | null = null;
   private suppressBrushUntilPointerRelease = false;
   private readonly completedDiagnosticRepairIds = new Set<string>();
@@ -668,6 +670,7 @@ export class ChronoforgeScene {
     this.replacementMounted = false;
     this.cancelDiagnosticInspection();
     this.alignmentRings = [];
+    this.diagnosticFaultVisuals.length = 0;
     this.hydraulicValves = [];
     this.hydraulicFloats = [];
     this.hydraulicValveStates = [];
@@ -909,6 +912,68 @@ export class ChronoforgeScene {
   public setDiagnosticMechanicalState(state: DiagnosticMechanicalState | null): void {
     this.diagnosticMechanicalState = state;
     this.diagnosticMechanicalProfile = state ? getDiagnosticMechanicalProfileForState(state) : null;
+    this.applyDiagnosticFaultVisuals(state);
+  }
+
+  private clearDiagnosticFaultVisuals(): void {
+    for (const visual of this.diagnosticFaultVisuals) {
+      visual.parent?.remove(visual);
+      visual.geometry.dispose();
+    }
+    this.diagnosticFaultVisuals.length = 0;
+  }
+
+  /**
+   * Give simulated faults a readable physical signature on the affected parts.
+   * Residue meshes are deliberately lightweight and share the existing patina material.
+   */
+  private applyDiagnosticFaultVisuals(state: DiagnosticMechanicalState | null): void {
+    this.clearDiagnosticFaultVisuals();
+
+    const toothWear = state?.toothProfileLoss ?? 0;
+    if (this.brokenGearMesh) {
+      this.brokenGearMesh.geometry.dispose();
+      this.brokenGearMesh.geometry = createGearGeometry(0.54, 0.12, 12, 0.1, toothWear / 100);
+    }
+
+    if (!state) return;
+
+    const addResidue = (position: THREE.Vector3, radius: number, count: number, size: number, phase = 0): void => {
+      for (let index = 0; index < count; index++) {
+        const angle = phase + (index / count) * Math.PI * 2;
+        const fleck = new THREE.Mesh(
+          new THREE.SphereGeometry(size * (index % 3 === 0 ? 1.25 : 1), 7, 5),
+          this.rustedGearMat,
+        );
+        fleck.position.set(
+          position.x + Math.cos(angle) * radius,
+          position.y,
+          position.z + Math.sin(angle) * radius,
+        );
+        fleck.castShadow = false;
+        fleck.receiveShadow = false;
+        fleck.userData = { role: 'diagnostic-residue' };
+        this.dynamicGroup.add(fleck);
+        this.diagnosticFaultVisuals.push(fleck);
+      }
+    };
+
+    if (state.bearingContamination > 5) {
+      for (const pivot of this.pivots) {
+        const position = pivot.mesh.position.clone();
+        position.y += 0.035;
+        addResidue(position, 0.072, Math.max(3, Math.round(state.bearingContamination / 6)), 0.012, 0.18);
+      }
+    }
+
+    if (state.trackContamination > 5) {
+      for (const ring of this.alignmentRings) {
+        const radius = Number((ring.geometry as THREE.TorusGeometry).parameters.radius);
+        const position = ring.position.clone();
+        position.y += 0.028;
+        addResidue(position, radius, Math.max(5, Math.round(state.trackContamination / 2)), 0.014, Number(ring.userData.index) * 0.31);
+      }
+    }
   }
 
   public armDiagnosticRepair(
