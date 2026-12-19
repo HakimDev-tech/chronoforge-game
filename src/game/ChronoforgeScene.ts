@@ -861,6 +861,14 @@ export class ChronoforgeScene {
   public setDiagnosticCase(caseId: string | null): void {
     this.cancelDiagnosticInspection();
     this.diagnosticMechanicalProfile = caseId ? getDiagnosticMechanicalProfile(caseId) : null;
+    const misalignedCompass = caseId === 'compass-axis-alignment';
+    this.needleGroup.position.x = misalignedCompass ? 0.035 : 0;
+    if (this.regulatorLever) {
+      const springContact = caseId === 'pocket-watch-regulation-drift';
+      this.regulatorLever.position.y = springContact ? 0.675 : 0.69;
+      const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
+      material.color.set(springContact ? '#d9534f' : '#d9534f');
+    }
   }
 
   public beginDiagnosticInspection(
