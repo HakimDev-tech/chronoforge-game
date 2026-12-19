@@ -10,6 +10,7 @@ import { ChronoforgeScene, type DiagnosticInspectionMeasurement, type GameSnapsh
 import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
+import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
   createDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
   toggleIntervention, submitInterventionPlan, type DiagnosticSession,
@@ -308,6 +309,7 @@ function updateChecklist(snap: GameSnapshot): void {
 
 let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = null;
 let diagnosticSession: DiagnosticSession | null = null;
+let diagnosticRepairSession: DiagnosticRepairSession | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
 
@@ -344,6 +346,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
     activeDiagnosticCase = null;
     diagnosticSession = null;
+    diagnosticRepairSession = null;
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     scene?.setDiagnosticCase(null);
@@ -353,6 +356,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
   scene?.setDiagnosticCase(activeDiagnosticCase.id);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
+  diagnosticRepairSession = null;
   diagnosticInspectionPending = null;
   diagnosticMeasurements.clear();
   scene?.cancelDiagnosticInspection();
@@ -361,7 +365,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
 }
 
 function renderDiagnosticPanel(): void {
-  if (!diagnosticSession || !activeDiagnosticCase || diagnosticSession.phase === 'repair') {
+  if (!diagnosticSession || !activeDiagnosticCase) {
     diagnosticPanel.hidden = true;
     return;
   }
@@ -414,7 +418,7 @@ function renderDiagnosticPanel(): void {
       </div>
       <button type="button" class="diagnostic-submit" data-action="submit-diagnosis" ${session.selectedHypothesisId ? '' : 'disabled'}>${copy.submitDiagnosis}</button>
     `;
-  } else {
+  } else if (session.phase === 'intervention') {
     stageMarkup = `
       <div class="diagnostic-stage-heading"><span>03</span><div><small>${copy.interventionLabel}</small><p>${session.selectedInterventionIds.length} ${copy.selected.toLowerCase()}</p></div></div>
       <div class="diagnostic-choice-list">
@@ -424,6 +428,28 @@ function renderDiagnosticPanel(): void {
           </button>`).join('')}
       </div>
       <button type="button" class="diagnostic-submit" data-action="submit-plan">${copy.submitPlan}</button>
+    `;
+  } else {
+    const repair = diagnosticRepairSession;
+    const applied = new Set(repair?.appliedInterventionIds ?? []);
+    const repairStatus = saveState.lang === 'fr' ? 'Dans la tolérance' : saveState.lang === 'ar' ? 'ضمن الحدود' : 'Within tolerance';
+    const pendingStatus = saveState.lang === 'fr' ? 'À corriger' : saveState.lang === 'ar' ? 'يحتاج إلى إصلاح' : 'Needs repair';
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>04</span><div><small>${saveState.lang === 'fr' ? 'Réparation mécanique' : saveState.lang === 'ar' ? 'الإصلاح الميكانيكي' : 'Mechanical repair'}</small><p>${applied.size} / ${repair?.requiredInterventionIds.length ?? 0}</p></div></div>
+      <div class="diagnostic-choice-list">
+        ${(repair?.requiredInterventionIds ?? []).map((id) => `
+          <button type="button" class="diagnostic-choice diagnostic-intervention ${applied.has(id) ? 'is-selected' : ''}" data-repair="${id}" ${applied.has(id) ? 'disabled' : ''}>
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[id] ?? id)} ${applied.has(id) ? '✓' : ''}</span>
+          </button>`).join('')}
+      </div>
+      <div class="diagnostic-evidence-list">
+        ${Object.entries(repair?.readings ?? {}).map(([id, reading]) => `
+          <article class="diagnostic-evidence ${reading.status === 'in-tolerance' ? 'is-observed' : ''}">
+            <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(reading.label)}</strong><p>${reading.value} ${escapeDiagnosticText(reading.unit)} · ${escapeDiagnosticText(reading.reference)}</p></div>
+            <small>${reading.status === 'in-tolerance' ? repairStatus : pendingStatus}</small>
+          </article>`).join('')}
+      </div>
+      ${repair?.status === 'verified' ? `<button type="button" class="diagnostic-submit" data-action="continue-restoration">${saveState.lang === 'fr' ? 'Mesures conformes — continuer' : saveState.lang === 'ar' ? 'القياسات مطابقة — متابعة' : 'Measurements verified — continue'}</button>` : ''}
     `;
   }
 
@@ -471,20 +497,29 @@ diagnosticPanel.addEventListener('click', (event) => {
   else if (target.dataset.intervention) diagnosticSession = toggleIntervention(diagnosticSession, target.dataset.intervention);
   else if (target.dataset.action === 'submit-diagnosis') diagnosticSession = submitDiagnosis(diagnosticSession);
   else if (target.dataset.action === 'submit-plan') diagnosticSession = submitInterventionPlan(diagnosticSession);
-  else return;
-
-  if (diagnosticSession.phase === 'repair') {
+  else if (target.dataset.repair && diagnosticRepairSession) {
+    const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, target.dataset.repair);
+    if (result.accepted) diagnosticRepairSession = result.session;
+  } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified') {
     diagnosticInspectionPending = null;
     scene?.cancelDiagnosticInspection();
+    scene?.setDiagnosticCase(null);
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     selectTool('screwdriver');
     hintEl.textContent = saveState.lang === 'fr'
-      ? 'Diagnostic validé. Commencez la restauration du mécanisme.'
+      ? 'Mesures conformes. Commencez la restauration du mécanisme.'
       : saveState.lang === 'en'
-        ? 'Diagnosis validated. Begin restoring the mechanism.'
-        : 'تم اعتماد التشخيص. ابدأ ترميم الآلية.';
+        ? 'Measurements verified. Begin restoring the mechanism.'
+        : 'القياسات مطابقة. ابدأ ترميم الآلية.';
     return;
+  } else return;
+
+  if (diagnosticSession.phase === 'repair' && !diagnosticRepairSession) {
+    diagnosticInspectionPending = null;
+    scene?.cancelDiagnosticInspection();
+    diagnosticRepairSession = createDiagnosticRepairSession(diagnosticSession.caseId, diagnosticSession.selectedInterventionIds);
+    if (!diagnosticRepairSession) diagnosticSession = { ...diagnosticSession, phase: 'intervention', feedback: 'plan-incorrect' };
   }
   renderDiagnosticPanel();
 });
