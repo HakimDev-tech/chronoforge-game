@@ -1027,6 +1027,7 @@ export class ChronoforgeScene {
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((material) => material.dispose());
     textures.forEach((texture) => texture.dispose());
+    Object.values(this.dialTextures).forEach((texture) => texture.dispose());
     this.particleGeo.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
