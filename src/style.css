@@ -421,3 +421,23 @@ html[dir="rtl"] .management-copy { text-align: right; }
   .management-action { min-width: 92px; padding: 8px 6px; }
   .workshop-toggle { font-size: 11px; }
 }
+
+@media (max-width: 720px) {
+  .hud-top { top: 8px; left: 8px; right: 8px; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+  .brand-badge { padding: 6px 9px; gap: 7px; }
+  .brand-title { font-size: 12px; }
+  .brand-sub { font-size: 9px; }
+  .gear-icon { font-size: 20px; }
+  .stats-row { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .stat-pill { padding: 4px 7px; }
+  .stat-label { font-size: 8px; }
+  .stat-value { font-size: 12px; }
+  .icon-btn { height: 34px; min-width: 34px; padding: 0 7px; }
+  .order-ticket { top: 112px; }
+}
+@media (max-width: 390px) {
+  .stat-pill { padding: 3px 5px; }
+  .stats-row { gap: 3px; }
+  .workshop-toggle { padding: 0 5px; }
+  .order-ticket { width: 180px; }
+}
