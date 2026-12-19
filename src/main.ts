@@ -317,6 +317,28 @@ function escapeDiagnosticText(value: string): string {
   })[character] ?? character);
 }
 
+function formatDiagnosticReading(measurement: DiagnosticInspectionMeasurement): string {
+  const labels: Record<string, Record<SupportedLang, string>> = {
+    'Pivot breakaway torque': { fr: 'Couple de démarrage du pivot', en: 'Pivot breakaway torque', ar: 'عزم بدء حركة المحور' },
+    'Bearing contamination': { fr: 'Contamination du palier', en: 'Bearing contamination', ar: 'تلوث المحمل' },
+    'Needle radial runout': { fr: 'Faux-rond radial de l’aiguille', en: 'Needle radial runout', ar: 'الانحراف الشعاعي للإبرة' },
+    'Pivot eccentricity': { fr: 'Excentricité du pivot', en: 'Pivot eccentricity', ar: 'لامركزية المحور' },
+    'Effective tooth profile loss': { fr: 'Perte du profil de denture', en: 'Effective tooth profile loss', ar: 'فقدان شكل السن' },
+    'Transmission continuity': { fr: 'Continuité de transmission', en: 'Transmission continuity', ar: 'استمرارية نقل الحركة' },
+    'Rate deviation': { fr: 'Écart de marche', en: 'Rate deviation', ar: 'انحراف معدل الحركة' },
+    'Regulator clearance': { fr: 'Jeu du régulateur', en: 'Regulator clearance', ar: 'خلوص المنظم' },
+    'Ring radial runout': { fr: 'Faux-rond radial de l’anneau', en: 'Ring radial runout', ar: 'الانحراف الشعاعي للحلقة' },
+    'Concentricity deviation': { fr: 'Défaut de concentricité', en: 'Concentricity deviation', ar: 'انحراف المركزية' },
+    'Ring breakaway torque': { fr: 'Couple de démarrage de l’anneau', en: 'Ring breakaway torque', ar: 'عزم بدء حركة الحلقة' },
+    'Track contamination': { fr: 'Contamination de la piste', en: 'Track contamination', ar: 'تلوث المسار' },
+  };
+  const reading = measurement.reading;
+  const label = labels[reading.label]?.[saveState.lang] ?? reading.label;
+  const status = saveState.lang === 'fr' ? 'hors tolérance' : saveState.lang === 'ar' ? 'خارج النطاق' : 'out of tolerance';
+  const reference = saveState.lang === 'fr' ? 'réf.' : saveState.lang === 'ar' ? 'المرجع' : 'ref.';
+  return `${label} : ${reading.value} ${reading.unit} · ${reference} ${reading.reference} · ${status}`;
+}
+
 function beginDiagnosticForOrder(orderNumber: number): void {
   const kind = getArtifactKindForOrder(orderNumber);
   if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
@@ -367,7 +389,7 @@ function renderDiagnosticPanel(): void {
           const measurement = diagnosticMeasurements.get(evidence.id);
           const isPending = diagnosticInspectionPending === evidence.id;
           const measurementText = measurement
-            ? `3D · ${measurement.target} · XYZ ${measurement.position.join(', ')} · ${measurement.dimensions.join(' × ')}`
+            ? `${formatDiagnosticReading(measurement)} · 3D XYZ ${measurement.position.join(', ')} · ${measurement.dimensions.join(' × ')}`
             : '';
           return `<article class="diagnostic-evidence ${observed ? 'is-observed' : ''} ${isPending ? 'is-inspecting' : ''}">
             <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
