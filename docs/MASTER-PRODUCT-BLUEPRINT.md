@@ -308,6 +308,7 @@ L'interface doit être un instrument de travail, pas un panneau de jeu mobile g�
 
 - typographie hiérarchisée et lisible ;
 - icônes SVG cohérentes, pas d'emojis dans le HUD final ;
+- les icônes du HUD doivent partager une même grammaire de trait, rester lisibles aux tailles desktop et mobile, être masquées aux technologies d'assistance lorsque le libellé adjacent suffit, et les commandes sans libellé visible doivent exposer un nom accessible et leur état ;
 - états et affordances explicites ;
 - densité maîtrisée ;
 - commandes contextuelles ;
