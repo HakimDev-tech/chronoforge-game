@@ -1003,7 +1003,7 @@ export class ChronoforgeScene {
         const center = bounds.getCenter(new THREE.Vector3());
         const role = String(hit.userData.role ?? hit.name ?? hit.type);
         const measurement: DiagnosticInspectionMeasurement = {
-          target: role,
+          target: `${inspection.evidenceId} / ${role}`,
           position: [Number(center.x.toFixed(3)), Number(center.y.toFixed(3)), Number(center.z.toFixed(3))],
           dimensions: [Number(size.x.toFixed(3)), Number(size.y.toFixed(3)), Number(size.z.toFixed(3))],
         };
