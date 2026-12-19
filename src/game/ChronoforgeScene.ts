@@ -147,15 +147,23 @@ export class ChronoforgeScene {
   private workPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.82);
   private planeHit = new THREE.Vector3();
   private isPointerDown = false;
+  private activePointerType: string = 'mouse';
+  private lastBrushUv: THREE.Vector2 | null = null;
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    this.isPointerDown = true; this.updatePointer(event); this.handleInteraction(false);
+    if (event.pointerType === 'touch') event.preventDefault();
+    this.isPointerDown = true;
+    this.activePointerType = event.pointerType || 'mouse';
+    this.lastBrushUv = null;
+    this.renderer.domElement.setPointerCapture?.(event.pointerId);
+    this.updatePointer(event);
+    this.handleInteraction(false);
   };
   private readonly handlePointerMove = (event: PointerEvent): void => {
     this.updatePointer(event);
-    if (this.isPointerDown && this.currentTool === 'brush') this.handleInteraction(true);
+    if (this.isPointerDown && this.currentTool === 'brush') { event.preventDefault(); this.handleInteraction(true); }
   };
   private readonly handlePointerLeave = (): void => { this.toolCursor.setTarget(null); };
-  private readonly handlePointerUp = (): void => { this.isPointerDown = false; };
+  private readonly handlePointerUp = (): void => { this.isPointerDown = false; this.lastBrushUv = null; };
   private currentTool: ToolType = 'screwdriver';
   private rafId = 0;
   private clock = new THREE.Clock();
@@ -784,11 +792,24 @@ export class ChronoforgeScene {
     if (this.currentTool === 'brush' && snap.screwsRemoved === snap.screwsTotal) {
       const hits = this.raycaster.intersectObject(this.rustMesh);
       if (hits.length > 0 && hits[0].uv) {
+        const uv = hits[0].uv;
+        const radius = Math.round((this.activePointerType === 'touch' ? 48 : 34) * this.brushEfficiency);
+        const previous = this.lastBrushUv;
+        const distance = previous ? previous.distanceTo(uv) : 0;
+        const steps = Math.max(1, Math.ceil(distance / 0.018));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const u = previous ? THREE.MathUtils.lerp(previous.x, uv.x, t) : uv.x;
+          const v = previous ? THREE.MathUtils.lerp(previous.y, uv.y, t) : uv.y;
+          this.rustLayer.scrubAtUV(u, v, radius);
+        }
+        this.lastBrushUv = uv.clone();
         this.toolCursor.triggerAction();
-        this.rustLayer.scrubAtUV(hits[0].uv.x, hits[0].uv.y, Math.round(32 * this.brushEfficiency));
         this.foley.playBrushScrub();
-        this.spawnDustBurst(hits[0].point, 3);
+        this.spawnDustBurst(hits[0].point, 2);
         this.emitSnapshot();
+      } else if (!isDrag) {
+        this.lastBrushUv = null;
       }
       return;
     }
@@ -900,6 +921,8 @@ export class ChronoforgeScene {
     dom.addEventListener('pointerdown', this.handlePointerDown);
     dom.addEventListener('pointermove', this.handlePointerMove);
     dom.addEventListener('pointerleave', this.handlePointerLeave);
+    dom.addEventListener('pointerup', this.handlePointerUp);
+    dom.addEventListener('pointercancel', this.handlePointerUp);
     window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('resize', this.handleResize);
   }
@@ -1045,6 +1068,8 @@ export class ChronoforgeScene {
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     dom.removeEventListener('pointermove', this.handlePointerMove);
     dom.removeEventListener('pointerleave', this.handlePointerLeave);
+    dom.removeEventListener('pointerup', this.handlePointerUp);
+    dom.removeEventListener('pointercancel', this.handlePointerUp);
     window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('resize', this.handleResize);
     const geometries = new Set<THREE.BufferGeometry>();

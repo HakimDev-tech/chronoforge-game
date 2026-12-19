@@ -52,6 +52,7 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     certifiedStamp: 'CERTIFIÉ',
     certifiedDesc: 'Mécanisme nettoyé, lubrifié et calibré avec précision.',
     nextOrderBtn: 'Commande suivante →',
+    tasksToggle: 'Étapes',
   },
   en: {
     subtitle: 'Precision Workshop • 3D',
@@ -96,6 +97,7 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     certifiedStamp: 'CERTIFIED',
     certifiedDesc: 'Mechanism cleaned, oiled and calibrated with precision.',
     nextOrderBtn: 'Next Order →',
+    tasksToggle: 'Tasks',
   },
   ar: {
     subtitle: 'ورشة الدقة • ثلاثي الأبعاد',
@@ -140,6 +142,7 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     certifiedStamp: 'معتمد',
     certifiedDesc: 'تم تنظيف وتزييت ومعايرة الآلية بدقة عالية.',
     nextOrderBtn: 'الطلب التالي ←',
+    tasksToggle: 'المهام',
   },
 };
 
@@ -163,6 +166,7 @@ const progressBar = document.getElementById('overall-progress')!;
 const certifiedOverlay = document.getElementById('certified-overlay')!;
 const rewardText = document.getElementById('reward-text')!;
 const nextOrderBtn = document.getElementById('next-order-btn')!;
+const tasksToggle = document.getElementById('tasks-toggle') as HTMLButtonElement;
 const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tool-btn'));
 
 let lastSnapshot: GameSnapshot | null = null;
@@ -309,6 +313,12 @@ function renderWorkshopPanel(): void {
     <section><h3>${dict.upgradesTitle}</h3>${upgradesMarkup}</section>
     <section><h3>${dict.automationTitle}</h3><div class="stock-summary"><span>${dict.cleanedPartsLabel}: <b>${Math.floor(automationState.cleanedParts)}</b></span><span>${dict.lubricatedPivotsLabel}: <b>${Math.floor(automationState.lubricatedPivots)}</b></span></div>${machinesMarkup}</section>`;
 }
+
+tasksToggle.addEventListener('click', () => {
+  const opened = document.body.classList.toggle('mobile-tasks-open');
+  tasksToggle.setAttribute('aria-expanded', String(opened));
+  tasksToggle.textContent = opened ? '×' : I18N[saveState.lang].tasksToggle;
+});
 
 workshopBtn.addEventListener('click', () => {
   workshopPanel.hidden = !workshopPanel.hidden;
