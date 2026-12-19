@@ -62,7 +62,7 @@ export function createRestorationCertificationSession(
 export function runRestorationTestStep(
   session: RestorationCertificationSession,
   state: DiagnosticMechanicalState,
-  stepId: string,
+  stepId: RestorationTestStep['id'],
   assemblyComplete: boolean,
 ): RestorationCertificationSession | null {
   if (!assemblyComplete || session.caseId !== state.caseId) return null;
@@ -74,7 +74,7 @@ export function runRestorationTestStep(
     ...session,
     results: {
       ...session.results,
-      [stepId]: { stepId, reading, passed: reading.status === 'in-tolerance' },
+      [step.id]: { stepId: step.id, reading, passed: reading.status === 'in-tolerance' },
     },
   };
 }
