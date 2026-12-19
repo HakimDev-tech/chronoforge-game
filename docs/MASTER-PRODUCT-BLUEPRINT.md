@@ -426,7 +426,7 @@ Aucune cible FPS universelle ne doit être déclarée validée sans mesure sur a
 - tests E2E desktop et mobile pour les parcours critiques ;
 - smoke tests navigateur Chromium exécutés en CI : démarrage WebGL, présence du canvas, commandes HUD essentielles, changement FR/EN/AR et direction RTL, absence de débordement horizontal sur viewport mobile ;
 - test de fallback en forçant l'indisponibilité des contextes WebGL, avec vérification que le message d'erreur est visible et que le HUD reste utilisable ;
-- scénario E2E Chromium du premier cas boussole : les preuves ne sont enregistrées qu'après raycast sur les pièces 3D, une hypothèse erronée reste rejetée, le diagnostic exact déverrouille le plan, les interventions doivent être exécutées sur le mécanisme et le banc de test n'apparaît qu'après réparation conforme ;
+- scénario E2E Chromium du premier cas boussole : les preuves ne sont enregistrées qu'après raycast sur les pièces 3D, une hypothèse erronée reste rejetée, le diagnostic exact déverrouille le plan, les deux interventions sont exécutées sur le mécanisme, le banc de test n'apparaît qu'après réparation conforme, ses mesures doivent réussir avant le transfert vers la restauration ;
 - les smoke tests et ce scénario E2E partiel ne valent pas validation complète du parcours de restauration : la calibration, l'assemblage final, la certification et les gestes multi-touch restent à couvrir par des scénarios dédiés et des essais manuels sur appareils réels ;
 - tests de fallback WebGL ;
 - tests manuels sur appareils réels.
