@@ -725,7 +725,8 @@ export class ChronoforgeScene {
 
     if (this.blueprint.specialMechanic === 'astrolabe_alignment') {
       [1.02, 1.34, 1.62].forEach((radius, index) => {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, index === 1 ? 0.035 : 0.025, 10, 96), index === 1 ? this.steelMat : this.brassMat);
+        const ringMaterial = (index === 1 ? this.steelMat : this.brassMat).clone();
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, index === 1 ? 0.035 : 0.025, 10, 96), ringMaterial);
         ring.rotation.x = Math.PI / 2;
         ring.position.y = 0.84 + index * 0.012;
         ring.userData = { role: 'alignmentRing', index };
