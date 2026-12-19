@@ -745,3 +745,76 @@ button {
   .tool-dock { bottom: calc(5px + var(--safe-bottom)); }
   .tool-btn { min-height: 54px; }
 }
+
+
+/* Runtime fallback and persistence status retain the workshop's material identity. */
+.runtime-error {
+  position: fixed;
+  z-index: 30;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: min(520px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid rgba(205, 171, 102, .62);
+  border-top: 4px solid #b98a3d;
+  background: rgba(15, 33, 25, .97);
+  color: #ead9b6;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .42);
+}
+.runtime-error[hidden], .persistence-warning[hidden] { display: none; }
+.runtime-error-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #b98a3d;
+  border-radius: 50%;
+  color: #e2bf7a;
+  font: 700 20px Georgia, serif;
+}
+.runtime-error-copy { min-width: 0; }
+.runtime-error-copy strong {
+  display: block;
+  color: #f0d69e;
+  font: 700 15px Georgia, serif;
+  letter-spacing: .04em;
+}
+.runtime-error-copy p {
+  margin: 8px 0 14px;
+  color: #c8c1ae;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.runtime-error-copy button {
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #a77b37;
+  border-radius: 3px;
+  background: #243d30;
+  color: #f0d69e;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.runtime-error-copy button:hover { background: #31523f; }
+.persistence-warning {
+  position: fixed;
+  z-index: 28;
+  left: 50%;
+  bottom: calc(12px + var(--safe-bottom));
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 24px));
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(185, 138, 61, .7);
+  background: rgba(30, 28, 21, .96);
+  color: #f0d69e;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}

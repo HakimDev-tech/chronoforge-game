@@ -15,6 +15,16 @@
   <body>
     <div id="canvas-container"></div>
 
+    <section class="runtime-error" id="runtime-error" role="alert" aria-live="assertive" hidden>
+      <div class="runtime-error-mark" aria-hidden="true">!</div>
+      <div class="runtime-error-copy">
+        <strong data-i18n="runtimeErrorTitle">Atelier 3D indisponible</strong>
+        <p data-i18n="runtimeErrorMessage">L’environnement 3D n’a pas pu être initialisé. Vérifiez la prise en charge WebGL de votre navigateur, puis réessayez.</p>
+        <button id="runtime-retry" type="button" data-i18n="retryLabel">Réessayer</button>
+      </div>
+    </section>
+    <p class="persistence-warning" id="persistence-warning" role="status" aria-live="polite" hidden></p>
+
     <div class="hud-top">
       <div class="brand-badge">
         <span class="gear-icon">⚙</span>

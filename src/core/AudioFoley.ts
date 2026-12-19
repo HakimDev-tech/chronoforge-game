@@ -8,15 +8,33 @@ export class AudioFoley {
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
   private lastScrubTime = 0;
+  private unavailable = false;
 
   public unlock(): void {
+    if (this.unavailable) return;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.noiseBuffer = this.createNoiseBuffer(this.ctx);
+      const AudioCtx = window.AudioContext
+        ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) {
+        this.unavailable = true;
+        console.warn('CHRONOFORGE audio unavailable: Web Audio API is not supported.');
+        return;
+      }
+      try {
+        this.ctx = new AudioCtx();
+        this.noiseBuffer = this.createNoiseBuffer(this.ctx);
+      } catch (error) {
+        this.unavailable = true;
+        this.ctx = null;
+        this.noiseBuffer = null;
+        console.warn('CHRONOFORGE audio initialization failed; gameplay will continue without sound.', error);
+        return;
+      }
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch((error: unknown) => {
+        console.warn('CHRONOFORGE audio context could not resume; gameplay will continue.', error);
+      });
     }
   }
 
