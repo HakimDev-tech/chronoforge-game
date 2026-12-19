@@ -29,3 +29,5 @@ Les chiffres ci-dessous sont des valeurs de départ destinées aux playtests, pa
 ## Raison du plafonnement
 
 L'établi secondaire doit soutenir la progression, pas remplacer le travail manuel. À son premier niveau, il produit 90 CF par heure et au maximum 720 CF sur une période hors ligne créditée de huit heures. Ces valeurs devront être ajustées selon le rythme réel des réparations et les retours des playtests.
+
+Les stocks sont affichés en unités entières dans l'interface ; les fractions de production restent conservées dans la sauvegarde.
