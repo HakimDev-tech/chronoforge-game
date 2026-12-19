@@ -37,7 +37,9 @@
 - [x] Réduire le seuil d'assets intégrés pour éviter d'embarquer inutilement des fichiers dans le JavaScript
 - [x] Ajouter les métadonnées de partage et de référencement de base
 - [x] Mettre à jour la documentation d'état du projet
-- [ ] Mesurer le poids réel des bundles et vérifier le chargement sous sous-chemin
+- [x] Ajouter à la CI un rapport des tailles JS/CSS brutes, gzip et Brotli, conservé comme artefact
+- [ ] Exploiter le rapport de build pour fixer des budgets de poids justifiés par les mesures
+- [ ] Vérifier le chargement sous sous-chemin et dans une iframe de portail
 - [x] Ajouter un profil de rendu contraint basé sur le pointeur tactile et le nombre de cœurs CPU (anticrénelage, ratio de pixels et ombres réduits)
 - [x] Suspendre la boucle de rendu lorsque l'onglet est masqué et la reprendre à son retour
 - [ ] Profiler WebGL sur appareils modestes et ajuster les seuils à partir de mesures réelles
