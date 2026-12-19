@@ -115,3 +115,27 @@ jobs:
           path: chronoforge-html5.zip
           if-no-files-found: error
           retention-days: 30
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke and responsive checks
+        run: npm run test:e2e
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronoforge-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
