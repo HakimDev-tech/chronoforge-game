@@ -876,6 +876,21 @@ export class ChronoforgeScene {
     this.pendingDiagnosticRepair = null;
     const misalignedCompass = caseId === 'compass-axis-alignment';
     this.needleGroup.position.x = misalignedCompass ? 0.035 : 0;
+    const contaminatedBearing = caseId === 'compass-bearing-friction';
+    this.pivots.forEach((pivot) => {
+      const material = pivot.mesh.material as THREE.MeshStandardMaterial;
+      material.color.set(contaminatedBearing ? '#76505a' : '#a82834');
+      material.roughness = contaminatedBearing ? 0.72 : 0.22;
+      pivot.mesh.userData.cleaned = false;
+      pivot.oiled = false;
+    });
+    const contaminatedTrack = caseId === 'astrolabe-ring-friction';
+    this.alignmentRings.forEach((ring) => {
+      (ring.material as THREE.MeshStandardMaterial).color.set(contaminatedTrack ? '#72543b' : (ring.userData.index === 1 ? '#bccad4' : '#c5a45f'));
+      ring.userData.trackClean = false;
+      ring.userData.lubricated = false;
+      ring.userData.calibrated = false;
+    });
     if (this.regulatorLever) {
       const springContact = caseId === 'pocket-watch-regulation-drift';
       this.regulatorLever.position.y = springContact ? 0.675 : 0.69;
@@ -952,7 +967,8 @@ export class ChronoforgeScene {
 
     switch (pending.interventionId) {
       case 'clean-bearing': {
-        const target = hit(pivotTargets);
+        const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? pivotTargets.slice(-1) : pivotTargets;
+        const target = hit(targets);
         if (!target) return true;
         pending.brushSamples += 1;
         this.spawnDustBurst(target.point, 2);
@@ -967,7 +983,8 @@ export class ChronoforgeScene {
         return true;
       }
       case 'lubricate-bearing': {
-        const target = hit(pivotTargets);
+        const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? pivotTargets.slice(-1) : pivotTargets;
+        const target = hit(targets);
         if (!target) return true;
         const index = Number(target.object.userData.index);
         const pivot = this.pivots[index];
@@ -1049,6 +1066,7 @@ export class ChronoforgeScene {
         const target = this.regulatorLever ? hit([this.regulatorLever]) : null;
         if (!target || !this.regulatorLever) return true;
         this.regulatorLever.userData.calibrationStep = 3;
+        this.regulatorLever.position.y = 0.69;
         this.regulatorLever.rotation.y = 0;
         (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
         this.calibrated = true;
