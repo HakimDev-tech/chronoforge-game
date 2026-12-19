@@ -3,7 +3,7 @@ import {
   evaluateInterventionPlan,
   getDiagnosticCase,
   type DiagnosticCase,
-} from './DiagnosticModel';
+} from './DiagnosticModel.ts';
 
 export type DiagnosticPhase = 'inspection' | 'diagnosis' | 'intervention' | 'repair';
 export type DiagnosticFeedback = 'evidence-recorded' | 'diagnosis-incomplete' | 'diagnosis-incorrect' | 'diagnosis-accepted' | 'plan-incorrect' | 'plan-accepted';
