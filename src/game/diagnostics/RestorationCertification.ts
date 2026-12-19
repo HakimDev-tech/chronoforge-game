@@ -1,4 +1,5 @@
 import { measureRestorationEvidence, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './DiagnosticMechanics.ts';
+import { isRuntimeRestorationStep, type RuntimeMechanicalReading } from './RuntimeMechanicalMeasurements.ts';
 
 export interface RestorationTestStep {
   readonly id: 'compass-pivot' | 'compass-stability' | 'watch-transmission' | 'watch-rate' | 'watch-regulator' | 'astrolabe-runout' | 'astrolabe-concentricity' | 'astrolabe-freedom';
@@ -10,6 +11,7 @@ export interface RestorationTestResult {
   readonly stepId: RestorationTestStep['id'];
   readonly reading: DiagnosticMechanicalReading;
   readonly passed: boolean;
+  readonly source: 'mechanical-state' | 'runtime-scene-transform';
 }
 
 export interface RestorationCertificationSession {
@@ -53,6 +55,7 @@ const PROTOCOLS: Readonly<Record<string, readonly RestorationTestStep[]>> = {
 export function createRestorationCertificationSession(
   state: DiagnosticMechanicalState,
   assemblyComplete: boolean,
+  runtimeReading?: RuntimeMechanicalReading,
 ): RestorationCertificationSession | null {
   const protocol = PROTOCOLS[state.caseId];
   if (!assemblyComplete || !protocol) return null;
@@ -68,13 +71,20 @@ export function runRestorationTestStep(
   if (!assemblyComplete || session.caseId !== state.caseId) return null;
   const step = session.protocol.find((item) => item.id === stepId);
   if (!step || session.results[stepId]) return null;
-  const reading = measureRestorationEvidence(session.caseId, step.evidenceId, state);
+  const reading = isRuntimeRestorationStep(stepId)
+    ? runtimeReading
+    : measureRestorationEvidence(session.caseId, step.evidenceId, state);
   if (!reading) return null;
   return {
     ...session,
     results: {
       ...session.results,
-      [step.id]: { stepId: step.id, reading, passed: reading.status === 'in-tolerance' },
+      [step.id]: {
+        stepId: step.id,
+        reading,
+        passed: reading.status === 'in-tolerance',
+        source: 'source' in reading ? 'runtime-scene-transform' : 'mechanical-state',
+      },
     },
   };
 }
