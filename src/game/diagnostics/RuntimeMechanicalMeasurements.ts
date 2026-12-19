@@ -88,7 +88,7 @@ export function measureRuntimeRestorationStep(
   switch (stepId) {
     case 'compass-pivot': {
       const travel = peakToPeak(samples.map((sample) => sample.needleAngle));
-      return reading('Needle angular travel', travel, 'rad', '≥ 0.06 rad', travel >= 0.06, samples);
+      return reading('Needle angular travel', travel, 'rad', '≥ 0.08 rad', travel >= 0.08, samples);
     }
     case 'compass-stability': {
       const wobble = peakToPeak(samples.map((sample) => sample.needleAngle));
