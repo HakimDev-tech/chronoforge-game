@@ -8,23 +8,27 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     subtitle: 'Atelier de précision • 3D',
     creditsLabel: 'Crédits',
     ordersLabel: 'Certifiées',
-    artifactName: 'Boussole Laiton',
+    artifactCompass: 'Boussole Laiton',
+    artifactPocketWatch: 'Montre de Poche',
+    artifactChronograph: 'Chronographe',
     stepScrews: 'Dévisser le boîtier',
     stepRust: "Brosser l'oxydation",
     stepGear: "Remplacer l'engrenage",
     stepOil: 'Huiler les pivots',
+    stepCalibrate: 'Calibrer la cadence',
     stepTest: 'Remonter & certifier',
     toolScrewdriver: 'Tournevis',
     toolBrush: 'Brosse',
     toolTweezers: 'Pince',
     toolOil: 'Burette',
     toolWind: 'Certifier',
-    hintScrews: 'Sélectionnez le tournevis (1) et cliquez sur les 4 vis.',
-    hintRust: 'Utilisez la brosse (2) et frottez la rouille sur le cadran.',
-    hintGearRemove: "Utilisez la pince (3) pour retirer l'engrenage rouillé.",
-    hintGearPlace: "Cliquez sur l'engrenage neuf (plateau de droite).",
-    hintOil: 'Utilisez la burette (4) sur les 3 pivots rubis.',
-    hintReady: 'Prêt ! Sélectionnez Certifier (5) et cliquez sur la boussole.',
+    hintScrews: 'Tournevis (1) : cliquez sur toutes les vis périphériques.',
+    hintRust: 'Brosse (2) : frottez la rouille sur le cadran 3D.',
+    hintGearRemove: "Pince (3) : retirez l'engrenage rouillé.",
+    hintGearPlace: "Pince (3) : cliquez sur l'engrenage neuf à droite.",
+    hintCalibrate: 'Pince (3) : alignez le levier rouge de cadence.',
+    hintOil: 'Burette (4) : huilez chaque pivot rubis.',
+    hintReady: 'Prêt ! Cliquez sur Certifier (5) pour valider.',
     certifiedStamp: 'CERTIFIÉ',
     certifiedDesc: 'Mécanisme nettoyé, lubrifié et calibré avec précision.',
     nextOrderBtn: 'Commande suivante →',
@@ -33,23 +37,27 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     subtitle: 'Precision Workshop • 3D',
     creditsLabel: 'Credits',
     ordersLabel: 'Certified',
-    artifactName: 'Brass Compass',
+    artifactCompass: 'Brass Compass',
+    artifactPocketWatch: 'Pocket Watch',
+    artifactChronograph: 'Chronograph',
     stepScrews: 'Unscrew bezel',
     stepRust: 'Brush oxidation',
     stepGear: 'Replace gear',
     stepOil: 'Oil the pivots',
+    stepCalibrate: 'Calibrate cadence',
     stepTest: 'Wind & certify',
     toolScrewdriver: 'Driver',
     toolBrush: 'Brush',
     toolTweezers: 'Tweezers',
     toolOil: 'Oil Can',
     toolWind: 'Certify',
-    hintScrews: 'Select Screwdriver (1) and click all 4 brass screws.',
-    hintRust: 'Use Brush (2) and scrub the oxidation off the dial.',
-    hintGearRemove: 'Use Tweezers (3) to pull out the rusted gear.',
-    hintGearPlace: 'Click the spare brass gear (right tray).',
-    hintOil: 'Use Oil Can (4) on the 3 ruby pivots.',
-    hintReady: 'Ready! Select Certify (5) and click the compass.',
+    hintScrews: 'Driver (1): click all perimeter screws.',
+    hintRust: 'Brush (2): scrub oxidation off the 3D dial.',
+    hintGearRemove: 'Tweezers (3): pull out the rusted gear.',
+    hintGearPlace: 'Tweezers (3): click the spare brass gear on the right.',
+    hintCalibrate: 'Tweezers (3): click the red regulator lever to align.',
+    hintOil: 'Oil Can (4): lubricate every ruby pivot.',
+    hintReady: 'Ready! Click Certify (5) to validate.',
     certifiedStamp: 'CERTIFIED',
     certifiedDesc: 'Mechanism cleaned, oiled and calibrated with precision.',
     nextOrderBtn: 'Next Order →',
@@ -58,23 +66,27 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     subtitle: 'ورشة الدقة • ثلاثي الأبعاد',
     creditsLabel: 'الرصيد',
     ordersLabel: 'المعتمدة',
-    artifactName: 'بوصلة نحاسية',
+    artifactCompass: 'بوصلة نحاسية',
+    artifactPocketWatch: 'ساعة جيب',
+    artifactChronograph: 'كرونوغراف صناعي',
     stepScrews: 'فك براغي الغطاء',
     stepRust: 'تنظيف الصدأ بالفرشاة',
     stepGear: 'استبدال الترس التالف',
     stepOil: 'تزييت المحاور',
+    stepCalibrate: 'معايرة الإيقاع',
     stepTest: 'تدوير واعتماد',
     toolScrewdriver: 'مفك',
     toolBrush: 'فرشاة',
     toolTweezers: 'ملقط',
     toolOil: 'زياتة',
     toolWind: 'اعتماد',
-    hintScrews: 'اختر المفك (1) واضغط على البراغي الأربعة.',
-    hintRust: 'استخدم الفرشاة (2) وافرك الصدأ على الميناء.',
-    hintGearRemove: 'استخدم الملقط (3) لإزالة الترس الصدئ.',
-    hintGearPlace: 'اضغط على الترس النحاسي الجديد في الصينية اليمنى.',
-    hintOil: 'استخدم الزياتة (4) على المحاور الثلاثة.',
-    hintReady: 'جاهز! اختر اعتماد (5) واضغط على البوصلة.',
+    hintScrews: 'المفك (1): اضغط على جميع البراغي الجانبية.',
+    hintRust: 'الفرشاة (2): افرك الصدأ على الميناء ثلاثي الأبعاد.',
+    hintGearRemove: 'الملقط (3): أزل الترس الصدئ.',
+    hintGearPlace: 'الملقط (3): اضغط على الترس الجديد على اليمين.',
+    hintCalibrate: 'الملقط (3): اضغط على الرافعة الحمراء للمعايرة.',
+    hintOil: 'الزياتة (4): زيّت جميع المحاور الياقوتية.',
+    hintReady: 'جاهز! اضغط على اعتماد (5) للإتمام.',
     certifiedStamp: 'معتمد',
     certifiedDesc: 'تم تنظيف وتزييت ومعايرة الآلية بدقة عالية.',
     nextOrderBtn: 'الطلب التالي ←',
@@ -88,6 +100,7 @@ foley.setMuted(saveState.muted);
 const creditsEl = document.getElementById('credits-value')!;
 const ordersEl = document.getElementById('orders-value')!;
 const orderIdEl = document.getElementById('order-id')!;
+const artifactNameEl = document.getElementById('artifact-name')!;
 const muteBtn = document.getElementById('mute-btn')!;
 const langBtn = document.getElementById('lang-btn')!;
 const hintEl = document.getElementById('hint-text')!;
@@ -130,10 +143,21 @@ function updateChecklist(snap: GameSnapshot): void {
   const dict = I18N[saveState.lang];
   orderIdEl.textContent = `CMD #${String(snap.orderNumber).padStart(3, '0')}`;
 
+  const nameMap = {
+    compass: dict.artifactCompass,
+    pocket_watch: dict.artifactPocketWatch,
+    chronograph: dict.artifactChronograph,
+  };
+  artifactNameEl.textContent = nameMap[snap.artifactKind];
+
   document.getElementById('screws-count')!.textContent = `${snap.screwsRemoved}/${snap.screwsTotal}`;
   document.getElementById('rust-count')!.textContent = `${snap.rustCleanPercent}%`;
   document.getElementById('gear-count')!.textContent = snap.gearReplaced ? '1/1' : '0/1';
   document.getElementById('oil-count')!.textContent = `${snap.oiledCount}/${snap.oiledTotal}`;
+  document.getElementById('calibrate-count')!.textContent = snap.calibrated ? '1/1' : '0/1';
+
+  const calRow = document.querySelector<HTMLLIElement>('[data-step="calibrate"]');
+  calRow?.classList.toggle('hidden-row', !snap.requiresCalibration);
 
   const screwsDone = snap.screwsRemoved === snap.screwsTotal;
   const rustDone = snap.rustCleanPercent >= 100;
@@ -143,13 +167,15 @@ function updateChecklist(snap: GameSnapshot): void {
   updateStepRow('rust', rustDone);
   updateStepRow('gear', snap.gearReplaced);
   updateStepRow('oil', oilDone);
+  updateStepRow('calibrate', snap.calibrated);
   updateStepRow('test', snap.isCertified);
 
   const pct =
-    ((snap.screwsRemoved / snap.screwsTotal) * 20) +
-    ((snap.rustCleanPercent / 100) * 25) +
+    (snap.screwsRemoved / snap.screwsTotal) * 20 +
+    (snap.rustCleanPercent / 100) * 20 +
     (snap.gearReplaced ? 20 : snap.hasBrokenGearRemoved ? 10 : 0) +
-    ((snap.oiledCount / snap.oiledTotal) * 20) +
+    (snap.oiledCount / snap.oiledTotal) * 15 +
+    (snap.calibrated ? 10 : 0) +
     (snap.isCertified ? 15 : 0);
   progressBar.style.width = `${Math.min(100, Math.round(pct))}%`;
 
@@ -160,6 +186,7 @@ function updateChecklist(snap: GameSnapshot): void {
   else if (!rustDone) hintEl.textContent = dict.hintRust;
   else if (!snap.hasBrokenGearRemoved) hintEl.textContent = dict.hintGearRemove;
   else if (!snap.gearReplaced) hintEl.textContent = dict.hintGearPlace;
+  else if (snap.requiresCalibration && !snap.calibrated) hintEl.textContent = dict.hintCalibrate;
   else if (!oilDone) hintEl.textContent = dict.hintOil;
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
 }

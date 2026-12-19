@@ -8,7 +8,6 @@
   <body>
     <div id="canvas-container"></div>
 
-    <!-- Interface atelier minimaliste (0 visage, 0 musique) -->
     <div class="hud-top">
       <div class="brand-badge">
         <span class="gear-icon">⚙</span>
@@ -32,28 +31,27 @@
       </div>
     </div>
 
-    <!-- Ticket de commande papier (sans personnage) -->
     <aside class="order-ticket">
       <div class="ticket-header">
         <span id="order-id">CMD #001</span>
-        <span class="ticket-tag" data-i18n="artifactName">Boussole Laiton</span>
+        <span class="ticket-tag" id="artifact-name">Boussole Laiton</span>
       </div>
       <ul class="checklist" id="step-checklist">
         <li data-step="screws"><span class="chk">○</span> <span data-i18n="stepScrews">Dévisser le boîtier</span> <em id="screws-count">0/4</em></li>
         <li data-step="rust"><span class="chk">○</span> <span data-i18n="stepRust">Brosser l'oxydation</span> <em id="rust-count">0%</em></li>
         <li data-step="gear"><span class="chk">○</span> <span data-i18n="stepGear">Remplacer l'engrenage</span> <em id="gear-count">0/1</em></li>
         <li data-step="oil"><span class="chk">○</span> <span data-i18n="stepOil">Huiler les pivots</span> <em id="oil-count">0/3</em></li>
+        <li data-step="calibrate" class="hidden-row"><span class="chk">○</span> <span data-i18n="stepCalibrate">Calibrer la cadence</span> <em id="calibrate-count">0/1</em></li>
         <li data-step="test"><span class="chk">○</span> <span data-i18n="stepTest">Remonter & certifier</span></li>
       </ul>
       <div class="ticket-progress">
         <div class="ticket-progress-bar" id="overall-progress"></div>
       </div>
       <div class="hint-text" id="hint-text" data-i18n="hintScrews">
-        Sélectionnez le tournevis et cliquez sur les 4 vis en laiton.
+        Sélectionnez le tournevis et cliquez sur les vis.
       </div>
     </aside>
 
-    <!-- Barre d'outils en bas -->
     <nav class="tool-dock" aria-label="Outils d'atelier">
       <button class="tool-btn active" data-tool="screwdriver">
         <span class="tool-icon">🪛</span>
@@ -82,7 +80,6 @@
       </button>
     </nav>
 
-    <!-- Tampon de certification -->
     <div class="certified-overlay hidden" id="certified-overlay">
       <div class="certified-card">
         <div class="stamp-badge" data-i18n="certifiedStamp">CERTIFIÉ</div>

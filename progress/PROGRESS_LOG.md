@@ -5,21 +5,18 @@ Utilisez ce fichier pour sauvegarder l'avancement à chaque session de travail a
 ---
 
 ## Session 1 — 2026-12-19
-- **Objectif** : Recherche de marché indie 0$, game design complet, charte Halal et initialisation du dépôt GitHub.
-- **Ce qui a été fait** :
-  - Analyse des niches rentables 2026 (*Job Simulators 34,7%*, *Cozy/Restauration 11%*, *Automation 8,4%*, *Active Incrementals*).
-  - Conception complète de **CHRONOFORGE** (réparation mécanique tactile + diagnostic procédural + micro-automatisation).
-  - Rédaction de la **Charte de Conformité 100% Halal** (0 musique, 0 personnage féminin, 0 visage humain complet).
-  - Création et initialisation du dépôt GitHub privé `chronoforge-game`.
+- Recherche de marché indie 0$, game design complet, charte 100% Halal et création du dépôt GitHub privé `chronoforge-game`.
 
 ## Session 2 — 2026-12-19
-- **Objectif** : Choisir la dimension graphique finale (**3D PBR Three.js**) et livrer le prototype complet de la **Phase 1**.
+- Choix **3D PBR Three.js** (ADR-006) et livraison de la **Phase 1** (boussole en laiton, foley Web Audio 0 musique, sauvegarde `localStorage`, FR/EN/AR).
+
+## Session 3 — 2026-12-19
+- **Objectif** : Exécution complète de la **Phase 2 — Vertical Slice & Démo Publique**.
 - **Ce qui a été fait** :
-  - Décision ADR-006 : **Three.js 3D PBR** (tapis d'atelier millimétré, bordure noyer, matériaux laiton/acier/verre/rubis, ombres douces, éclairage chaud/froid studio).
-  - Initialisation du projet `Vite + TypeScript + Three.js` (`package.json`, `tsconfig.json`, `vite.config.ts`).
-  - Implémentation de `ProceduralTextures.ts` (textures PBR 100% procédurales sans aucun asset payant + masque d'oxydation dynamique).
-  - Implémentation de `AudioFoley.ts` (Web Audio API pur, 0 musique : clics tournevis, brosse, snap engrenage, goutte d'huile, tic-tac d'échappement, tampon sec).
-  - Implémentation de `SaveManager.ts` (sauvegarde auto `localStorage`, crédits, commandes certifiées, langue FR/EN/AR, mute).
-  - Implémentation de `ChronoforgeScene.ts` : boussole en laiton complète (4 vis dévissables → ouverture couvercle verre → brossage de la rouille en 3D → remplacement d'engrenage cassé → huilage des 3 pivots rubis → certification & tic-tac vivant + boucle de commandes infinies).
+  - `src/game/ArtifactBlueprints.ts` : ajout du système multi-artefacts (**Boussole Laiton**, **Montre de Poche Mécanique**, **Chronographe Industriel**).
+  - `src/render/ProceduralTextures.ts` : nouveaux cadrans procéduraux haute précision (montre squelette émaillée + chronographe tachymétrique).
+  - `src/render/ToolModels3D.ts` : 5 modèles 3D PBR d'outils qui suivent le curseur et s'animent à l'action (tournevis, brosse, pince, burette, tampon).
+  - `src/game/ChronoforgeScene.ts` : ressort spiral 3D, levier de calibration de cadence, 4 à 6 vis dynamiques, 2 à 4 engrenages synchronisés et tic-tac adapté à chaque artefact.
+  - `docs/06_ASMR_CLIPS_SCRIPTS.md` : scripts prêts à tourner des 3 premiers clips ASMR 8–12s sans musique.
 - **Prochaine étape immédiate** :
-  - Tester localement (`npm install && npm run dev`), ajuster le ressenti tactile (*game feel*), puis attaquer la **Phase 2** (Montre de poche mécanique + Chronographe + déploiement GitHub Pages/itch.io).
+  - **Phase 3** : Boutique d'améliorations d'outils + `AutomationSystem.ts` (revenus passifs & modules d'atelier) + **Astrolabe en laiton** & **Horloge d'Al-Jazari**.

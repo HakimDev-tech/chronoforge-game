@@ -37,7 +37,6 @@ body {
   touch-action: none;
 }
 
-/* Barre supérieure */
 .hud-top {
   position: fixed;
   top: 16px;
@@ -134,12 +133,11 @@ body {
   transform: translateY(-1px);
 }
 
-/* Ticket de commande papier */
 .order-ticket {
   position: fixed;
   top: 78px;
   left: 16px;
-  width: 248px;
+  width: 256px;
   background: var(--parchment);
   color: var(--ink);
   border-radius: 8px;
@@ -185,6 +183,10 @@ body {
   color: #4f4134;
 }
 
+.checklist li.hidden-row {
+  display: none;
+}
+
 .checklist li em {
   margin-left: auto;
   font-style: normal;
@@ -225,7 +227,6 @@ body {
   font-style: italic;
 }
 
-/* Barre d'outils en bas */
 .tool-dock {
   position: fixed;
   bottom: 18px;
@@ -299,7 +300,6 @@ body {
   color: rgba(243, 234, 216, 0.45);
 }
 
-/* Modal certification */
 .certified-overlay {
   position: fixed;
   inset: 0;

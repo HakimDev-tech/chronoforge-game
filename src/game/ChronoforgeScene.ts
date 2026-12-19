@@ -2,17 +2,22 @@ import * as THREE from 'three';
 import { AudioFoley } from '../core/AudioFoley';
 import {
   createBrushedBrassTexture,
+  createChronographDialTexture,
   createCompassDialTexture,
   createCuttingMatTexture,
+  createPocketWatchDialTexture,
   createRustLayer,
   createWalnutTexture,
   type RustLayer,
 } from './ProceduralTextures';
+import { ToolCursor3D } from '../render/ToolModels3D';
+import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
 export interface GameSnapshot {
   orderNumber: number;
+  artifactKind: ArtifactKind;
   screwsRemoved: number;
   screwsTotal: number;
   rustCleanPercent: number;
@@ -20,6 +25,8 @@ export interface GameSnapshot {
   hasBrokenGearRemoved: boolean;
   oiledCount: number;
   oiledTotal: number;
+  requiresCalibration: boolean;
+  calibrated: boolean;
   isCertified: boolean;
   readyToCertify: boolean;
 }
@@ -38,7 +45,6 @@ interface PivotItem {
   oiled: boolean;
 }
 
-/** Crée une géométrie 3D réaliste d'engrenage en laiton avec dents extrudées */
 function createGearGeometry(outerRadius: number, innerRadius: number, teeth: number, thickness: number): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   const step = (Math.PI * 2) / teeth;
@@ -76,6 +82,23 @@ function createGearGeometry(outerRadius: number, innerRadius: number, teeth: num
   return geo;
 }
 
+function createMainspringMesh(mat: THREE.Material): THREE.Mesh {
+  const pts: THREE.Vector3[] = [];
+  const turns = 3.6;
+  const steps = 96;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const angle = t * Math.PI * 2 * turns;
+    const r = 0.08 + t * 0.36;
+    pts.push(new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const geo = new THREE.TubeGeometry(curve, 120, 0.018, 6, false);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
 export class ChronoforgeScene {
   private container: HTMLElement;
   private foley: AudioFoley;
@@ -87,20 +110,24 @@ export class ChronoforgeScene {
   private renderer: THREE.WebGLRenderer;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
+  private workPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.82);
+  private planeHit = new THREE.Vector3();
   private isPointerDown = false;
   private currentTool: ToolType = 'screwdriver';
   private rafId = 0;
   private clock = new THREE.Clock();
 
-  // Matériaux partagés PBR
   private brassMat: THREE.MeshStandardMaterial;
   private darkBrassMat: THREE.MeshStandardMaterial;
   private steelMat: THREE.MeshStandardMaterial;
   private rustedGearMat: THREE.MeshStandardMaterial;
   private glassMat: THREE.MeshPhysicalMaterial;
+  private dialTextures: Record<ArtifactKind, THREE.CanvasTexture>;
 
-  // Éléments interactifs de la boussole
-  private compassGroup = new THREE.Group();
+  private toolCursor = new ToolCursor3D();
+
+  private artifactGroup = new THREE.Group();
+  private dynamicGroup = new THREE.Group();
   private lidGroup = new THREE.Group();
   private dialMesh!: THREE.Mesh;
   private rustMesh!: THREE.Mesh;
@@ -108,20 +135,22 @@ export class ChronoforgeScene {
   private needleGroup = new THREE.Group();
   private brokenGearMesh!: THREE.Mesh;
   private spareGearMesh!: THREE.Mesh;
-  private driveGearMesh!: THREE.Mesh;
+  private extraGears: THREE.Mesh[] = [];
+  private mainspringMesh: THREE.Mesh | null = null;
+  private regulatorLever: THREE.Mesh | null = null;
   private crownMesh!: THREE.Mesh;
   private screws: ScrewItem[] = [];
   private pivots: PivotItem[] = [];
 
-  // Particules de poussière métallique
   private particles: { mesh: THREE.Mesh; vel: THREE.Vector3; life: number }[] = [];
   private particleGeo = new THREE.BoxGeometry(0.045, 0.045, 0.045);
 
-  // État commande
   private orderNumber = 1;
+  private blueprint: ArtifactBlueprint = ARTIFACT_BLUEPRINTS.compass;
   private lidOpenProgress = 0;
   private hasBrokenGearRemoved = false;
   private gearReplaced = false;
+  private calibrated = false;
   private isCertified = false;
   private tickAccumulator = 0;
   private isTock = false;
@@ -140,75 +169,52 @@ export class ChronoforgeScene {
     this.onUpdate = onUpdate;
     this.onCertified = onCertified;
 
-    // Scene
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#0f2119');
     this.scene.fog = new THREE.Fog('#0f2119', 14, 28);
 
-    // Camera
     this.camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
     this.camera.position.set(0, 7.6, 6.2);
     this.camera.lookAt(0, 0.2, 0.2);
 
-    // Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.2;
     container.appendChild(this.renderer.domElement);
 
-    // Matériaux PBR
     const brassTex = createBrushedBrassTexture();
-    this.brassMat = new THREE.MeshStandardMaterial({
-      map: brassTex,
-      color: '#e0bc66',
-      metalness: 0.88,
-      roughness: 0.26,
-    });
-    this.darkBrassMat = new THREE.MeshStandardMaterial({
-      color: '#8f6e29',
-      metalness: 0.85,
-      roughness: 0.42,
-    });
-    this.steelMat = new THREE.MeshStandardMaterial({
-      color: '#b4c5d0',
-      metalness: 0.92,
-      roughness: 0.22,
-    });
-    this.rustedGearMat = new THREE.MeshStandardMaterial({
-      color: '#6b4730',
-      metalness: 0.35,
-      roughness: 0.88,
-    });
-    this.glassMat = new THREE.MeshPhysicalMaterial({
-      color: '#e8f5ff',
-      transparent: true,
-      opacity: 0.28,
-      roughness: 0.08,
-      metalness: 0.05,
-      reflectivity: 0.95,
-    });
+    this.brassMat = new THREE.MeshStandardMaterial({ map: brassTex, color: '#e2bf6a', metalness: 0.88, roughness: 0.25 });
+    this.darkBrassMat = new THREE.MeshStandardMaterial({ color: '#8f6e29', metalness: 0.85, roughness: 0.42 });
+    this.steelMat = new THREE.MeshStandardMaterial({ color: '#b7c8d3', metalness: 0.92, roughness: 0.2 });
+    this.rustedGearMat = new THREE.MeshStandardMaterial({ color: '#6b4730', metalness: 0.35, roughness: 0.88 });
+    this.glassMat = new THREE.MeshPhysicalMaterial({ color: '#e8f5ff', transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.05, reflectivity: 0.95 });
+
+    this.dialTextures = {
+      compass: createCompassDialTexture(),
+      pocket_watch: createPocketWatchDialTexture(),
+      chronograph: createChronographDialTexture(),
+    };
 
     this.rustLayer = createRustLayer();
 
     this.buildLighting();
     this.buildWorkbench();
-    this.buildCompass();
-    this.resetOrder(this.orderNumber);
+    this.buildStaticHousing();
+    this.scene.add(this.toolCursor.root);
 
+    this.resetOrder(this.orderNumber);
     this.bindEvents();
     this.animate();
   }
 
   private buildLighting(): void {
-    const hemi = new THREE.HemisphereLight('#d9ecff', '#1b2b22', 0.85);
-    this.scene.add(hemi);
+    this.scene.add(new THREE.HemisphereLight('#d9ecff', '#1b2b22', 0.88));
 
-    // Lampe d'atelier chaude (Key Light)
-    const keyLight = new THREE.DirectionalLight('#fff0d2', 2.4);
+    const keyLight = new THREE.DirectionalLight('#fff0d2', 2.45);
     keyLight.position.set(4.5, 9.5, 4.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 2048;
@@ -223,158 +229,77 @@ export class ChronoforgeScene {
     keyLight.shadow.bias = -0.0005;
     this.scene.add(keyLight);
 
-    // Lumière de contour froide (Rim Light) pour révéler le métal
-    const rimLight = new THREE.DirectionalLight('#8ec5fc', 1.15);
+    const rimLight = new THREE.DirectionalLight('#8ec5fc', 1.2);
     rimLight.position.set(-5.5, 4.5, -4.5);
     this.scene.add(rimLight);
   }
 
   private buildWorkbench(): void {
-    // Tapis de découpe vert millimétré
-    const matGeo = new THREE.BoxGeometry(12, 0.2, 8.5);
-    const matMaterial = new THREE.MeshStandardMaterial({
-      map: createCuttingMatTexture(),
-      roughness: 0.86,
-      metalness: 0.05,
-    });
-    const matMesh = new THREE.Mesh(matGeo, matMaterial);
+    const matMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 0.2, 8.5),
+      new THREE.MeshStandardMaterial({ map: createCuttingMatTexture(), roughness: 0.86, metalness: 0.05 })
+    );
     matMesh.position.y = -0.1;
     matMesh.receiveShadow = true;
     this.scene.add(matMesh);
 
-    // Cadre en bois de noyer
-    const walnutMat = new THREE.MeshStandardMaterial({
-      map: createWalnutTexture(),
-      roughness: 0.72,
-      metalness: 0.04,
-    });
-    const deskBase = new THREE.Mesh(new THREE.BoxGeometry(14, 0.4, 10.5), walnutMat);
+    const deskBase = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 0.4, 10.5),
+      new THREE.MeshStandardMaterial({ map: createWalnutTexture(), roughness: 0.72, metalness: 0.04 })
+    );
     deskBase.position.y = -0.35;
     deskBase.receiveShadow = true;
     this.scene.add(deskBase);
 
-    // Plateau magnétique à vis (gauche)
     const trayMat = new THREE.MeshStandardMaterial({ color: '#39464e', metalness: 0.78, roughness: 0.38 });
-    const screwTray = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 2.2), trayMat);
-    screwTray.position.set(-3.3, 0.07, 0.3);
+    const screwTray = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 2.5), trayMat);
+    screwTray.position.set(-3.35, 0.07, 0.25);
     screwTray.castShadow = true;
     screwTray.receiveShadow = true;
     this.scene.add(screwTray);
 
-    // Plateau de pièces neuves (droite)
-    const partsTray = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 2.2), trayMat);
-    partsTray.position.set(3.3, 0.07, 0.3);
+    const partsTray = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 2.5), trayMat);
+    partsTray.position.set(3.35, 0.07, 0.25);
     partsTray.castShadow = true;
     partsTray.receiveShadow = true;
     this.scene.add(partsTray);
   }
 
-  private buildCompass(): void {
-    this.compassGroup.position.set(0, 0, 0);
-    this.scene.add(this.compassGroup);
+  private buildStaticHousing(): void {
+    this.scene.add(this.artifactGroup);
+    this.artifactGroup.add(this.dynamicGroup);
 
-    // Boîtier principal en laiton lourd
     const baseOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.18, 0.56, 64), this.brassMat);
     baseOuter.position.y = 0.28;
     baseOuter.castShadow = true;
     baseOuter.receiveShadow = true;
-    this.compassGroup.add(baseOuter);
+    this.artifactGroup.add(baseOuter);
 
-    // Couronne de remontage (Nord)
     this.crownMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 24), this.darkBrassMat);
     this.crownMesh.rotation.x = Math.PI / 2;
     this.crownMesh.position.set(0, 0.34, -2.22);
     this.crownMesh.castShadow = true;
     this.crownMesh.userData = { role: 'crown' };
-    this.compassGroup.add(this.crownMesh);
+    this.artifactGroup.add(this.crownMesh);
 
-    // Cadran imprimé
     this.dialMesh = new THREE.Mesh(
       new THREE.CircleGeometry(1.76, 64),
-      new THREE.MeshStandardMaterial({ map: createCompassDialTexture(), roughness: 0.62, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({ map: this.dialTextures.compass, roughness: 0.58, metalness: 0.1 })
     );
     this.dialMesh.rotation.x = -Math.PI / 2;
     this.dialMesh.position.y = 0.57;
     this.dialMesh.receiveShadow = true;
-    this.compassGroup.add(this.dialMesh);
+    this.artifactGroup.add(this.dialMesh);
 
-    // Engrenage d'entraînement (fixe, tourne une fois réparé)
-    this.driveGearMesh = new THREE.Mesh(createGearGeometry(0.58, 0.14, 14, 0.09), this.brassMat);
-    this.driveGearMesh.position.set(-0.66, 0.58, 0.42);
-    this.driveGearMesh.castShadow = true;
-    this.compassGroup.add(this.driveGearMesh);
-
-    // Engrenage cassé/rouillé central
-    this.brokenGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.rustedGearMat);
-    this.brokenGearMesh.position.set(0.32, 0.58, 0.42);
-    this.brokenGearMesh.castShadow = true;
-    this.brokenGearMesh.userData = { role: 'brokenGear' };
-    this.compassGroup.add(this.brokenGearMesh);
-
-    // Engrenage neuf dans le plateau de droite
-    this.spareGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.brassMat);
-    this.spareGearMesh.position.set(3.3, 0.16, 0.3);
-    this.spareGearMesh.castShadow = true;
-    this.spareGearMesh.userData = { role: 'spareGear' };
-    this.scene.add(this.spareGearMesh);
-
-    // 3 Pivots rubis/acier à huiler
-    const pivotPositions = [
-      new THREE.Vector3(-0.66, 0.68, 0.42),
-      new THREE.Vector3(0.32, 0.69, 0.42),
-      new THREE.Vector3(0, 0.69, 0),
-    ];
-    pivotPositions.forEach((pos, idx) => {
-      const jewel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.09, 0.09, 0.05, 18),
-        new THREE.MeshStandardMaterial({ color: '#9e2a2b', roughness: 0.25, metalness: 0.45 })
-      );
-      jewel.position.copy(pos);
-      jewel.userData = { role: 'pivot', index: idx };
-      this.compassGroup.add(jewel);
-
-      const drop = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 16, 12),
-        new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.85, roughness: 0.05 })
-      );
-      drop.position.set(pos.x, pos.y + 0.03, pos.z);
-      drop.scale.set(0.01, 0.01, 0.01);
-      this.compassGroup.add(drop);
-
-      this.pivots.push({ mesh: jewel, dropMesh: drop, oiled: false });
-    });
-
-    // Aiguille magnétique centrale
-    this.needleGroup.position.set(0, 0.72, 0);
-    const northHalf = new THREE.Mesh(
-      new THREE.ConeGeometry(0.11, 1.35, 4),
-      new THREE.MeshStandardMaterial({ color: '#b52b2b', metalness: 0.7, roughness: 0.25 })
-    );
-    northHalf.rotation.x = -Math.PI / 2;
-    northHalf.position.z = -0.66;
-    const southHalf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.35, 4), this.steelMat);
-    southHalf.rotation.x = Math.PI / 2;
-    southHalf.position.z = 0.66;
-    this.needleGroup.add(northHalf, southHalf);
-    this.compassGroup.add(this.needleGroup);
-
-    // Couche d'oxydation interactive au-dessus du cadran
     this.rustMesh = new THREE.Mesh(
       new THREE.CircleGeometry(1.74, 48),
-      new THREE.MeshStandardMaterial({
-        map: this.rustLayer.texture,
-        transparent: true,
-        roughness: 0.96,
-        metalness: 0.1,
-        depthWrite: false,
-      })
+      new THREE.MeshStandardMaterial({ map: this.rustLayer.texture, transparent: true, roughness: 0.96, metalness: 0.1, depthWrite: false })
     );
     this.rustMesh.rotation.x = -Math.PI / 2;
-    this.rustMesh.position.y = 0.76;
+    this.rustMesh.position.y = 0.77;
     this.rustMesh.userData = { role: 'rust' };
-    this.compassGroup.add(this.rustMesh);
+    this.artifactGroup.add(this.rustMesh);
 
-    // Couvercle verre + lunette en laiton (s'écarte dès que les 4 vis sont retirées)
     this.lidGroup.position.set(0, 0.62, 0);
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.16, 18, 64), this.brassMat);
     bezel.rotation.x = Math.PI / 2;
@@ -384,67 +309,159 @@ export class ChronoforgeScene {
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.78, 0.06, 48), this.glassMat);
     glass.position.y = 0.04;
     this.lidGroup.add(glass);
-    this.compassGroup.add(this.lidGroup);
+    this.artifactGroup.add(this.lidGroup);
 
-    // 4 Vis en laiton sur la lunette
-    const angles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
-    angles.forEach((a, i) => {
-      const screwGroup = new THREE.Group();
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 20), this.steelMat);
-      head.castShadow = true;
-      const slot = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 0.03, 0.035),
-        new THREE.MeshStandardMaterial({ color: '#1b1d1e', roughness: 0.9 })
+    this.spareGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.brassMat);
+    this.spareGearMesh.position.set(3.35, 0.16, 0.25);
+    this.spareGearMesh.castShadow = true;
+    this.spareGearMesh.userData = { role: 'spareGear' };
+    this.scene.add(this.spareGearMesh);
+  }
+
+  private clearDynamicParts(): void {
+    while (this.dynamicGroup.children.length > 0) {
+      this.dynamicGroup.remove(this.dynamicGroup.children[0]);
+    }
+    this.screws = [];
+    this.pivots = [];
+    this.extraGears = [];
+    this.mainspringMesh = null;
+    this.regulatorLever = null;
+    this.needleGroup = new THREE.Group();
+  }
+
+  private rebuildArtifact(kind: ArtifactKind): void {
+    this.clearDynamicParts();
+    this.blueprint = ARTIFACT_BLUEPRINTS[kind];
+
+    (this.dialMesh.material as THREE.MeshStandardMaterial).map = this.dialTextures[kind];
+    (this.dialMesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
+    const driveGear = new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat);
+    driveGear.position.set(kind === 'compass' ? -0.66 : -0.78, 0.58, 0.38);
+    driveGear.castShadow = true;
+    this.dynamicGroup.add(driveGear);
+    this.extraGears.push(driveGear);
+
+    if (this.blueprint.gearCount >= 3) {
+      const g3 = new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat);
+      g3.position.set(0.84, 0.58, -0.34);
+      g3.castShadow = true;
+      this.dynamicGroup.add(g3);
+      this.extraGears.push(g3);
+    }
+    if (this.blueprint.gearCount >= 4) {
+      const g4 = new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat);
+      g4.position.set(-0.58, 0.58, -0.68);
+      g4.castShadow = true;
+      this.dynamicGroup.add(g4);
+      this.extraGears.push(g4);
+    }
+
+    this.brokenGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.rustedGearMat);
+    this.brokenGearMesh.position.set(kind === 'compass' ? 0.32 : 0.18, 0.58, 0.42);
+    this.brokenGearMesh.castShadow = true;
+    this.brokenGearMesh.userData = { role: 'brokenGear' };
+    this.dynamicGroup.add(this.brokenGearMesh);
+
+    if (this.blueprint.hasMainspring) {
+      this.mainspringMesh = createMainspringMesh(this.darkBrassMat);
+      this.mainspringMesh.position.set(0.05, 0.62, -0.65);
+      this.dynamicGroup.add(this.mainspringMesh);
+    }
+
+    if (this.blueprint.hasCalibration) {
+      this.regulatorLever = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.08, 0.72),
+        new THREE.MeshStandardMaterial({ color: '#d9534f', metalness: 0.55, roughness: 0.3 })
       );
+      this.regulatorLever.position.set(0, 0.69, 0.92);
+      this.regulatorLever.rotation.y = 0.52;
+      this.regulatorLever.userData = { role: 'regulator' };
+      this.regulatorLever.castShadow = true;
+      this.dynamicGroup.add(this.regulatorLever);
+    }
+
+    this.blueprint.pivotPositions.forEach(([x, y, z], idx) => {
+      const jewel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.095, 0.05, 18),
+        new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 })
+      );
+      jewel.position.set(x, y, z);
+      jewel.userData = { role: 'pivot', index: idx };
+      this.dynamicGroup.add(jewel);
+
+      const drop = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 16, 12),
+        new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.88, roughness: 0.05 })
+      );
+      drop.position.set(x, y + 0.03, z);
+      drop.scale.set(0.01, 0.01, 0.01);
+      this.dynamicGroup.add(drop);
+
+      this.pivots.push({ mesh: jewel, dropMesh: drop, oiled: false });
+    });
+
+    this.needleGroup.position.set(0, 0.72, 0);
+    if (kind === 'compass') {
+      const nHalf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.35, 4), new THREE.MeshStandardMaterial({ color: '#b52b2b', metalness: 0.7, roughness: 0.25 }));
+      nHalf.rotation.x = -Math.PI / 2;
+      nHalf.position.z = -0.66;
+      const sHalf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.35, 4), this.steelMat);
+      sHalf.rotation.x = Math.PI / 2;
+      sHalf.position.z = 0.66;
+      this.needleGroup.add(nHalf, sHalf);
+    } else {
+      const minuteHand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 1.35), this.brassMat);
+      minuteHand.position.z = -0.52;
+      const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.9), this.steelMat);
+      hourHand.position.set(0.32, 0.02, -0.18);
+      hourHand.rotation.y = -1.05;
+      this.needleGroup.add(minuteHand, hourHand);
+    }
+    this.dynamicGroup.add(this.needleGroup);
+
+    const count = this.blueprint.screwCount;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.PI * 0.25;
+      const screwGroup = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.09, count === 6 ? 6 : 20), this.steelMat);
+      head.castShadow = true;
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.03, 0.035), new THREE.MeshStandardMaterial({ color: '#1b1d1e', roughness: 0.9 }));
       slot.position.y = 0.04;
       screwGroup.add(head, slot);
 
-      const startPos = new THREE.Vector3(Math.cos(a) * 1.88, 0.76, Math.sin(a) * 1.88);
-      const trayPos = new THREE.Vector3(-3.3 + (i % 2 === 0 ? -0.35 : 0.35), 0.19, -0.35 + (i > 1 ? 0.95 : 0));
+      const startPos = new THREE.Vector3(Math.cos(a) * this.blueprint.screwRadius, 0.76, Math.sin(a) * this.blueprint.screwRadius);
+      const col = i % 2 === 0 ? -0.35 : 0.35;
+      const row = Math.floor(i / 2) * 0.65 - 0.5;
+      const trayPos = new THREE.Vector3(-3.35 + col, 0.19, 0.25 + row);
       screwGroup.position.copy(startPos);
       screwGroup.userData = { role: 'screw', index: i };
-      this.compassGroup.add(screwGroup);
+      this.dynamicGroup.add(screwGroup);
 
-      this.screws.push({
-        mesh: screwGroup,
-        removed: false,
-        progress: 0,
-        startPos,
-        trayPos,
-      });
-    });
+      this.screws.push({ mesh: screwGroup, removed: false, progress: 0, startPos, trayPos });
+    }
   }
 
   public setTool(tool: ToolType): void {
     this.currentTool = tool;
+    this.toolCursor.setTool(tool);
   }
 
-  public resetOrder(orderNumber: number): void {
+  public resetOrder(orderNumber: number, forcedKind?: ArtifactKind): void {
     this.orderNumber = orderNumber;
+    const kind = forcedKind ?? getArtifactKindForOrder(orderNumber);
+    this.rebuildArtifact(kind);
+
     this.lidOpenProgress = 0;
     this.hasBrokenGearRemoved = false;
     this.gearReplaced = false;
+    this.calibrated = !this.blueprint.hasCalibration;
     this.isCertified = false;
     this.tickAccumulator = 0;
 
-    this.screws.forEach((s) => {
-      s.removed = false;
-      s.progress = 0;
-      s.mesh.position.copy(s.startPos);
-      s.mesh.rotation.set(0, 0, 0);
-    });
-
-    this.pivots.forEach((p) => {
-      p.oiled = false;
-      p.dropMesh.scale.set(0.01, 0.01, 0.01);
-    });
-
-    this.brokenGearMesh.visible = true;
-    this.brokenGearMesh.position.set(0.32, 0.58, 0.42);
-    this.brokenGearMesh.material = this.rustedGearMat;
     this.spareGearMesh.visible = true;
-    this.spareGearMesh.position.set(3.3, 0.16, 0.3);
-
+    this.spareGearMesh.position.set(3.35, 0.16, 0.25);
     this.rustLayer.seedRandomRust(orderNumber * 7.13);
     this.emitSnapshot();
   }
@@ -472,10 +489,12 @@ export class ChronoforgeScene {
       rustCleanPercent >= 88 &&
       this.gearReplaced &&
       oiledCount === this.pivots.length &&
+      this.calibrated &&
       !this.isCertified;
 
     return {
       orderNumber: this.orderNumber,
+      artifactKind: this.blueprint.kind,
       screwsRemoved,
       screwsTotal: this.screws.length,
       rustCleanPercent: rustCleanPercent >= 88 ? 100 : rustCleanPercent,
@@ -483,6 +502,8 @@ export class ChronoforgeScene {
       hasBrokenGearRemoved: this.hasBrokenGearRemoved,
       oiledCount,
       oiledTotal: this.pivots.length,
+      requiresCalibration: this.blueprint.hasCalibration,
+      calibrated: this.calibrated,
       isCertified: this.isCertified,
       readyToCertify,
     };
@@ -497,6 +518,11 @@ export class ChronoforgeScene {
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     this.cameraTargetOffset.set(this.pointer.x * 0.35, this.pointer.y * 0.25);
+
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    if (this.raycaster.ray.intersectPlane(this.workPlane, this.planeHit)) {
+      this.toolCursor.setTarget(this.planeHit);
+    }
   }
 
   private handleInteraction(isDrag: boolean): void {
@@ -504,14 +530,13 @@ export class ChronoforgeScene {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const snap = this.getSnapshot();
 
-    // 1. Tournevis : retirer les vis
+    if (!isDrag) this.toolCursor.triggerAction();
+
     if (this.currentTool === 'screwdriver' && !isDrag) {
       const screwTargets = this.screws.map((s) => s.mesh);
       const hits = this.raycaster.intersectObjects(screwTargets, true);
       if (hits.length > 0) {
-        const hitObj = hits[0].object;
-        const group = hitObj.parent;
-        const idx = group?.userData?.index as number | undefined;
+        const idx = hits[0].object.parent?.userData?.index as number | undefined;
         if (idx !== undefined && !this.screws[idx].removed) {
           this.screws[idx].removed = true;
           this.foley.playRatchetClick();
@@ -521,10 +546,10 @@ export class ChronoforgeScene {
       return;
     }
 
-    // 2. Brosse : dérouiller directement sur le cadran 3D
     if (this.currentTool === 'brush' && snap.screwsRemoved === snap.screwsTotal) {
       const hits = this.raycaster.intersectObject(this.rustMesh);
       if (hits.length > 0 && hits[0].uv) {
+        this.toolCursor.triggerAction();
         this.rustLayer.scrubAtUV(hits[0].uv.x, hits[0].uv.y, 32);
         this.foley.playBrushScrub();
         this.spawnDustBurst(hits[0].point, 3);
@@ -533,7 +558,6 @@ export class ChronoforgeScene {
       return;
     }
 
-    // 3. Pince : retirer l'engrenage cassé puis poser le neuf
     if (this.currentTool === 'tweezers' && !isDrag && snap.screwsRemoved === snap.screwsTotal) {
       if (!this.hasBrokenGearRemoved) {
         const hits = this.raycaster.intersectObject(this.brokenGearMesh);
@@ -542,6 +566,7 @@ export class ChronoforgeScene {
           this.brokenGearMesh.visible = false;
           this.foley.playGearSnap();
           this.emitSnapshot();
+          return;
         }
       } else if (!this.gearReplaced) {
         const hits = this.raycaster.intersectObject(this.spareGearMesh);
@@ -549,12 +574,21 @@ export class ChronoforgeScene {
           this.gearReplaced = true;
           this.foley.playGearSnap();
           this.emitSnapshot();
+          return;
+        }
+      }
+      if (this.regulatorLever && !this.calibrated) {
+        const hits = this.raycaster.intersectObject(this.regulatorLever);
+        if (hits.length > 0) {
+          this.calibrated = true;
+          (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
+          this.foley.playRatchetClick();
+          this.emitSnapshot();
         }
       }
       return;
     }
 
-    // 4. Burette d'huile : lubrifier les 3 pivots
     if (this.currentTool === 'oil' && !isDrag && snap.screwsRemoved === snap.screwsTotal) {
       const targets = this.pivots.map((p) => p.mesh);
       const hits = this.raycaster.intersectObjects(targets);
@@ -569,7 +603,6 @@ export class ChronoforgeScene {
       return;
     }
 
-    // 5. Remonter & certifier
     if (this.currentTool === 'wind' && !isDrag && snap.readyToCertify) {
       const hits = this.raycaster.intersectObjects([this.crownMesh, this.dialMesh, this.lidGroup], true);
       if (hits.length > 0) {
@@ -583,7 +616,7 @@ export class ChronoforgeScene {
     if (!snap.readyToCertify) return;
     this.isCertified = true;
     this.foley.playStampThud();
-    const reward = 150 + (this.orderNumber - 1) * 25;
+    const reward = this.blueprint.baseReward + Math.floor((this.orderNumber - 1) / 3) * 40;
     this.emitSnapshot();
     this.onCertified(reward);
   }
@@ -601,6 +634,9 @@ export class ChronoforgeScene {
         this.handleInteraction(true);
       }
     });
+    dom.addEventListener('pointerleave', () => {
+      this.toolCursor.setTarget(null);
+    });
     window.addEventListener('pointerup', () => {
       this.isPointerDown = false;
     });
@@ -616,16 +652,17 @@ export class ChronoforgeScene {
   private animate = (): void => {
     this.rafId = requestAnimationFrame(this.animate);
     const dt = Math.min(this.clock.getDelta(), 0.05);
+    const elapsed = this.clock.elapsedTime;
     const snap = this.getSnapshot();
 
-    // Parallaxe caméra très douce
+    this.toolCursor.update(dt, elapsed);
+
     const targetCamX = this.cameraTargetOffset.x;
     const targetCamZ = 6.2 - this.cameraTargetOffset.y;
     this.camera.position.x += (targetCamX - this.camera.position.x) * dt * 3;
     this.camera.position.z += (targetCamZ - this.camera.position.z) * dt * 3;
     this.camera.lookAt(0, 0.2, 0.2);
 
-    // Animation des vis vers le plateau magnétique
     this.screws.forEach((s) => {
       if (s.removed && s.progress < 1) {
         s.progress = Math.min(1, s.progress + dt * 2.4);
@@ -636,19 +673,22 @@ export class ChronoforgeScene {
       }
     });
 
-    // Ouverture/fermeture automatique du couvercle verre
     const shouldOpen = snap.screwsRemoved === snap.screwsTotal && !this.isCertified;
     const targetOpen = shouldOpen ? 1 : 0;
     this.lidOpenProgress += (targetOpen - this.lidOpenProgress) * dt * 4.5;
     this.lidGroup.position.set(this.lidOpenProgress * 0.2, 0.62 + this.lidOpenProgress * 0.65, -this.lidOpenProgress * 3.1);
     this.lidGroup.rotation.x = -this.lidOpenProgress * 0.35;
 
-    // Animation fluide de l'engrenage neuf vers le boîtier
     if (this.gearReplaced) {
-      this.spareGearMesh.position.lerp(new THREE.Vector3(0.32, 0.58, 0.42), dt * 6);
+      const targetX = this.blueprint.kind === 'compass' ? 0.32 : 0.18;
+      this.spareGearMesh.position.lerp(new THREE.Vector3(targetX, 0.58, 0.42), dt * 6);
     }
 
-    // Animation gouttes d'huile
+    if (this.regulatorLever) {
+      const targetRot = this.calibrated ? 0 : 0.52;
+      this.regulatorLever.rotation.y += (targetRot - this.regulatorLever.rotation.y) * dt * 8;
+    }
+
     this.pivots.forEach((p) => {
       const targetScale = p.oiled ? 1 : 0.01;
       p.dropMesh.scale.x += (targetScale - p.dropMesh.scale.x) * dt * 10;
@@ -656,23 +696,30 @@ export class ChronoforgeScene {
       p.dropMesh.scale.z += (targetScale - p.dropMesh.scale.z) * dt * 10;
     });
 
-    // Mécanisme vivant après certification (tic-tac ASMR)
     if (this.isCertified) {
-      this.driveGearMesh.rotation.y += dt * 1.4;
+      this.extraGears.forEach((g, idx) => {
+        g.rotation.y += dt * (idx % 2 === 0 ? 1.55 : -1.85);
+      });
       this.spareGearMesh.rotation.y -= dt * 1.63;
-      this.needleGroup.rotation.y = Math.sin(this.clock.elapsedTime * 3.0) * 0.04;
+      if (this.mainspringMesh) {
+        this.mainspringMesh.scale.setScalar(1 + Math.sin(elapsed * 8) * 0.025);
+      }
+      if (this.blueprint.kind === 'compass') {
+        this.needleGroup.rotation.y = Math.sin(elapsed * 3.0) * 0.04;
+      } else {
+        this.needleGroup.rotation.y -= dt * (this.blueprint.kind === 'chronograph' ? 0.9 : 0.55);
+      }
+
       this.tickAccumulator += dt;
-      if (this.tickAccumulator >= 0.5) {
+      if (this.tickAccumulator >= this.blueprint.tickInterval) {
         this.tickAccumulator = 0;
         this.foley.playTick(this.isTock);
         this.isTock = !this.isTock;
       }
-    } else {
-      // Aiguille légèrement instable tant que non réparé
-      this.needleGroup.rotation.y = 0.8 + Math.sin(this.clock.elapsedTime * 0.7) * 0.03;
+    } else if (this.blueprint.kind === 'compass') {
+      this.needleGroup.rotation.y = 0.8 + Math.sin(elapsed * 0.7) * 0.03;
     }
 
-    // Particules de poussière
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.life -= dt;
