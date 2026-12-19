@@ -516,6 +516,7 @@ Travaux :
 - distinguer les contrôles géométriques issus de l'état mécanique des essais dynamiques qui échantillonnent les transformations réelles de la scène pendant une fenêtre temporelle ;
 - pour la boussole, appliquer une excitation logicielle contrôlée et mesurer l'amplitude de réponse ainsi que l'excursion de l'aiguille ; pour la montre, mesurer la vitesse angulaire de la transmission et la dérive de marche ; pour l'astrolabe, mesurer le faux-rond observé et la continuité de rotation des anneaux ;
 - chaque résultat dynamique doit exposer sa durée, son nombre d'échantillons, son unité, sa tolérance et sa provenance ; une simple validation de bouton ou une valeur statique ne constitue pas un essai dynamique ;
+- la transformation échantillonnée doit rester pilotée par le modèle de diagnostic pendant toute la fenêtre d'essai ; aucune animation de présentation ou branche de fallback ne doit l'écraser ; chaque instrument doit avoir un test de régression qui distingue un état réparé d'une signature de panne ;
 - qualifier explicitement ces mesures comme observations du modèle logiciel simulé, jamais comme mesures physiques validées ou données de capteurs réels ;
 - améliorer les modèles 3D prioritaires et les matériaux ;
 - remplacer les emojis du HUD final par une iconographie SVG cohérente ;
@@ -527,6 +528,7 @@ Gate de sortie :
 - au moins 70 % des testeurs terminent deux commandes sans aide orale (objectif, à interpréter avec le protocole et l'échantillon) ;
 - les joueurs comprennent les indices essentiels ;
 - les défauts critiques de manipulation sont corrigés ;
+- les mesures dynamiques observent bien les transformations produites par le modèle de diagnostic, sans écrasement par les animations de présentation ;
 - le vertical slice est visuellement cohérent du menu à la certification.
 
 ### PHASE 2 — Identité, galerie et économie de maîtrise
