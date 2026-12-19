@@ -1,48 +1,76 @@
-# 🏗️ Architecture Technique — CHRONOFORGE (Budget 0$)
+# Architecture Technique — CHRONOFORGE
 
-## 1. Choix de la Stack Technique
-Alignée sur les compétences Web (HTML/CSS/JS) pour une vitesse d'exécution maximale et un déploiement instantané sur les portails Web gratuits :
+## Stack retenue (ADR-006)
 
-- **Langage** : TypeScript (ou JavaScript ES Modules)
-- **Bundler** : Vite (build ultra-rapide, gratuit)
-- **Rendu** : **Phaser 3** ou **HTML5 Canvas 2D** natif (chargement < 2 Mo idéal pour CrazyGames/Poki)
-- **Interface HUD / Menus** : HTML/CSS léger (ou Tailwind) superposé au canvas
-- **Audio (SFX uniquement)** : Web Audio API (synthétiseur procédural de clics/ressorts + lecture de `.ogg/.wav` CC0)
-- **Persistance** : `localStorage` avec sauvegarde automatique toutes les 10 secondes + versioning du schéma + export/import JSON
-- **Adaptateur Plateforme** : Couche `PlatformAdapter` abstraite pour brancher sans modifier le jeu :
-  - `MockAdapter` (développement local & GitHub Pages)
-  - `CrazyGamesAdapter` (SDK officiel pubs récompensées optionnelles & cloud save)
-  - `ItchAdapter` (standalone HTML5 / Desktop Electron)
+- TypeScript strict + Vite.
+- Three.js avec matériaux PBR, éclairage studio et tone mapping ACES.
+- Interface HTML/CSS superposée au canvas.
+- Web Audio API pour les seuls bruitages mécaniques procéduraux.
+- localStorage versionné avec migration de schéma.
+- GitHub Pages pour les builds de démonstration.
 
-## 2. Arborescence Code Prévue
-```text
+## Responsabilités
+
+~~~text
 src/
-├── main.ts                 # Point d'entrée & bootstrap
 ├── core/
-│   ├── GameEngine.ts       # Boucle principale, états (MENU, WORKBENCH, SHOP)
-│   ├── EventBus.ts         # Communication découplée entre systèmes
-│   ├── SaveManager.ts      # localStorage, auto-save, migration, export/import
-│   └── AudioFoley.ts       # Web Audio API (SFX mécaniques uniquement, 0 musique)
-├── gameplay/
-│   ├── ArtifactFactory.ts  # Génération procédurale des objets & pannes
-│   ├── MechanismSolver.ts  # Vérification physique/logique des engrenages & cadence
-│   ├── ToolController.ts   # Tournevis, brosse, pince, burette d'huile, loupe
-│   └── AutomationSystem.ts # Bras robotisés, bac ultrason, revenus passifs
-├── data/
-│   ├── blueprints.json     # Définitions des modèles (boussole, montre, astrolabe...)
-│   ├── upgrades.json       # Arbre d'améliorations outils & automatisation
-│   └── locales.json        # Textes FR / EN / AR
+│   ├── AudioFoley.ts
+│   ├── EconomySystem.ts
+│   └── SaveManager.ts
+├── game/
+│   ├── ArtifactBlueprints.ts
+│   ├── AutomationDefinitions.ts
+│   ├── AutomationSystem.ts
+│   ├── UpgradeDefinitions.ts
+│   ├── UpgradeSystem.ts
+│   └── ChronoforgeScene.ts
 ├── render/
-│   ├── WorkbenchRenderer.ts # Tapis vert, ombres, pièces, particules de poussière
-│   └── CleanMaskBuffer.ts   # Canvas hors-écran pour l'effet de nettoyage/dérouillage
-└── platforms/
-    ├── PlatformAdapter.ts   # Interface commune
-    ├── MockAdapter.ts
-    └── CrazyGamesAdapter.ts
-```
+│   ├── ProceduralTextures.ts
+│   └── ToolModels3D.ts
+├── main.ts
+└── style.css
+~~~
 
-## 3. Contraintes de Performance Web (Cibles Portails)
-- **Poids initial** : < 5 Mo (idéal < 2 Mo).
-- **Temps de chargement** : < 3 secondes avant le premier clic.
-- **FPS cible** : 60 FPS stables sur PC et smartphones milieu de gamme.
-- **Responsive** : Jouable souris (PC) et tactile (mobile/tablette).
+## Économie et progression
+
+- EconomySystem est l'unique point d'entrée pour débiter ou créditer les CF.
+- UpgradeSystem valide les achats et expose des modificateurs de gameplay typés.
+- AutomationSystem gère les niveaux de machines, les stocks produits et les revenus passifs.
+- Les définitions de contenu sont séparées de la logique d'exécution.
+
+## Automatisation hors ligne
+
+La production repose sur des timestamps persistés, pas sur des timers qui supposeraient que l'onglet reste ouvert.
+
+- Temps hors ligne maximal crédité : 8 heures.
+- Stock maximal des ressources de préparation : 30 unités par ressource.
+- Le bac ultrasonique produit des pièces nettoyées.
+- Le bras huileur produit des pivots lubrifiés.
+- L'établi secondaire produit des CF, avec conservation du reliquat fractionnaire.
+- Une réparation consomme une pièce nettoyée et un pivot lubrifié pour obtenir un bonus fixe.
+
+## Persistance
+
+Le schéma v2 conserve les données historiques (crédits, commandes, langue, audio) et ajoute :
+- niveaux d'amélioration ;
+- niveaux et déblocages des machines ;
+- stocks de pièces nettoyées et de pivots lubrifiés ;
+- dernier horodatage de production ;
+- reliquat de production de crédits.
+
+Le chargeur accepte l'ancienne clé v1, normalise les valeurs et écrit le format v2. Les données invalides sont bornées ou remplacées par des valeurs sûres.
+
+## Modèles avancés
+
+- Astrolabe : trois anneaux rotatifs avec cibles angulaires déterministes. L'alignement est validé par une tolérance angulaire.
+- Horloge hydraulique : réservoir translucide, niveau d'eau, flotteurs animés et trois valves à quatre positions. La calibration exige la séquence de positions définie.
+- Les modèles restent générés en géométrie Three.js et textures canvas, sans dépendance à des assets payants.
+- Les trois machines disposent de modèles 3D visibles et d'animations propres ; leur visibilité et leur échelle suivent leur état de déblocage/niveau.
+
+## Qualité et contraintes
+
+- Aucun appel réseau requis pour jouer.
+- Aucun contenu audio musical.
+- Pas de personnage ou de visage humain.
+- Événements DOM retirés dans dispose(), géométries et matériaux libérés lors des reconstructions d'artefacts.
+- Build de référence : npm run build.

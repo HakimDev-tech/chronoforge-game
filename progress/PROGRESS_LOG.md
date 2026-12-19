@@ -1,22 +1,23 @@
-# 📓 Journal de Progression — CHRONOFORGE
+# Journal de Progression — CHRONOFORGE
 
-Utilisez ce fichier pour sauvegarder l'avancement à chaque session de travail afin de ne jamais perdre le fil.
+## 2026-12-19 — Phase 0 à 2
+- Conception, étude de marché, GDD, charte et architecture.
+- Prototype Three.js PBR, interactions, audio Foley, sauvegarde et langues.
+- Vertical slice : boussole, montre de poche, chronographe, outils 3D et scripts ASMR.
+- Workflow GitHub Pages ajouté sur main.
 
----
+## 2026-12-19 — Phase 3 : implémentation
+- Ajout de EconomySystem comme point d'entrée pour les transactions CF.
+- Ajout de UpgradeSystem et définitions : efficacité de brosse, cliquet, auto-vis et bonus de certification.
+- Ajout de AutomationSystem : bac ultrasonique, bras huileur et établi secondaire.
+- Production hors ligne calculée par timestamps, plafonnée à huit heures ; ressources plafonnées à 30 unités.
+- Conservation du reliquat fractionnaire de production passive pour éviter la perte de revenus à chaque tick.
+- Sauvegarde migrée vers le schéma v2, en conservant la lecture de la clé v1.
+- Ajout d'un astrolabe avec trois anneaux à aligner et d'une horloge hydraulique avec trois valves à calibrer.
+- Ajout de l'interface de gestion et de ses traductions FR / EN / AR.
+- Correction de l'import relatif de ProceduralTextures.
+- Amélioration du nettoyage des géométries/matériaux et du retrait des écouteurs DOM dans dispose().
 
-## Session 1 — 2026-12-19
-- Recherche de marché indie 0$, game design complet, charte 100% Halal et création du dépôt GitHub privé `chronoforge-game`.
-
-## Session 2 — 2026-12-19
-- Choix **3D PBR Three.js** (ADR-006) et livraison de la **Phase 1** (boussole en laiton, foley Web Audio 0 musique, sauvegarde `localStorage`, FR/EN/AR).
-
-## Session 3 — 2026-12-19
-- **Objectif** : Exécution complète de la **Phase 2 — Vertical Slice & Démo Publique**.
-- **Ce qui a été fait** :
-  - `src/game/ArtifactBlueprints.ts` : ajout du système multi-artefacts (**Boussole Laiton**, **Montre de Poche Mécanique**, **Chronographe Industriel**).
-  - `src/render/ProceduralTextures.ts` : nouveaux cadrans procéduraux haute précision (montre squelette émaillée + chronographe tachymétrique).
-  - `src/render/ToolModels3D.ts` : 5 modèles 3D PBR d'outils qui suivent le curseur et s'animent à l'action (tournevis, brosse, pince, burette, tampon).
-  - `src/game/ChronoforgeScene.ts` : ressort spiral 3D, levier de calibration de cadence, 4 à 6 vis dynamiques, 2 à 4 engrenages synchronisés et tic-tac adapté à chaque artefact.
-  - `docs/06_ASMR_CLIPS_SCRIPTS.md` : scripts prêts à tourner des 3 premiers clips ASMR 8–12s sans musique.
-- **Prochaine étape immédiate** :
-  - **Phase 3** : Boutique d'améliorations d'outils + `AutomationSystem.ts` (revenus passifs & modules d'atelier) + **Astrolabe en laiton** & **Horloge d'Al-Jazari**.
+## Validation restante
+- Le code a été préparé sur une branche dédiée.
+- Le build doit être confirmé par le workflow CI et un test navigateur réel avant de déclarer la Phase 3 validée.

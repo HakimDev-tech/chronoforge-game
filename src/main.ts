@@ -1,6 +1,11 @@
 import './style.css';
 import { AudioFoley } from './core/AudioFoley';
 import { SaveManager, type SupportedLang } from './core/SaveManager';
+import { EconomySystem } from './core/EconomySystem';
+import { UpgradeSystem } from './game/UpgradeSystem';
+import { UPGRADE_DEFINITIONS } from './game/UpgradeDefinitions';
+import { AutomationSystem } from './game/AutomationSystem';
+import { MACHINE_DEFINITIONS, type MachineId } from './game/AutomationDefinitions';
 import { ChronoforgeScene, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
 
 const I18N: Record<SupportedLang, Record<string, string>> = {
@@ -11,6 +16,19 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     artifactCompass: 'Boussole Laiton',
     artifactPocketWatch: 'Montre de Poche',
     artifactChronograph: 'Chronographe',
+    artifactAstrolabe: 'Astrolabe scientifique',
+    artifactWaterClock: 'Horloge hydraulique',
+    workshopBtn: 'Atelier', workshopTitle: 'Gestion de l’atelier', upgradesTitle: 'Améliorations',
+    automationTitle: 'Automatisation', stockLabel: 'Pièces prêtes', cleanedPartsLabel: 'Pièces nettoyées',
+    lubricatedPivotsLabel: 'Pivots lubrifiés', buyLabel: 'Débloquer', upgradeLabel: 'Améliorer',
+    maxLabel: 'MAX', lockedLabel: 'Verrouillée', levelLabel: 'Niveau',
+    brushUpgradeLabel: 'Brosse de précision', brushUpgradeDesc: 'Augmente la zone et la vitesse de nettoyage.',
+    ratchetUpgradeLabel: 'Cliquet optimisé', ratchetUpgradeDesc: 'Accélère le déplacement des vis.',
+    autoScrewUpgradeLabel: 'Auto-visseur', autoScrewUpgradeDesc: 'Après la première vis, retire automatiquement les suivantes.',
+    bonusUpgradeLabel: 'Certification supérieure', bonusUpgradeDesc: 'Augmente les crédits par réparation.',
+    bathMachineLabel: 'Bac ultrasonique', bathMachineDesc: 'Prépare des pièces nettoyées automatiquement.',
+    oilerMachineLabel: 'Bras huileur', oilerMachineDesc: 'Prépare des pivots lubrifiés automatiquement.',
+    benchMachineLabel: 'Établi secondaire', benchMachineDesc: 'Génère des crédits CF en continu.', closeLabel: 'Fermer',
     stepScrews: 'Dévisser le boîtier',
     stepRust: "Brosser l'oxydation",
     stepGear: "Remplacer l'engrenage",
@@ -27,6 +45,8 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     hintGearRemove: "Pince (3) : retirez l'engrenage rouillé.",
     hintGearPlace: "Pince (3) : cliquez sur l'engrenage neuf à droite.",
     hintCalibrate: 'Pince (3) : alignez le levier rouge de cadence.',
+    hintAstrolabe: 'Pince (3) : alignez les trois anneaux sur les graduations.',
+    hintWaterClock: 'Pince (3) : réglez les trois valves dans le bon ordre.',
     hintOil: 'Burette (4) : huilez chaque pivot rubis.',
     hintReady: 'Prêt ! Cliquez sur Certifier (5) pour valider.',
     certifiedStamp: 'CERTIFIÉ',
@@ -40,6 +60,19 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     artifactCompass: 'Brass Compass',
     artifactPocketWatch: 'Pocket Watch',
     artifactChronograph: 'Chronograph',
+    artifactAstrolabe: 'Scientific Astrolabe',
+    artifactWaterClock: 'Hydraulic Clock',
+    workshopBtn: 'Workshop', workshopTitle: 'Workshop management', upgradesTitle: 'Upgrades',
+    automationTitle: 'Automation', stockLabel: 'Prepared parts', cleanedPartsLabel: 'Cleaned parts',
+    lubricatedPivotsLabel: 'Lubricated pivots', buyLabel: 'Unlock', upgradeLabel: 'Upgrade',
+    maxLabel: 'MAX', lockedLabel: 'Locked', levelLabel: 'Level',
+    brushUpgradeLabel: 'Precision brush', brushUpgradeDesc: 'Increases cleaning area and speed.',
+    ratchetUpgradeLabel: 'Optimized ratchet', ratchetUpgradeDesc: 'Speeds up screw removal animation.',
+    autoScrewUpgradeLabel: 'Automatic screwdriver', autoScrewUpgradeDesc: 'After the first screw, removes the remaining screws automatically.',
+    bonusUpgradeLabel: 'Premium certification', bonusUpgradeDesc: 'Increases credits earned per repair.',
+    bathMachineLabel: 'Ultrasonic bath', bathMachineDesc: 'Automatically prepares cleaned parts.',
+    oilerMachineLabel: 'Automatic oiler', oilerMachineDesc: 'Automatically prepares lubricated pivots.',
+    benchMachineLabel: 'Secondary workbench', benchMachineDesc: 'Generates CF credits continuously.', closeLabel: 'Close',
     stepScrews: 'Unscrew bezel',
     stepRust: 'Brush oxidation',
     stepGear: 'Replace gear',
@@ -56,6 +89,8 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     hintGearRemove: 'Tweezers (3): pull out the rusted gear.',
     hintGearPlace: 'Tweezers (3): click the spare brass gear on the right.',
     hintCalibrate: 'Tweezers (3): click the red regulator lever to align.',
+    hintAstrolabe: 'Tweezers (3): align all three rings with the degree marks.',
+    hintWaterClock: 'Tweezers (3): set the three valves to their calibrated positions.',
     hintOil: 'Oil Can (4): lubricate every ruby pivot.',
     hintReady: 'Ready! Click Certify (5) to validate.',
     certifiedStamp: 'CERTIFIED',
@@ -69,6 +104,19 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     artifactCompass: 'بوصلة نحاسية',
     artifactPocketWatch: 'ساعة جيب',
     artifactChronograph: 'كرونوغراف صناعي',
+    artifactAstrolabe: 'أسطرلاب علمي',
+    artifactWaterClock: 'ساعة مائية',
+    workshopBtn: 'الورشة', workshopTitle: 'إدارة الورشة', upgradesTitle: 'التحسينات',
+    automationTitle: 'الأتمتة', stockLabel: 'المكونات الجاهزة', cleanedPartsLabel: 'قطع منظفة',
+    lubricatedPivotsLabel: 'محاور مشحمة', buyLabel: 'فتح', upgradeLabel: 'ترقية',
+    maxLabel: 'الحد الأقصى', lockedLabel: 'مقفلة', levelLabel: 'المستوى',
+    brushUpgradeLabel: 'فرشاة دقيقة', brushUpgradeDesc: 'زيادة مساحة وسرعة التنظيف.',
+    ratchetUpgradeLabel: 'آلية سقاطة محسنة', ratchetUpgradeDesc: 'تسريع حركة إزالة البراغي.',
+    autoScrewUpgradeLabel: 'مفك آلي', autoScrewUpgradeDesc: 'بعد البرغي الأول، يزيل البراغي المتبقية تلقائياً.',
+    bonusUpgradeLabel: 'اعتماد متقدم', bonusUpgradeDesc: 'زيادة الرصيد المكتسب من الإصلاح.',
+    bathMachineLabel: 'حوض تنظيف بالموجات فوق الصوتية', bathMachineDesc: 'تحضير القطع المنظفة تلقائياً.',
+    oilerMachineLabel: 'ذراع تشحيم آلي', oilerMachineDesc: 'تحضير المحاور المشحمة تلقائياً.',
+    benchMachineLabel: 'منضدة عمل ثانوية', benchMachineDesc: 'توليد رصيد CF بشكل مستمر.', closeLabel: 'إغلاق',
     stepScrews: 'فك براغي الغطاء',
     stepRust: 'تنظيف الصدأ بالفرشاة',
     stepGear: 'استبدال الترس التالف',
@@ -85,6 +133,8 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
     hintGearRemove: 'الملقط (3): أزل الترس الصدئ.',
     hintGearPlace: 'الملقط (3): اضغط على الترس الجديد على اليمين.',
     hintCalibrate: 'الملقط (3): اضغط على الرافعة الحمراء للمعايرة.',
+    hintAstrolabe: 'الملقط (3): حاذِ الحلقات الثلاث مع علامات الدرجات.',
+    hintWaterClock: 'الملقط (3): اضبط الصمامات الثلاثة على المواضع الصحيحة.',
     hintOil: 'الزياتة (4): زيّت جميع المحاور الياقوتية.',
     hintReady: 'جاهز! اضغط على اعتماد (5) للإتمام.',
     certifiedStamp: 'معتمد',
@@ -94,6 +144,9 @@ const I18N: Record<SupportedLang, Record<string, string>> = {
 };
 
 const saveState = SaveManager.load();
+const economy = new EconomySystem(() => saveState.credits, (value) => { saveState.credits = value; });
+const upgrades = new UpgradeSystem(saveState, economy);
+const automation = new AutomationSystem(saveState, economy);
 const foley = new AudioFoley();
 foley.setMuted(saveState.muted);
 
@@ -103,6 +156,8 @@ const orderIdEl = document.getElementById('order-id')!;
 const artifactNameEl = document.getElementById('artifact-name')!;
 const muteBtn = document.getElementById('mute-btn')!;
 const langBtn = document.getElementById('lang-btn')!;
+const workshopBtn = document.getElementById('workshop-btn') as HTMLButtonElement;
+const workshopPanel = document.getElementById('workshop-panel') as HTMLElement;
 const hintEl = document.getElementById('hint-text')!;
 const progressBar = document.getElementById('overall-progress')!;
 const certifiedOverlay = document.getElementById('certified-overlay')!;
@@ -147,6 +202,8 @@ function updateChecklist(snap: GameSnapshot): void {
     compass: dict.artifactCompass,
     pocket_watch: dict.artifactPocketWatch,
     chronograph: dict.artifactChronograph,
+    astrolabe: dict.artifactAstrolabe,
+    water_clock: dict.artifactWaterClock,
   };
   artifactNameEl.textContent = nameMap[snap.artifactKind];
 
@@ -186,7 +243,7 @@ function updateChecklist(snap: GameSnapshot): void {
   else if (!rustDone) hintEl.textContent = dict.hintRust;
   else if (!snap.hasBrokenGearRemoved) hintEl.textContent = dict.hintGearRemove;
   else if (!snap.gearReplaced) hintEl.textContent = dict.hintGearPlace;
-  else if (snap.requiresCalibration && !snap.calibrated) hintEl.textContent = dict.hintCalibrate;
+  else if (snap.requiresCalibration && !snap.calibrated) hintEl.textContent = snap.artifactKind === 'astrolabe' ? dict.hintAstrolabe : snap.artifactKind === 'water_clock' ? dict.hintWaterClock : dict.hintCalibrate;
   else if (!oilDone) hintEl.textContent = dict.hintOil;
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
 }
@@ -197,14 +254,102 @@ const scene = new ChronoforgeScene(
   saveState.ordersCompleted + 1,
   updateChecklist,
   (reward) => {
-    saveState.credits += reward;
+    automation.update(Date.now());
+    const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
+    economy.earn(payout);
     saveState.ordersCompleted += 1;
     SaveManager.save(saveState);
     updateStats();
-    rewardText.textContent = `+${reward} CF`;
+    rewardText.textContent = `+${payout} CF`;
     certifiedOverlay.classList.remove('hidden');
   }
 );
+
+scene.setGameplayModifiers(upgrades.getModifiers());
+scene.setAutomationState(automation.getSnapshot());
+
+function renderWorkshopPanel(): void {
+  automation.update(Date.now());
+  const dict = I18N[saveState.lang];
+  const upgradeCopy: Record<string, [string, string]> = {
+    brush_efficiency: [dict.brushUpgradeLabel, dict.brushUpgradeDesc],
+    ratchet_speed: [dict.ratchetUpgradeLabel, dict.ratchetUpgradeDesc],
+    auto_screw_assist: [dict.autoScrewUpgradeLabel, dict.autoScrewUpgradeDesc],
+    craftsmanship_bonus: [dict.bonusUpgradeLabel, dict.bonusUpgradeDesc],
+  };
+  const machineCopy: Record<MachineId, [string, string]> = {
+    ultrasonic_bath: [dict.bathMachineLabel, dict.bathMachineDesc],
+    automatic_oiler: [dict.oilerMachineLabel, dict.oilerMachineDesc],
+    secondary_bench: [dict.benchMachineLabel, dict.benchMachineDesc],
+  };
+  const automationState = automation.getSnapshot();
+  const upgradesMarkup = UPGRADE_DEFINITIONS.map((definition) => {
+    const level = upgrades.getLevel(definition.id);
+    const cost = definition.costs[level];
+    const maxed = level >= definition.maxLevel;
+    const [label, description] = upgradeCopy[definition.id];
+    return `<article class="management-item">
+      <div class="management-copy"><strong>${label}</strong><p>${description}</p><small>${dict.levelLabel} ${level}/${definition.maxLevel}</small></div>
+      <button class="management-action" data-upgrade="${definition.id}" ${maxed || !economy.canAfford(cost ?? 0) ? 'disabled' : ''}>${maxed ? dict.maxLabel : `${dict.upgradeLabel} · ${cost} CF`}</button>
+    </article>`;
+  }).join('');
+  const machinesMarkup = MACHINE_DEFINITIONS.map((definition) => {
+    const state = automationState.machines[definition.id];
+    const [label, description] = machineCopy[definition.id];
+    const cost = state.unlocked ? Math.floor(definition.baseUpgradeCost * Math.pow(1.65, state.level - 1)) : definition.unlockCost;
+    const maxed = state.unlocked && state.level >= 10;
+    const buttonText = maxed ? dict.maxLabel : state.unlocked ? `${dict.upgradeLabel} · ${cost} CF` : `${dict.buyLabel} · ${cost} CF`;
+    return `<article class="management-item">
+      <div class="management-copy"><strong>${label}</strong><p>${description}</p><small>${state.unlocked ? `${dict.levelLabel} ${state.level}/10` : dict.lockedLabel}</small></div>
+      <button class="management-action" data-machine="${definition.id}" ${maxed || !economy.canAfford(cost) ? 'disabled' : ''}>${buttonText}</button>
+    </article>`;
+  }).join('');
+  workshopPanel.innerHTML = `
+    <header class="management-header"><div><strong>${dict.workshopTitle}</strong><small>${dict.stockLabel}: ${Math.floor(automationState.cleanedParts)} · ${Math.floor(automationState.lubricatedPivots)}</small></div><button class="management-close" id="workshop-close" aria-label="${dict.closeLabel}">×</button></header>
+    <section><h3>${dict.upgradesTitle}</h3>${upgradesMarkup}</section>
+    <section><h3>${dict.automationTitle}</h3><div class="stock-summary"><span>${dict.cleanedPartsLabel}: <b>${Math.floor(automationState.cleanedParts)}</b></span><span>${dict.lubricatedPivotsLabel}: <b>${Math.floor(automationState.lubricatedPivots)}</b></span></div>${machinesMarkup}</section>`;
+}
+
+workshopBtn.addEventListener('click', () => {
+  workshopPanel.hidden = !workshopPanel.hidden;
+  if (!workshopPanel.hidden) renderWorkshopPanel();
+});
+
+workshopPanel.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target) return;
+  if (target.id === 'workshop-close') {
+    workshopPanel.hidden = true;
+    return;
+  }
+  const upgradeId = target.dataset.upgrade;
+  const machineId = target.dataset.machine as MachineId | undefined;
+  let changed = false;
+  if (upgradeId) changed = upgrades.purchase(upgradeId);
+  if (machineId) {
+    const state = automation.getSnapshot().machines[machineId];
+    changed = state.unlocked ? automation.upgrade(machineId) : automation.unlock(machineId);
+  }
+  if (changed) {
+    scene.setGameplayModifiers(upgrades.getModifiers());
+    scene.setAutomationState(automation.getSnapshot());
+    foley.playGearSnap();
+    SaveManager.save(saveState);
+    updateStats();
+  }
+  renderWorkshopPanel();
+});
+
+window.setInterval(() => {
+  automation.update(Date.now());
+  SaveManager.save(saveState);
+  updateStats();
+  if (!workshopPanel.hidden) renderWorkshopPanel();
+}, 1000);
+window.addEventListener('beforeunload', () => {
+  automation.update(Date.now());
+  SaveManager.save(saveState);
+});
 
 function selectTool(tool: ToolType): void {
   scene.setTool(tool);
