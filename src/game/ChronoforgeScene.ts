@@ -9,7 +9,7 @@ import {
   createRustLayer,
   createWalnutTexture,
   type RustLayer,
-} from './ProceduralTextures';
+} from '../render/ProceduralTextures';
 import { ToolCursor3D } from '../render/ToolModels3D';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 
@@ -99,6 +99,38 @@ function createMainspringMesh(mat: THREE.Material): THREE.Mesh {
   return mesh;
 }
 
+function createTechnicalDialTexture(title: string, accent: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable for artifact dial.');
+  ctx.fillStyle = '#d8c59a';
+  ctx.fillRect(0, 0, 1024, 1024);
+  const cx = 512, cy = 512;
+  ctx.strokeStyle = '#6d5427';
+  for (const radius of [180, 260, 340, 430]) {
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+  }
+  for (let i = 0; i < 360; i += 3) {
+    const a = (i * Math.PI) / 180;
+    const major = i % 15 === 0;
+    ctx.lineWidth = major ? 5 : 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (major ? 380 : 402), cy + Math.sin(a) * (major ? 380 : 402));
+    ctx.lineTo(cx + Math.cos(a) * 430, cy + Math.sin(a) * 430);
+    ctx.stroke();
+  }
+  ctx.fillStyle = accent; ctx.font = 'bold 42px Georgia'; ctx.textAlign = 'center';
+  ctx.fillText(title, cx, 540);
+  ctx.font = '24px monospace'; ctx.fillStyle = '#493b25';
+  ctx.fillText('0°   90°   180°   270°', cx, 600);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 export class ChronoforgeScene {
   private container: HTMLElement;
   private foley: AudioFoley;
@@ -113,6 +145,15 @@ export class ChronoforgeScene {
   private workPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.82);
   private planeHit = new THREE.Vector3();
   private isPointerDown = false;
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    this.isPointerDown = true; this.updatePointer(event); this.handleInteraction(false);
+  };
+  private readonly handlePointerMove = (event: PointerEvent): void => {
+    this.updatePointer(event);
+    if (this.isPointerDown && this.currentTool === 'brush') this.handleInteraction(true);
+  };
+  private readonly handlePointerLeave = (): void => { this.toolCursor.setTarget(null); };
+  private readonly handlePointerUp = (): void => { this.isPointerDown = false; };
   private currentTool: ToolType = 'screwdriver';
   private rafId = 0;
   private clock = new THREE.Clock();
@@ -123,6 +164,15 @@ export class ChronoforgeScene {
   private rustedGearMat: THREE.MeshStandardMaterial;
   private glassMat: THREE.MeshPhysicalMaterial;
   private dialTextures: Record<ArtifactKind, THREE.CanvasTexture>;
+  private alignmentRings: THREE.Mesh[] = [];
+  private hydraulicValves: THREE.Group[] = [];
+  private hydraulicFloats: THREE.Mesh[] = [];
+  private hydraulicValveStates: number[] = [];
+  private brushEfficiency = 1;
+  private ratchetSpeed = 1;
+  private autoScrewDelay = 0;
+  private autoScrewAccumulator = 0;
+  private autoScrewActive = false;
 
   private toolCursor = new ToolCursor3D();
 
@@ -197,6 +247,8 @@ export class ChronoforgeScene {
       compass: createCompassDialTexture(),
       pocket_watch: createPocketWatchDialTexture(),
       chronograph: createChronographDialTexture(),
+      astrolabe: createTechnicalDialTexture('ASTROLABE • DEGREE SCALE', '#8c6d27'),
+      water_clock: createTechnicalDialTexture('HYDRAULIC REGULATOR', '#315e52'),
     };
 
     this.rustLayer = createRustLayer();
@@ -320,11 +372,25 @@ export class ChronoforgeScene {
 
   private clearDynamicParts(): void {
     while (this.dynamicGroup.children.length > 0) {
-      this.dynamicGroup.remove(this.dynamicGroup.children[0]);
+      const child = this.dynamicGroup.children[0];
+      child.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          if (![this.brassMat, this.darkBrassMat, this.steelMat, this.rustedGearMat, this.glassMat].includes(material as THREE.MeshStandardMaterial)) material.dispose();
+        }
+      });
+      this.dynamicGroup.remove(child);
     }
     this.screws = [];
     this.pivots = [];
     this.extraGears = [];
+    this.alignmentRings = [];
+    this.hydraulicValves = [];
+    this.hydraulicFloats = [];
+    this.hydraulicValveStates = [];
     this.mainspringMesh = null;
     this.regulatorLever = null;
     this.needleGroup = new THREE.Group();
@@ -357,6 +423,65 @@ export class ChronoforgeScene {
       this.dynamicGroup.add(g4);
       this.extraGears.push(g4);
     }
+    if (this.blueprint.gearCount >= 5) {
+      const g5 = new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat);
+      g5.position.set(0.95, 0.58, 0.78);
+      g5.castShadow = true;
+      this.dynamicGroup.add(g5);
+      this.extraGears.push(g5);
+    }
+    if (this.blueprint.gearCount >= 6) {
+      const g6 = new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat);
+      g6.position.set(-0.98, 0.58, 0.78);
+      g6.castShadow = true;
+      this.dynamicGroup.add(g6);
+      this.extraGears.push(g6);
+    }
+
+    if (this.blueprint.specialMechanic === 'astrolabe_alignment') {
+      [1.02, 1.34, 1.62].forEach((radius, index) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, index === 1 ? 0.035 : 0.025, 10, 96), index === 1 ? this.steelMat : this.brassMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.84 + index * 0.012;
+        ring.userData = { role: 'alignmentRing', index };
+        ring.castShadow = true;
+        this.dynamicGroup.add(ring);
+        this.alignmentRings.push(ring);
+      });
+    }
+
+    if (this.blueprint.specialMechanic === 'hydraulic_calibration') {
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.72, 32),
+        new THREE.MeshPhysicalMaterial({ color: '#8bb7aa', transparent: true, opacity: 0.32, roughness: 0.12 }));
+      tank.position.set(0, 1.02, -1.08);
+      this.dynamicGroup.add(tank);
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 32),
+        new THREE.MeshStandardMaterial({ color: '#5b9f9a', transparent: true, opacity: 0.72, roughness: 0.18 }));
+      water.position.set(0, 0.9, -1.08);
+      this.dynamicGroup.add(water);
+      [-1, 0, 1].forEach((slot, index) => {
+        const valve = new THREE.Group();
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 8, 24), this.brassMat);
+        wheel.rotation.x = Math.PI / 2;
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16), this.steelMat);
+        hub.rotation.x = Math.PI / 2;
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.06), this.darkBrassMat);
+        handle.position.y = 0.19;
+        wheel.userData.valveIndex = index; hub.userData.valveIndex = index; handle.userData.valveIndex = index;
+        valve.add(wheel, hub, handle);
+        valve.position.set(slot * 0.82, 0.78, 0.9);
+        valve.userData = { role: 'hydraulicValve', index };
+        this.dynamicGroup.add(valve);
+        this.hydraulicValves.push(valve);
+        this.hydraulicValveStates.push(0);
+      });
+      [-0.58, 0.58].forEach((x) => {
+        const float = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), this.brassMat);
+        float.position.set(x, 0.7, -1.08);
+        this.dynamicGroup.add(float);
+        this.hydraulicFloats.push(float);
+      });
+    }
 
     this.brokenGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.rustedGearMat);
     this.brokenGearMesh.position.set(kind === 'compass' ? 0.32 : 0.18, 0.58, 0.42);
@@ -370,7 +495,7 @@ export class ChronoforgeScene {
       this.dynamicGroup.add(this.mainspringMesh);
     }
 
-    if (this.blueprint.hasCalibration) {
+    if (this.blueprint.hasCalibration && !this.blueprint.specialMechanic) {
       this.regulatorLever = new THREE.Mesh(
         new THREE.BoxGeometry(0.1, 0.08, 0.72),
         new THREE.MeshStandardMaterial({ color: '#d9534f', metalness: 0.55, roughness: 0.3 })
@@ -443,6 +568,12 @@ export class ChronoforgeScene {
     }
   }
 
+  public setGameplayModifiers(modifiers: { brushEfficiency?: number; ratchetSpeed?: number; autoScrewDelay?: number }): void {
+    if (Number.isFinite(modifiers.brushEfficiency)) this.brushEfficiency = Math.max(1, Math.min(3, modifiers.brushEfficiency!));
+    if (Number.isFinite(modifiers.ratchetSpeed)) this.ratchetSpeed = Math.max(1, Math.min(2, modifiers.ratchetSpeed!));
+    if (Number.isFinite(modifiers.autoScrewDelay)) this.autoScrewDelay = Math.max(0, Math.min(2, modifiers.autoScrewDelay!));
+  }
+
   public setTool(tool: ToolType): void {
     this.currentTool = tool;
     this.toolCursor.setTool(tool);
@@ -459,6 +590,8 @@ export class ChronoforgeScene {
     this.calibrated = !this.blueprint.hasCalibration;
     this.isCertified = false;
     this.tickAccumulator = 0;
+    this.autoScrewAccumulator = 0;
+    this.autoScrewActive = false;
 
     this.spareGearMesh.visible = true;
     this.spareGearMesh.position.set(3.35, 0.16, 0.25);
@@ -539,6 +672,8 @@ export class ChronoforgeScene {
         const idx = hits[0].object.parent?.userData?.index as number | undefined;
         if (idx !== undefined && !this.screws[idx].removed) {
           this.screws[idx].removed = true;
+          this.autoScrewActive = this.autoScrewDelay > 0;
+          this.autoScrewAccumulator = 0;
           this.foley.playRatchetClick();
           this.emitSnapshot();
         }
@@ -550,7 +685,7 @@ export class ChronoforgeScene {
       const hits = this.raycaster.intersectObject(this.rustMesh);
       if (hits.length > 0 && hits[0].uv) {
         this.toolCursor.triggerAction();
-        this.rustLayer.scrubAtUV(hits[0].uv.x, hits[0].uv.y, 32);
+        this.rustLayer.scrubAtUV(hits[0].uv.x, hits[0].uv.y, Math.round(32 * this.brushEfficiency));
         this.foley.playBrushScrub();
         this.spawnDustBurst(hits[0].point, 3);
         this.emitSnapshot();
@@ -575,6 +710,36 @@ export class ChronoforgeScene {
           this.foley.playGearSnap();
           this.emitSnapshot();
           return;
+        }
+      }
+      if (this.gearReplaced && this.blueprint.specialMechanic === 'astrolabe_alignment') {
+        const hits = this.raycaster.intersectObjects(this.alignmentRings, false);
+        if (hits.length > 0) {
+          const ring = hits[0].object as THREE.Mesh;
+          ring.rotation.y = (ring.rotation.y + Math.PI / 6) % (Math.PI * 2);
+          const targets = [Math.PI / 3, (2 * Math.PI) / 3, Math.PI];
+          this.calibrated = this.alignmentRings.every((item, index) => {
+            const delta = Math.atan2(Math.sin(item.rotation.y - targets[index]), Math.cos(item.rotation.y - targets[index]));
+            return Math.abs(delta) < 0.09;
+          });
+          this.foley.playRatchetClick();
+          this.emitSnapshot();
+          return;
+        }
+      }
+      if (this.gearReplaced && this.blueprint.specialMechanic === 'hydraulic_calibration') {
+        const valveMeshes = this.hydraulicValves.flatMap((valve) => valve.children);
+        const hits = this.raycaster.intersectObjects(valveMeshes, false);
+        if (hits.length > 0) {
+          const index = hits[0].object.userData.valveIndex as number;
+          if (Number.isInteger(index) && this.hydraulicValves[index]) {
+            this.hydraulicValveStates[index] = (this.hydraulicValveStates[index] + 1) % 4;
+            this.hydraulicValves[index].rotation.y = this.hydraulicValveStates[index] * (Math.PI / 2);
+            this.calibrated = this.hydraulicValveStates.every((value, valveIndex) => value === valveIndex + 1);
+            this.foley.playRatchetClick();
+            this.emitSnapshot();
+            return;
+          }
         }
       }
       if (this.regulatorLever && !this.calibrated) {
@@ -623,23 +788,10 @@ export class ChronoforgeScene {
 
   private bindEvents(): void {
     const dom = this.renderer.domElement;
-    dom.addEventListener('pointerdown', (e) => {
-      this.isPointerDown = true;
-      this.updatePointer(e);
-      this.handleInteraction(false);
-    });
-    dom.addEventListener('pointermove', (e) => {
-      this.updatePointer(e);
-      if (this.isPointerDown && this.currentTool === 'brush') {
-        this.handleInteraction(true);
-      }
-    });
-    dom.addEventListener('pointerleave', () => {
-      this.toolCursor.setTarget(null);
-    });
-    window.addEventListener('pointerup', () => {
-      this.isPointerDown = false;
-    });
+    dom.addEventListener('pointerdown', this.handlePointerDown);
+    dom.addEventListener('pointermove', this.handlePointerMove);
+    dom.addEventListener('pointerleave', this.handlePointerLeave);
+    window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('resize', this.handleResize);
   }
 
@@ -657,6 +809,21 @@ export class ChronoforgeScene {
 
     this.toolCursor.update(dt, elapsed);
 
+    if (this.autoScrewActive && this.autoScrewDelay > 0) {
+      this.autoScrewAccumulator += dt;
+      if (this.autoScrewAccumulator >= this.autoScrewDelay) {
+        this.autoScrewAccumulator = 0;
+        const nextScrew = this.screws.find((item) => !item.removed);
+        if (nextScrew) {
+          nextScrew.removed = true;
+          this.foley.playRatchetClick();
+          this.emitSnapshot();
+        } else {
+          this.autoScrewActive = false;
+        }
+      }
+    }
+
     const targetCamX = this.cameraTargetOffset.x;
     const targetCamZ = 6.2 - this.cameraTargetOffset.y;
     this.camera.position.x += (targetCamX - this.camera.position.x) * dt * 3;
@@ -665,7 +832,7 @@ export class ChronoforgeScene {
 
     this.screws.forEach((s) => {
       if (s.removed && s.progress < 1) {
-        s.progress = Math.min(1, s.progress + dt * 2.4);
+        s.progress = Math.min(1, s.progress + dt * 2.4 * this.ratchetSpeed);
         const arcY = Math.sin(s.progress * Math.PI) * 1.15;
         s.mesh.position.lerpVectors(s.startPos, s.trayPos, s.progress);
         s.mesh.position.y += arcY;
@@ -695,6 +862,12 @@ export class ChronoforgeScene {
       p.dropMesh.scale.y += (targetScale - p.dropMesh.scale.y) * dt * 10;
       p.dropMesh.scale.z += (targetScale - p.dropMesh.scale.z) * dt * 10;
     });
+
+    if (this.hydraulicFloats.length > 0) {
+      this.hydraulicFloats.forEach((float, index) => {
+        float.position.y = 0.68 + Math.sin(elapsed * 1.7 + index * Math.PI) * 0.12;
+      });
+    }
 
     if (this.isCertified) {
       this.extraGears.forEach((g, idx) => {
@@ -738,7 +911,31 @@ export class ChronoforgeScene {
 
   public dispose(): void {
     cancelAnimationFrame(this.rafId);
+    const dom = this.renderer.domElement;
+    dom.removeEventListener('pointerdown', this.handlePointerDown);
+    dom.removeEventListener('pointermove', this.handlePointerMove);
+    dom.removeEventListener('pointerleave', this.handlePointerLeave);
+    window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('resize', this.handleResize);
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    const textures = new Set<THREE.Texture>();
+    this.scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      geometries.add(mesh.geometry);
+      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of list) {
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value && typeof value === 'object' && (value as THREE.Texture).isTexture) textures.add(value as THREE.Texture);
+        }
+      }
+    });
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
+    textures.forEach((texture) => texture.dispose());
+    this.particleGeo.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
       this.container.removeChild(this.renderer.domElement);

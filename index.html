@@ -26,6 +26,7 @@
           <span class="stat-label" data-i18n="ordersLabel">Certifiées</span>
           <span class="stat-value" id="orders-value">0</span>
         </div>
+        <button class="icon-btn workshop-toggle" id="workshop-btn" data-i18n="workshopBtn">Atelier</button>
         <button class="icon-btn" id="lang-btn" title="Language">FR</button>
         <button class="icon-btn" id="mute-btn" title="Audio SFX">🔊</button>
       </div>
@@ -51,6 +52,8 @@
         Sélectionnez le tournevis et cliquez sur les vis.
       </div>
     </aside>
+
+    <aside class="management-panel" id="workshop-panel" hidden aria-live="polite"></aside>
 
     <nav class="tool-dock" aria-label="Outils d'atelier">
       <button class="tool-btn active" data-tool="screwdriver">
