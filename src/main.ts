@@ -313,6 +313,12 @@ let diagnosticRepairSession: DiagnosticRepairSession | null = null;
 let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
+const DIAGNOSTIC_REPAIR_TOOLS: Record<string, ToolType> = {
+  'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
+  'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
+  'realign-concentric-axis': 'tweezers', 'calibrate-rings': 'tweezers',
+  'clean-ring-track': 'brush', 'lubricate-ring-bearing': 'oil',
+};
 
 function escapeDiagnosticText(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -518,12 +524,6 @@ diagnosticPanel.addEventListener('click', (event) => {
         : (saveState.lang === 'fr' ? 'Cette intervention est indisponible.' : saveState.lang === 'ar' ? 'هذا التدخل غير متاح.' : 'This intervention is unavailable.');
       return;
     }
-    const toolByIntervention: Record<string, ToolType> = {
-      'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
-      'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
-      'realign-concentric-axis': 'tweezers', 'calibrate-rings': 'tweezers',
-      'clean-ring-track': 'brush', 'lubricate-ring-bearing': 'oil',
-    };
     const armed = scene?.armDiagnosticRepair(interventionId, (completedId) => {
       if (!diagnosticRepairSession) return;
       const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
@@ -536,7 +536,7 @@ diagnosticPanel.addEventListener('click', (event) => {
       return;
     }
     diagnosticRepairArmed = interventionId;
-    selectTool(toolByIntervention[interventionId] ?? 'tweezers');
+    selectTool(DIAGNOSTIC_REPAIR_TOOLS[interventionId] ?? 'tweezers');
     renderDiagnosticPanel();
   } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified') {
     diagnosticInspectionPending = null;
@@ -689,6 +689,7 @@ window.addEventListener('beforeunload', () => {
 
 function selectTool(tool: ToolType): void {
   if (diagnosticSession && diagnosticSession.phase !== 'repair') return;
+  if (diagnosticRepairArmed && DIAGNOSTIC_REPAIR_TOOLS[diagnosticRepairArmed] !== tool) return;
   scene?.setTool(tool);
   toolButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tool === tool));
 }
