@@ -19,7 +19,7 @@ import { GearTrain } from './mechanics/GearTrain';
 import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 import { createDiagnosticMechanicalState, getDiagnosticMechanicalProfileForState, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './diagnostics/DiagnosticMechanics';
-import { isRuntimeRestorationStep, measureRuntimeRestorationStep, type RuntimeMechanicalFrame, type RuntimeMechanicalReading, type RuntimeRestorationStep } from './diagnostics/RuntimeMechanicalMeasurements';
+import { getCompassRuntimeNeedleAngle, isRuntimeRestorationStep, measureRuntimeRestorationStep, type RuntimeMechanicalFrame, type RuntimeMechanicalReading, type RuntimeRestorationStep } from './diagnostics/RuntimeMechanicalMeasurements';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
@@ -1859,20 +1859,12 @@ export class ChronoforgeScene {
         });
       }
       if (this.blueprint.kind === 'compass') {
-        const testStep = this.pendingRuntimeMeasurement?.stepId;
-        if (testStep === 'compass-pivot') {
-          const responseAmplitude = profile.needleDamping * 0.1;
-          this.needleGroup.rotation.y = 0.8
-            + Math.sin(elapsed * 2.4) * responseAmplitude
-            + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
-        } else if (testStep === 'compass-stability') {
-          this.needleGroup.rotation.y = 0.8
-            + Math.sin(elapsed * 2.4) * 0.02
-            + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
-        } else {
-          const base = 0.8 + Math.sin(elapsed * 0.7) * (profile.needleDamping * 0.03);
-          this.needleGroup.rotation.y = base + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
-        }
+        this.needleGroup.rotation.y = getCompassRuntimeNeedleAngle(
+          elapsed,
+          profile.needleDamping,
+          profile.needleWobbleRadians,
+          this.pendingRuntimeMeasurement?.stepId,
+        );
       } else if (this.blueprint.kind === 'pocket_watch') {
         const rateScale = 1 + profile.rateErrorSecondsPerDay / 86400;
         this.needleGroup.rotation.y -= dt * 0.55 * rateScale;
@@ -1897,7 +1889,7 @@ export class ChronoforgeScene {
         this.foley.playTick(this.isTock);
         this.isTock = !this.isTock;
       }
-    } else if (this.blueprint.kind === 'compass') {
+    } else if (this.blueprint.kind === 'compass' && !this.diagnosticMechanicalProfile) {
       this.needleGroup.rotation.y = 0.8 + Math.sin(elapsed * 0.7) * 0.03;
     }
 
