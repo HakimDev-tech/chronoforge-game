@@ -252,6 +252,7 @@ export class ChronoforgeScene {
     targets: THREE.Object3D[];
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void;
   } | null = null;
+  private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
   private rafId = 0;
   private clock = new THREE.Clock();
   private simulationElapsed = 0;
@@ -875,11 +876,29 @@ export class ChronoforgeScene {
     const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
     if (targets.length === 0) return false;
     this.pendingDiagnosticInspection = { evidenceId, targets, onInspected };
+    this.clearDiagnosticInspectionHelpers();
+    for (const target of targets) {
+      const helper = new THREE.BoxHelper(target, '#f0cf7b');
+      this.diagnosticInspectionHelpers.push(helper);
+      this.scene.add(helper);
+    }
     return true;
+  }
+
+  private clearDiagnosticInspectionHelpers(): void {
+    for (const helper of this.diagnosticInspectionHelpers) {
+      this.scene.remove(helper);
+      helper.geometry.dispose();
+      const material = helper.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    }
+    this.diagnosticInspectionHelpers.length = 0;
   }
 
   public cancelDiagnosticInspection(): void {
     this.pendingDiagnosticInspection = null;
+    this.clearDiagnosticInspectionHelpers();
   }
 
   public resetOrder(orderNumber: number, forcedKind?: ArtifactKind): void {
@@ -989,6 +1008,7 @@ export class ChronoforgeScene {
           dimensions: [Number(size.x.toFixed(3)), Number(size.y.toFixed(3)), Number(size.z.toFixed(3))],
         };
         this.pendingDiagnosticInspection = null;
+        this.clearDiagnosticInspectionHelpers();
         this.toolCursor.triggerAction();
         inspection.onInspected(inspection.evidenceId, measurement);
       }
@@ -1262,6 +1282,7 @@ export class ChronoforgeScene {
     const snap = this.getSnapshot();
 
     this.toolCursor.update(dt, elapsed);
+    this.diagnosticInspectionHelpers.forEach((helper) => helper.update());
 
     if (this.machineVisuals.bath.visible) {
       this.bathWater.position.y = 0.88 + Math.sin(elapsed * 5.2) * 0.012;
