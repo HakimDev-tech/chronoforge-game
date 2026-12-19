@@ -159,10 +159,20 @@ export class ChronoforgeScene {
       event.preventDefault();
       this.touchPointers.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
       if (this.touchPointers.size >= 2) {
+        this.pendingTouchTapId = null;
+        this.singleTouchPanActive = false;
         this.touchGestureActive = true;
+        try { this.renderer.domElement.setPointerCapture?.(event.pointerId); } catch { /* optional capture */ }
         const activeId = this.pointerSession.activePointerId;
         if (activeId !== null) this.finishPointer(activeId);
         this.beginTouchGesture();
+        return;
+      }
+      if (this.cameraZoom > 1.02) {
+        this.singleTouchPanActive = true;
+        this.singleTouchPanStart.set(event.clientX, event.clientY);
+        this.singleTouchPanStartOffset.copy(this.cameraPan);
+        try { this.renderer.domElement.setPointerCapture?.(event.pointerId); } catch { /* optional capture */ }
         return;
       }
     }
@@ -173,7 +183,8 @@ export class ChronoforgeScene {
       // Pointer capture is an enhancement; the active pointer remains tracked.
     }
     this.updatePointer(event);
-    this.handleInteraction(false);
+    if (event.pointerType === 'touch') this.pendingTouchTapId = event.pointerId;
+    else this.handleInteraction(false);
   };
   private readonly handlePointerMove = (event: PointerEvent): void => {
     if (event.pointerType === 'touch' && this.touchPointers.has(event.pointerId)) {
@@ -181,6 +192,17 @@ export class ChronoforgeScene {
       if (this.touchGestureActive && this.touchPointers.size >= 2) {
         event.preventDefault();
         this.updateTouchGesture();
+        return;
+      }
+      if (this.singleTouchPanActive && this.touchPointers.size === 1) {
+        event.preventDefault();
+        const width = Math.max(1, this.container.clientWidth || window.innerWidth);
+        const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+        const scale = 1 / this.cameraZoom;
+        this.cameraPan.set(
+          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.x - (event.clientX - this.singleTouchPanStart.x) / width * 5.2 * scale, -2.8, 2.8),
+          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.y + (event.clientY - this.singleTouchPanStart.y) / height * 4.4 * scale, -2.8, 2.8),
+        );
         return;
       }
     }
@@ -197,15 +219,23 @@ export class ChronoforgeScene {
   };
   private readonly handlePointerUp = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') {
+      if (this.pendingTouchTapId === event.pointerId && !this.touchGestureActive && !this.singleTouchPanActive && this.currentTool !== 'brush') {
+        this.updatePointer(event);
+        this.handleInteraction(false);
+      }
+      if (this.pendingTouchTapId === event.pointerId) this.pendingTouchTapId = null;
       this.touchPointers.delete(event.pointerId);
       if (this.touchPointers.size < 2) this.touchGestureActive = false;
+      if (this.touchPointers.size === 0) this.singleTouchPanActive = false;
     }
     this.finishPointer(event.pointerId);
   };
   private readonly handlePointerCancel = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') {
+      if (this.pendingTouchTapId === event.pointerId) this.pendingTouchTapId = null;
       this.touchPointers.delete(event.pointerId);
       if (this.touchPointers.size < 2) this.touchGestureActive = false;
+      if (this.touchPointers.size === 0) this.singleTouchPanActive = false;
     }
     this.finishPointer(event.pointerId);
   };
@@ -223,6 +253,10 @@ export class ChronoforgeScene {
   private readonly cameraPan = new THREE.Vector2();
   private readonly touchPointers = new Map<number, THREE.Vector2>();
   private touchGestureActive = false;
+  private singleTouchPanActive = false;
+  private pendingTouchTapId: number | null = null;
+  private readonly singleTouchPanStart = new THREE.Vector2();
+  private readonly singleTouchPanStartOffset = new THREE.Vector2();
   private touchGestureStartDistance = 0;
   private touchGestureStartZoom = 1;
   private readonly touchGestureStartCenter = new THREE.Vector2();
