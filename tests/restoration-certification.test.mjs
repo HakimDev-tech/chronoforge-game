@@ -24,11 +24,16 @@ function runtimeReading(caseId, stepId, faulty) {
   const frames = Array.from({ length: 61 }, (_, index) => {
     const time = (index / 60) * 2;
     const sample = { elapsedSeconds: time, needleAngle: 0, primaryGearAngle: 0, ringOffsetX: 0, ringAngle: 0 };
-    if (stepId === 'compass-pivot' || stepId === 'compass-stability') {
-      const amplitude = faulty && caseId === 'compass-bearing-friction' ? 0.0216
-        : faulty && caseId === 'compass-axis-alignment' ? 0.169
-          : stepId === 'compass-pivot' ? 0.05 : 0.03;
-      sample.needleAngle = Math.sin(time * 5) * amplitude;
+    if (stepId === 'compass-pivot') {
+      const damping = caseId === 'compass-bearing-friction' ? (faulty ? 0.12 : 0.95) : 0.82;
+      const wobble = caseId === 'compass-axis-alignment' && faulty ? 0.145
+        : caseId === 'compass-axis-alignment' ? 0.0083 : 0.018;
+      sample.needleAngle = Math.sin(time * 2.4) * damping * 0.1 + Math.sin(time * 5.2) * wobble;
+    }
+    if (stepId === 'compass-stability') {
+      const wobble = caseId === 'compass-axis-alignment' && faulty ? 0.145
+        : caseId === 'compass-axis-alignment' ? 0.0083 : 0.018;
+      sample.needleAngle = Math.sin(time * 2.4) * 0.02 + Math.sin(time * 5.2) * wobble;
     }
     if (stepId === 'watch-transmission') {
       sample.primaryGearAngle = time * (faulty && caseId === 'pocket-watch-transmission-wear' ? 0.899 : 1.55);
