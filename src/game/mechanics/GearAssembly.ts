@@ -6,8 +6,9 @@ export class GearAssembly {
   readonly bearing: THREE.Mesh;
   readonly oilDrop: THREE.Mesh;
   gear: THREE.Mesh;
+  readonly teeth: number;
 
-  constructor(gear: THREE.Mesh, position: THREE.Vector3, bearingMaterial: THREE.Material, oilMaterial: THREE.Material, role: string) {
+  constructor(gear: THREE.Mesh, position: THREE.Vector3, bearingMaterial: THREE.Material, oilMaterial: THREE.Material, role: string, teeth: number) {
     this.root.position.copy(position);
     this.root.userData = { role: 'gearAssembly', gearRole: role };
     this.bearing = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 24), bearingMaterial);
@@ -18,6 +19,7 @@ export class GearAssembly {
     this.oilDrop.position.y = 0.115;
     this.oilDrop.scale.setScalar(0.01);
     this.gear = gear;
+    this.teeth = teeth;
     this.gear.position.set(0, 0, 0);
     this.gear.userData = { ...this.gear.userData, role: 'gear', assemblyRole: role };
     this.gear.castShadow = true;
