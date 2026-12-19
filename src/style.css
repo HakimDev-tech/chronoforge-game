@@ -1029,6 +1029,21 @@ button {
   border-color: #c5a45f;
   background: rgba(197,164,95,.11);
 }
+.diagnostic-choice.is-armed {
+  border-color: #e2c77e;
+  background: rgba(226,199,126,.16);
+  box-shadow: inset 3px 0 0 #e2c77e;
+}
+.diagnostic-choice:disabled {
+  cursor: default;
+  opacity: .72;
+}
+.diagnostic-guidance {
+  margin: 0 0 10px;
+  color: rgba(238,230,211,.72);
+  font-size: 11px;
+  line-height: 1.5;
+}
 .diagnostic-choice-mark {
   flex: 0 0 14px;
   width: 14px;
