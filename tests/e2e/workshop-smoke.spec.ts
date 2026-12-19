@@ -73,3 +73,75 @@ test('WebGL initialization failure exposes recovery UI without disabling the HUD
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#credits-value')).toBeVisible();
 });
+
+import { expect, test } from '@playwright/test';
+
+test('compass diagnostic requires real 3D inspection, evidence-based diagnosis and mechanical repair', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.diagnostic-stage-heading small').first()).toContainText(/Inspection|Inspection|Evidence|أدلة/i);
+
+  const inspectEvidence = async (evidenceId: string) => {
+    const evidenceButton = panel.locator(`[data-evidence="${evidenceId}"]`);
+    await expect(evidenceButton).toBeEnabled();
+    await evidenceButton.click();
+    await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/pièce|part|الجزء/i);
+
+    const bounds = await canvas.boundingBox();
+    expect(bounds).not.toBeNull();
+    await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+    await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(
+      evidenceId === 'needle-resistance' ? 1 : 2,
+      { timeout: 8_000 },
+    );
+  };
+
+  // The first compass case is bearing friction. Its two observations must be
+  // captured from the actual 3D needle and central bearing, not from the panel.
+  await inspectEvidence('needle-resistance');
+  await inspectEvidence('bearing-deposit');
+
+  await panel.locator('[data-hypothesis="axis-misalignment"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/incorrect|incorrecte|غير صحيحة/i);
+
+  await panel.locator('[data-hypothesis="bearing-friction"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('[data-intervention="clean-bearing"]')).toBeVisible();
+
+  await panel.locator('[data-intervention="clean-bearing"]').click();
+  await panel.locator('[data-intervention="lubricate-bearing"]').click();
+  await panel.locator('[data-action="submit-plan"]').click();
+  await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeVisible();
+
+  // Arming a repair is not completion: the operation must hit the real 3D part.
+  await panel.locator('[data-repair-action="lubricate-bearing"]').click();
+  await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Effectuez|Perform|نفّذ/i);
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+
+  await expect(panel.locator('.diagnostic-stage-heading p').last()).toContainText('1 / 2', { timeout: 8_000 });
+  await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
+  await expect(panel.locator('[data-repair-action="clean-bearing"]')).toBeEnabled();
+
+  // Brush cleaning requires repeated real pointer samples on the bearing.
+  await panel.locator('[data-repair-action="clean-bearing"]').click();
+  const centerX = bounds!.x + bounds!.width / 2;
+  const centerY = bounds!.y + bounds!.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  for (let sample = 1; sample <= 8; sample += 1) {
+    await page.mouse.move(centerX + sample * 0.1, centerY + sample * 0.1, { steps: 1 });
+  }
+  await page.mouse.up();
+
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
+  await expect(panel.locator('.diagnostic-stage-heading p').last()).toContainText('2 / 2');
+  expect(pageErrors).toEqual([]);
+});
