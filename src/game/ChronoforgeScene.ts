@@ -12,6 +12,7 @@ import {
 } from '../render/ProceduralTextures';
 import { ToolCursor3D } from '../render/ToolModels3D';
 import { GearAssembly } from './mechanics/GearAssembly';
+import { GearTrain } from './mechanics/GearTrain';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
@@ -193,6 +194,7 @@ export class ChronoforgeScene {
   private spareGearMesh!: THREE.Mesh;
   private extraGears: THREE.Mesh[] = [];
   private gearAssemblies: GearAssembly[] = [];
+  private gearTrain: GearTrain | null = null;
   private replacementGear: THREE.Mesh | null = null;
   private replacementMounted = false;
   private mainspringMesh: THREE.Mesh | null = null;
@@ -473,6 +475,7 @@ export class ChronoforgeScene {
     this.pivots = [];
     this.extraGears = [];
     this.gearAssemblies = [];
+    this.gearTrain = null;
     this.replacementGear = null;
     this.replacementMounted = false;
     this.alignmentRings = [];
@@ -491,13 +494,14 @@ export class ChronoforgeScene {
     (this.dialMesh.material as THREE.MeshStandardMaterial).map = this.dialTextures[kind];
     (this.dialMesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
 
-    const mountGear = (mesh: THREE.Mesh, x: number, z: number, role: string): GearAssembly => {
+    const mountGear = (mesh: THREE.Mesh, x: number, z: number, role: string, teeth: number): GearAssembly => {
       const assembly = new GearAssembly(
         mesh,
         new THREE.Vector3(x, 0.58, z),
         new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 }),
         new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.88, roughness: 0.05 }),
         role,
+        teeth,
       );
       this.dynamicGroup.add(assembly.root);
       this.gearAssemblies.push(assembly);
@@ -509,7 +513,7 @@ export class ChronoforgeScene {
 
     // Every gear is mounted on a shared local frame with its ruby bearing.
     const driveX = kind === 'compass' ? -0.66 : -0.78;
-    mountGear(new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat), driveX, 0.38, 'drive');
+    mountGear(new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat), driveX, 0.38, 'drive', 14);
 
     const brokenX = kind === 'compass' ? 0.32 : 0.18;
     const brokenAssembly = mountGear(
@@ -517,21 +521,24 @@ export class ChronoforgeScene {
       brokenX,
       0.42,
       'replaceable',
+      12,
     );
     this.brokenGearMesh = brokenAssembly.gear;
 
     if (this.blueprint.gearCount >= 3) {
-      mountGear(new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat), 0.84, -0.34, 'train-3');
+      mountGear(new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat), 0.84, -0.34, 'train-3', 10);
     }
     if (this.blueprint.gearCount >= 4) {
-      mountGear(new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat), -0.58, -0.68, 'train-4');
+      mountGear(new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat), -0.58, -0.68, 'train-4', 10);
     }
     if (this.blueprint.gearCount >= 5) {
-      mountGear(new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat), 0.95, 0.78, 'train-5');
+      mountGear(new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat), 0.95, 0.78, 'train-5', 9);
     }
     if (this.blueprint.gearCount >= 6) {
-      mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6');
+      mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6', 8);
     }
+
+    this.gearTrain = new GearTrain(this.gearAssemblies);
 
     if (this.blueprint.specialMechanic === 'astrolabe_alignment') {
       [1.02, 1.34, 1.62].forEach((radius, index) => {
