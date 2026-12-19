@@ -50,6 +50,8 @@ export interface GameSnapshot {
   requiresCalibration: boolean;
   calibrated: boolean;
   isCertified: boolean;
+  readyToTest: boolean;
+  requiresRestorationTest: boolean;
   readyToCertify: boolean;
 }
 
@@ -366,6 +368,7 @@ export class ChronoforgeScene {
   private gearReplaced = false;
   private calibrated = false;
   private isCertified = false;
+  private restorationCertificationPassed = false;
   private tickAccumulator = 0;
   private isTock = false;
   private cameraTargetOffset = new THREE.Vector2(0, 0);
@@ -880,6 +883,12 @@ export class ChronoforgeScene {
    * Arms a one-shot inspection against the actual meshes used by the active instrument.
    * Evidence is recorded only after the player raycasts one of those meshes.
    */
+  /** The final wind/stamp action stays locked until the post-assembly test bench passes. */
+  public setRestorationCertificationPassed(passed: boolean): void {
+    this.restorationCertificationPassed = passed;
+    this.emitSnapshot();
+  }
+
   public setDiagnosticCase(caseId: string | null): void {
     this.cancelDiagnosticInspection();
     this.setDiagnosticMechanicalState(caseId ? createDiagnosticMechanicalState(caseId) : null);
@@ -1288,6 +1297,7 @@ export class ChronoforgeScene {
     this.gearReplaced = false;
     this.calibrated = !this.blueprint.hasCalibration;
     this.isCertified = false;
+    this.restorationCertificationPassed = false;
     this.tickAccumulator = 0;
     this.autoScrewAccumulator = 0;
     this.autoScrewActive = false;
@@ -1322,13 +1332,18 @@ export class ChronoforgeScene {
     const screwsRemoved = this.screws.filter((s) => s.removed).length;
     const rustCleanPercent = Math.round(this.rustLayer.getCleanRatio() * 100);
     const oiledCount = this.pivots.filter((p) => p.oiled).length;
-    const readyToCertify =
+    const readyToTest =
       screwsRemoved === this.screws.length &&
       rustCleanPercent >= 88 &&
       this.gearReplaced &&
       oiledCount === this.pivots.length &&
-      this.calibrated &&
-      !this.isCertified;
+      this.calibrated;
+    const requiresRestorationTest = this.blueprint.kind === 'compass'
+      || this.blueprint.kind === 'pocket_watch'
+      || this.blueprint.kind === 'astrolabe';
+    const readyToCertify = readyToTest
+      && (!requiresRestorationTest || this.restorationCertificationPassed)
+      && !this.isCertified;
 
     return {
       orderNumber: this.orderNumber,
@@ -1343,6 +1358,8 @@ export class ChronoforgeScene {
       requiresCalibration: this.blueprint.hasCalibration,
       calibrated: this.calibrated,
       isCertified: this.isCertified,
+      readyToTest,
+      requiresRestorationTest,
       readyToCertify,
     };
   }
