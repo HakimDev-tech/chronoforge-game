@@ -29,6 +29,8 @@ jobs:
           test -d dist/assets
           grep -q './assets/' dist/index.html
           find dist/assets -maxdepth 1 -type f -name 'three-vendor-*.js' | grep -q .
+      - name: Verify nested portal subpath loading
+        run: node scripts/smoke-subpath.mjs
       - name: Measure production bundle sizes
         run: |
           node --input-type=module <<'NODE'
