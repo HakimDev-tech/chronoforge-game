@@ -867,7 +867,7 @@ export class ChronoforgeScene {
       const springContact = caseId === 'pocket-watch-regulation-drift';
       this.regulatorLever.position.y = springContact ? 0.675 : 0.69;
       const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
-      material.color.set(springContact ? '#d9534f' : '#d9534f');
+      material.color.set(springContact ? '#e0a13a' : '#d9534f');
     }
   }
 
