@@ -584,7 +584,7 @@ function renderRestorationCertificationPanel(snap: GameSnapshot): void {
     return `<article class="diagnostic-evidence ${result ? (result.passed ? 'is-observed' : 'is-failed') : ''}">
       <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
       <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(label)}</strong>
-        ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · réf. ${escapeDiagnosticText(result.reading.reference)}</p>` : '<small>Mesure non relevée</small>'}
+        ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · réf. ${escapeDiagnosticText(result.reading.reference)}</p><small>${result.source === 'runtime-scene-transform' ? (saveState.lang === 'fr' ? 'Observation dynamique · scène 3D' : saveState.lang === 'ar' ? 'ملاحظة ديناميكية · المشهد ثلاثي الأبعاد' : 'Dynamic observation · 3D scene') : (saveState.lang === 'fr' ? 'Contrôle géométrique simulé' : saveState.lang === 'ar' ? 'فحص هندسي محاكى' : 'Simulated geometric check')}</small>` : '<small>Mesure non relevée</small>'}
       </div>
       ${result ? `<small>${result.passed ? (saveState.lang === 'fr' ? 'Conforme' : saveState.lang === 'ar' ? 'مطابق' : 'Pass') : (saveState.lang === 'fr' ? 'Non conforme' : saveState.lang === 'ar' ? 'غير مطابق' : 'Fail')}</small>`
         : `<button type="button" data-certification-step="${step.id}">${saveState.lang === 'fr' ? 'Effectuer le test' : saveState.lang === 'ar' ? 'تنفيذ الاختبار' : 'Run test'}</button>`}
