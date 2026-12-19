@@ -502,6 +502,7 @@ export class ChronoforgeScene {
       this.dynamicGroup.add(assembly.root);
       this.gearAssemblies.push(assembly);
       this.extraGears.push(mesh);
+      assembly.bearing.userData.index = this.pivots.length;
       this.pivots.push({ mesh: assembly.bearing, dropMesh: assembly.oilDrop, oiled: false });
       return assembly;
     };
@@ -801,10 +802,11 @@ export class ChronoforgeScene {
           const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
           if (assembly) {
             this.replacementGear = assembly.installReplacement(this.spareGearMesh);
+            this.replacementGear.position.set(3.35 - assembly.root.position.x, -0.42, -0.17);
             this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
             this.extraGears.push(this.replacementGear);
-            this.replacementMounted = true;
             this.spareGearMesh.visible = false;
+            this.replacementMounted = true;
           }
           this.foley.playGearSnap();
           this.emitSnapshot();
@@ -956,9 +958,8 @@ export class ChronoforgeScene {
     this.lidGroup.position.set(this.lidOpenProgress * 0.2, 0.62 + this.lidOpenProgress * 0.65, -this.lidOpenProgress * 3.1);
     this.lidGroup.rotation.x = -this.lidOpenProgress * 0.35;
 
-    if (this.gearReplaced && !this.replacementMounted) {
-      const targetX = this.blueprint.kind === 'compass' ? 0.32 : 0.18;
-      this.spareGearMesh.position.lerp(new THREE.Vector3(targetX, 0.58, 0.42), dt * 6);
+    if (this.replacementGear) {
+      this.replacementGear.position.lerp(new THREE.Vector3(0, 0, 0), dt * 6);
     }
 
     if (this.regulatorLever) {
@@ -980,15 +981,7 @@ export class ChronoforgeScene {
     }
 
     if (this.isCertified) {
-      this.gearAssemblies.forEach((assembly, idx) => {
-        // Meshing gears rotate in opposite directions; the ratio is derived from tooth counts.
-        const speeds = [1.55, -1.55 * (14 / 12), 1.55 * (14 / 10), -1.55 * (14 / 10), 1.55 * (14 / 9), -1.55 * (14 / 8)];
-        if (assembly.root.userData.gearRole === 'replaceable' && this.replacementGear) {
-          assembly.rotate(speeds[idx] ?? 1.2);
-        } else if (assembly.gear.visible) {
-          assembly.rotate(speeds[idx] ?? (idx % 2 === 0 ? 1.2 : -1.2));
-        }
-      });
+      this.gearTrain?.step(dt, 1.55);
       if (!this.replacementMounted) this.spareGearMesh.rotation.y -= dt * 1.63;
       if (this.mainspringMesh) {
         this.mainspringMesh.scale.setScalar(1 + Math.sin(elapsed * 8) * 0.025);
