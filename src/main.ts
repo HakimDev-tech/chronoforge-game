@@ -324,10 +324,12 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     diagnosticSession = null;
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
+    scene?.setDiagnosticCase(null);
     return;
   }
 
   activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
+  scene?.setDiagnosticCase(activeDiagnosticCase.id);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
   diagnosticInspectionPending = null;
   diagnosticMeasurements.clear();
@@ -487,6 +489,7 @@ try {
   
   scene?.setGameplayModifiers(upgrades.getModifiers());
   scene?.setAutomationState(automation.getSnapshot());
+  scene?.setDiagnosticCase(activeDiagnosticCase?.id ?? null);
 } catch (error) {
   console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
   runtimeErrorEl.hidden = false;
@@ -628,6 +631,7 @@ nextOrderBtn.addEventListener('click', () => {
   beginDiagnosticForOrder(saveState.ordersCompleted + 1);
   selectTool('screwdriver');
   scene?.resetOrder(saveState.ordersCompleted + 1);
+  scene?.setDiagnosticCase(activeDiagnosticCase?.id ?? null);
 });
 
 updateStats();
