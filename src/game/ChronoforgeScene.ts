@@ -252,6 +252,7 @@ export class ChronoforgeScene {
   private pendingDiagnosticInspection: {
     evidenceId: string;
     targets: THREE.Object3D[];
+    reading: DiagnosticMechanicalReading;
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void;
   } | null = null;
   private readonly diagnosticInspectionHelpers: THREE.BoxHelper[] = [];
@@ -894,7 +895,7 @@ export class ChronoforgeScene {
     };
     const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
     if (targets.length === 0) return false;
-    this.pendingDiagnosticInspection = { evidenceId, targets, onInspected };
+    this.pendingDiagnosticInspection = { evidenceId, targets, reading, onInspected };
     this.clearDiagnosticInspectionHelpers();
     for (const target of targets) {
       const helper = new THREE.BoxHelper(target, '#f0cf7b');
@@ -1025,7 +1026,7 @@ export class ChronoforgeScene {
           target: `${inspection.evidenceId} / ${role}`,
           position: [Number(center.x.toFixed(3)), Number(center.y.toFixed(3)), Number(center.z.toFixed(3))],
           dimensions: [Number(size.x.toFixed(3)), Number(size.y.toFixed(3)), Number(size.z.toFixed(3))],
-          reading: measureDiagnosticEvidence(this.diagnosticMechanicalProfile?.caseId ?? '', inspection.evidenceId) ?? reading,
+          reading: inspection.reading,
         };
         this.pendingDiagnosticInspection = null;
         this.clearDiagnosticInspectionHelpers();
