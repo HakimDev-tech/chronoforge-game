@@ -646,7 +646,7 @@ export class ChronoforgeScene {
     this.gearTrain = null;
     this.replacementGear = null;
     this.replacementMounted = false;
-    this.pendingDiagnosticInspection = null;
+    this.cancelDiagnosticInspection();
     this.alignmentRings = [];
     this.hydraulicValves = [];
     this.hydraulicFloats = [];
