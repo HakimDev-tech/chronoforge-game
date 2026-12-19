@@ -14,7 +14,7 @@ test('workshop HUD uses the authored SVG symbol set instead of emoji glyphs', ()
     'icon-oil', 'icon-winding-key', 'icon-volume', 'icon-volume-muted',
   ];
   for (const symbol of requiredSymbols) assert.ok(html.includes(`<symbol id="${symbol}"`), `missing ${symbol}`);
-  assert.doesNotMatch(html, new RegExp('\\\\p{Extended_Pictographic}', 'u'));
+  assert.equal(Array.from(html).some((character) => character.codePointAt(0) >= 0x1f300 && character.codePointAt(0) <= 0x1faff), false);
   assert.ok(html.includes('<svg class="tool-icon" aria-hidden="true"><use href="#icon-screwdriver"></use></svg>'));
   assert.ok(html.includes('<svg class="tool-icon" aria-hidden="true"><use href="#icon-winding-key"></use></svg>'));
 });
