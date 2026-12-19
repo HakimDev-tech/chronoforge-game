@@ -11,6 +11,8 @@ import {
   type RustLayer,
 } from '../render/ProceduralTextures';
 import { ToolCursor3D } from '../render/ToolModels3D';
+import { GearAssembly } from './mechanics/GearAssembly';
+import { GearTrain } from './mechanics/GearTrain';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
@@ -191,6 +193,10 @@ export class ChronoforgeScene {
   private brokenGearMesh!: THREE.Mesh;
   private spareGearMesh!: THREE.Mesh;
   private extraGears: THREE.Mesh[] = [];
+  private gearAssemblies: GearAssembly[] = [];
+  private gearTrain: GearTrain | null = null;
+  private replacementGear: THREE.Mesh | null = null;
+  private replacementMounted = false;
   private mainspringMesh: THREE.Mesh | null = null;
   private regulatorLever: THREE.Mesh | null = null;
   private crownMesh!: THREE.Mesh;
@@ -468,6 +474,10 @@ export class ChronoforgeScene {
     this.screws = [];
     this.pivots = [];
     this.extraGears = [];
+    this.gearAssemblies = [];
+    this.gearTrain = null;
+    this.replacementGear = null;
+    this.replacementMounted = false;
     this.alignmentRings = [];
     this.hydraulicValves = [];
     this.hydraulicFloats = [];
@@ -484,40 +494,51 @@ export class ChronoforgeScene {
     (this.dialMesh.material as THREE.MeshStandardMaterial).map = this.dialTextures[kind];
     (this.dialMesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
 
-    const driveGear = new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat);
-    driveGear.position.set(kind === 'compass' ? -0.66 : -0.78, 0.58, 0.38);
-    driveGear.castShadow = true;
-    this.dynamicGroup.add(driveGear);
-    this.extraGears.push(driveGear);
+    const mountGear = (mesh: THREE.Mesh, x: number, z: number, role: string, teeth: number): GearAssembly => {
+      const assembly = new GearAssembly(
+        mesh,
+        new THREE.Vector3(x, 0.58, z),
+        new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 }),
+        new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.88, roughness: 0.05 }),
+        role,
+        teeth,
+      );
+      this.dynamicGroup.add(assembly.root);
+      this.gearAssemblies.push(assembly);
+      this.extraGears.push(mesh);
+      assembly.bearing.userData.index = this.pivots.length;
+      this.pivots.push({ mesh: assembly.bearing, dropMesh: assembly.oilDrop, oiled: false });
+      return assembly;
+    };
+
+    // Every gear is mounted on a shared local frame with its ruby bearing.
+    const driveX = kind === 'compass' ? -0.66 : -0.78;
+    mountGear(new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat), driveX, 0.38, 'drive', 14);
+
+    const brokenX = kind === 'compass' ? 0.32 : 0.18;
+    const brokenAssembly = mountGear(
+      new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.rustedGearMat),
+      brokenX,
+      0.42,
+      'replaceable',
+      12,
+    );
+    this.brokenGearMesh = brokenAssembly.gear;
 
     if (this.blueprint.gearCount >= 3) {
-      const g3 = new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat);
-      g3.position.set(0.84, 0.58, -0.34);
-      g3.castShadow = true;
-      this.dynamicGroup.add(g3);
-      this.extraGears.push(g3);
+      mountGear(new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat), 0.84, -0.34, 'train-3', 10);
     }
     if (this.blueprint.gearCount >= 4) {
-      const g4 = new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat);
-      g4.position.set(-0.58, 0.58, -0.68);
-      g4.castShadow = true;
-      this.dynamicGroup.add(g4);
-      this.extraGears.push(g4);
+      mountGear(new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat), -0.58, -0.68, 'train-4', 10);
     }
     if (this.blueprint.gearCount >= 5) {
-      const g5 = new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat);
-      g5.position.set(0.95, 0.58, 0.78);
-      g5.castShadow = true;
-      this.dynamicGroup.add(g5);
-      this.extraGears.push(g5);
+      mountGear(new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat), 0.95, 0.78, 'train-5', 9);
     }
     if (this.blueprint.gearCount >= 6) {
-      const g6 = new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat);
-      g6.position.set(-0.98, 0.58, 0.78);
-      g6.castShadow = true;
-      this.dynamicGroup.add(g6);
-      this.extraGears.push(g6);
+      mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6', 8);
     }
+
+    this.gearTrain = new GearTrain(this.gearAssemblies);
 
     if (this.blueprint.specialMechanic === 'astrolabe_alignment') {
       [1.02, 1.34, 1.62].forEach((radius, index) => {
@@ -564,12 +585,6 @@ export class ChronoforgeScene {
       });
     }
 
-    this.brokenGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.rustedGearMat);
-    this.brokenGearMesh.position.set(kind === 'compass' ? 0.32 : 0.18, 0.58, 0.42);
-    this.brokenGearMesh.castShadow = true;
-    this.brokenGearMesh.userData = { role: 'brokenGear' };
-    this.dynamicGroup.add(this.brokenGearMesh);
-
     if (this.blueprint.hasMainspring) {
       this.mainspringMesh = createMainspringMesh(this.darkBrassMat);
       this.mainspringMesh.position.set(0.05, 0.62, -0.65);
@@ -588,25 +603,25 @@ export class ChronoforgeScene {
       this.dynamicGroup.add(this.regulatorLever);
     }
 
-    this.blueprint.pivotPositions.forEach(([x, y, z], idx) => {
+    // Non-gear center bearing: the needle's central axis remains fixed.
+    if (['compass', 'pocket_watch', 'chronograph'].includes(kind)) {
+      const [x, y, z] = this.blueprint.pivotPositions[this.blueprint.pivotPositions.length - 1];
       const jewel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.095, 0.095, 0.05, 18),
-        new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 })
+        new THREE.CylinderGeometry(0.095, 0.095, 0.05, 24),
+        new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 }),
       );
       jewel.position.set(x, y, z);
-      jewel.userData = { role: 'pivot', index: idx };
+      jewel.userData = { role: 'pivot', index: this.pivots.length };
       this.dynamicGroup.add(jewel);
-
       const drop = new THREE.Mesh(
         new THREE.SphereGeometry(0.085, 16, 12),
-        new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.88, roughness: 0.05 })
+        new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.88, roughness: 0.05 }),
       );
       drop.position.set(x, y + 0.03, z);
-      drop.scale.set(0.01, 0.01, 0.01);
+      drop.scale.setScalar(0.01);
       this.dynamicGroup.add(drop);
-
       this.pivots.push({ mesh: jewel, dropMesh: drop, oiled: false });
-    });
+    }
 
     this.needleGroup.position.set(0, 0.72, 0);
     if (kind === 'compass') {
@@ -676,6 +691,9 @@ export class ChronoforgeScene {
 
     this.spareGearMesh.visible = true;
     this.spareGearMesh.position.set(3.35, 0.16, 0.25);
+    this.spareGearMesh.rotation.set(0, 0, 0);
+    this.replacementMounted = false;
+    this.replacementGear = null;
     this.rustLayer.seedRandomRust(orderNumber * 7.13);
     this.emitSnapshot();
   }
@@ -788,6 +806,15 @@ export class ChronoforgeScene {
         const hits = this.raycaster.intersectObject(this.spareGearMesh);
         if (hits.length > 0) {
           this.gearReplaced = true;
+          const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
+          if (assembly) {
+            this.replacementGear = assembly.installReplacement(this.spareGearMesh);
+            this.replacementGear.position.set(3.35 - assembly.root.position.x, -0.42, -0.17);
+            this.extraGears = this.extraGears.filter((gear) => gear !== this.brokenGearMesh);
+            this.extraGears.push(this.replacementGear);
+            this.spareGearMesh.visible = false;
+            this.replacementMounted = true;
+          }
           this.foley.playGearSnap();
           this.emitSnapshot();
           return;
@@ -938,9 +965,8 @@ export class ChronoforgeScene {
     this.lidGroup.position.set(this.lidOpenProgress * 0.2, 0.62 + this.lidOpenProgress * 0.65, -this.lidOpenProgress * 3.1);
     this.lidGroup.rotation.x = -this.lidOpenProgress * 0.35;
 
-    if (this.gearReplaced) {
-      const targetX = this.blueprint.kind === 'compass' ? 0.32 : 0.18;
-      this.spareGearMesh.position.lerp(new THREE.Vector3(targetX, 0.58, 0.42), dt * 6);
+    if (this.replacementGear) {
+      this.replacementGear.position.lerp(new THREE.Vector3(0, 0, 0), dt * 6);
     }
 
     if (this.regulatorLever) {
@@ -962,10 +988,8 @@ export class ChronoforgeScene {
     }
 
     if (this.isCertified) {
-      this.extraGears.forEach((g, idx) => {
-        g.rotation.y += dt * (idx % 2 === 0 ? 1.55 : -1.85);
-      });
-      this.spareGearMesh.rotation.y -= dt * 1.63;
+      this.gearTrain?.step(dt, 1.55);
+      if (!this.replacementMounted) this.spareGearMesh.rotation.y -= dt * 1.63;
       if (this.mainspringMesh) {
         this.mainspringMesh.scale.setScalar(1 + Math.sin(elapsed * 8) * 0.025);
       }
