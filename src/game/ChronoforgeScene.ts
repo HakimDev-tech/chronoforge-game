@@ -200,8 +200,8 @@ export class ChronoforgeScene {
         const height = Math.max(1, this.container.clientHeight || window.innerHeight);
         const scale = 1 / this.cameraZoom;
         this.cameraPan.set(
-          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.x - (event.clientX - this.singleTouchPanStart.x) / width * 5.2 * scale, -2.8, 2.8),
-          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.y + (event.clientY - this.singleTouchPanStart.y) / height * 4.4 * scale, -2.8, 2.8),
+          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.x - (event.clientX - this.singleTouchPanStart.x) / width * 2.6 * scale, -1.35, 1.35),
+          THREE.MathUtils.clamp(this.singleTouchPanStartOffset.y + (event.clientY - this.singleTouchPanStart.y) / height * 2.2 * scale, -1.2, 1.2),
         );
         return;
       }
@@ -251,6 +251,7 @@ export class ChronoforgeScene {
   private cameraPanScale = 0.35;
   private cameraZoom = 1;
   private readonly cameraPan = new THREE.Vector2();
+  private readonly cameraPanCurrent = new THREE.Vector2();
   private readonly touchPointers = new Map<number, THREE.Vector2>();
   private touchGestureActive = false;
   private singleTouchPanActive = false;
@@ -1134,8 +1135,8 @@ export class ChronoforgeScene {
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
     const scale = 1 / this.cameraZoom;
     this.cameraPan.set(
-      THREE.MathUtils.clamp(this.touchGestureStartPan.x - (centerX - this.touchGestureStartCenter.x) / width * 5.2 * scale, -2.8, 2.8),
-      THREE.MathUtils.clamp(this.touchGestureStartPan.y + (centerY - this.touchGestureStartCenter.y) / height * 4.4 * scale, -2.8, 2.8),
+      THREE.MathUtils.clamp(this.touchGestureStartPan.x - (centerX - this.touchGestureStartCenter.x) / width * 2.6 * scale, -1.35, 1.35),
+      THREE.MathUtils.clamp(this.touchGestureStartPan.y + (centerY - this.touchGestureStartCenter.y) / height * 2.2 * scale, -1.2, 1.2),
     );
   }
 
@@ -1222,15 +1223,15 @@ export class ChronoforgeScene {
       }
     }
 
-    const lookAtX = this.cameraPan.x;
-    const lookAtZ = 0.2 + this.cameraPan.y;
+    const panAlpha = 1 - Math.exp(-12 * dt);
+    this.cameraPanCurrent.lerp(this.cameraPan, panAlpha);
+    const lookAtX = this.cameraPanCurrent.x;
+    const lookAtZ = 0.2 + this.cameraPanCurrent.y;
     const zoom = this.cameraZoom;
     const targetCamX = lookAtX + this.cameraTargetOffset.x / zoom;
     const targetCamY = 0.2 + 7.4 / zoom;
     const targetCamZ = lookAtZ + (this.cameraBaseZ - 0.2) / zoom - this.cameraTargetOffset.y / zoom;
-    this.camera.position.x += (targetCamX - this.camera.position.x) * dt * 5;
-    this.camera.position.y += (targetCamY - this.camera.position.y) * dt * 5;
-    this.camera.position.z += (targetCamZ - this.camera.position.z) * dt * 5;
+    this.camera.position.set(targetCamX, targetCamY, targetCamZ);
     this.camera.lookAt(lookAtX, 0.2, lookAtZ);
 
     this.screws.forEach((s) => {
