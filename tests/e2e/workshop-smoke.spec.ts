@@ -84,7 +84,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   const panel = page.locator('#diagnostic-panel');
   const canvas = page.locator('#canvas-container canvas');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.diagnostic-stage-heading small').first()).toContainText(/Inspection|Inspection|Evidence|أدلة/i);
+  await expect(panel.locator('.diagnostic-stage-heading small').first()).toContainText(/EXAMEN DU MÉCANISME|MECHANISM INSPECTION|فحص/i);
 
   const inspectEvidence = async (evidenceId: string) => {
     const evidenceButton = panel.locator(`[data-evidence="${evidenceId}"]`);
@@ -108,7 +108,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
 
   await panel.locator('[data-hypothesis="axis-misalignment"]').click();
   await panel.locator('[data-action="submit-diagnosis"]').click();
-  await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/incorrect|incorrecte|غير صحيحة/i);
+  await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Cette hypothèse|This hypothesis|هذا الافتراض/i);
 
   await panel.locator('[data-hypothesis="bearing-friction"]').click();
   await panel.locator('[data-action="submit-diagnosis"]').click();
@@ -126,7 +126,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   expect(bounds).not.toBeNull();
   await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
 
-  await expect(panel.locator('.diagnostic-stage-heading p').last()).toContainText('1 / 2', { timeout: 8_000 });
+  await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
   await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
   await expect(panel.locator('[data-repair-action="clean-bearing"]')).toBeEnabled();
 
