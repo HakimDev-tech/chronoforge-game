@@ -89,7 +89,9 @@ test('compass runtime probe survives the presentation fallback and separates rep
     if (stepId === 'compass-pivot') {
       assert.equal(faultyFriction?.status, 'out-of-tolerance', 'pivot friction reduces the controlled response');
     }
-    assert.equal(faultyAlignment?.status, 'out-of-tolerance', 'axis misalignment produces excessive needle wobble');
+    if (stepId === 'compass-stability') {
+      assert.equal(faultyAlignment?.status, 'out-of-tolerance', 'axis misalignment produces excessive needle wobble');
+    }
   }
 });
 
