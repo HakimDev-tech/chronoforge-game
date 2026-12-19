@@ -7,12 +7,13 @@ export interface RestorationTestStep {
   readonly label: string;
 }
 
-export interface RestorationTestResult {
+export type RestorationTestResult = {
   readonly stepId: RestorationTestStep['id'];
-  readonly reading: DiagnosticMechanicalReading;
   readonly passed: boolean;
-  readonly source: 'mechanical-state' | 'runtime-scene-transform';
-}
+} & (
+  | { readonly source: 'runtime-scene-transform'; readonly reading: RuntimeMechanicalReading }
+  | { readonly source: 'mechanical-state'; readonly reading: DiagnosticMechanicalReading }
+);
 
 export interface RestorationCertificationSession {
   readonly caseId: string;
@@ -22,7 +23,7 @@ export interface RestorationCertificationSession {
 
 const PROTOCOLS: Readonly<Record<string, readonly RestorationTestStep[]>> = {
   'compass-bearing-friction': [
-    { id: 'compass-pivot', evidenceId: 'needle-resistance', label: 'Pivot freedom under final assembly' },
+    { id: 'compass-pivot', evidenceId: 'needle-resistance', label: 'Needle movement amplitude under final assembly' },
     { id: 'compass-stability', evidenceId: 'needle-wobble', label: 'Needle radial stability' },
   ],
   'compass-axis-alignment': [
@@ -79,12 +80,9 @@ export function runRestorationTestStep(
     ...session,
     results: {
       ...session.results,
-      [step.id]: {
-        stepId: step.id,
-        reading,
-        passed: reading.status === 'in-tolerance',
-        source: 'source' in reading ? 'runtime-scene-transform' : 'mechanical-state',
-      },
+      [step.id]: 'source' in reading
+        ? { stepId: step.id, reading, passed: reading.status === 'in-tolerance', source: 'runtime-scene-transform' }
+        : { stepId: step.id, reading, passed: reading.status === 'in-tolerance', source: 'mechanical-state' },
     },
   };
 }
