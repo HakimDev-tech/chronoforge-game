@@ -234,7 +234,7 @@ export class ChronoforgeScene {
     this.brushStroke.reset();
   };
   private readonly handlePointerUp = (event: PointerEvent): void => {
-    if (this.pointerSession.matches(event.pointerId)) this.suppressBrushUntilPointerRelease = false;
+    const ownsPointer = this.pointerSession.matches(event.pointerId);
     if (event.pointerType === 'touch') {
       if (this.pendingTouchTapId === event.pointerId && !this.touchGestureActive && !this.singleTouchPanActive && (this.currentTool !== 'brush' || this.pendingDiagnosticRepair !== null)) {
         this.updatePointer(event);
@@ -246,9 +246,10 @@ export class ChronoforgeScene {
       if (this.touchPointers.size === 0) this.singleTouchPanActive = false;
     }
     this.finishPointer(event.pointerId);
+    if (ownsPointer) this.suppressBrushUntilPointerRelease = false;
   };
   private readonly handlePointerCancel = (event: PointerEvent): void => {
-    if (this.pointerSession.matches(event.pointerId)) this.suppressBrushUntilPointerRelease = false;
+    const ownsPointer = this.pointerSession.matches(event.pointerId);
     if (event.pointerType === 'touch') {
       if (this.pendingTouchTapId === event.pointerId) this.pendingTouchTapId = null;
       this.touchPointers.delete(event.pointerId);
@@ -256,6 +257,7 @@ export class ChronoforgeScene {
       if (this.touchPointers.size === 0) this.singleTouchPanActive = false;
     }
     this.finishPointer(event.pointerId);
+    if (ownsPointer) this.suppressBrushUntilPointerRelease = false;
   };
   private readonly handleLostPointerCapture = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
   private currentTool: ToolType = 'screwdriver';
