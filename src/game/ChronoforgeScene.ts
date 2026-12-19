@@ -236,6 +236,7 @@ export class ChronoforgeScene {
 
     this.camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
     this.camera.position.set(0, 7.6, 6.2);
+    this.updateCameraForViewport();
     this.camera.lookAt(0, 0.2, 0.2);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -903,10 +904,23 @@ export class ChronoforgeScene {
     window.addEventListener('resize', this.handleResize);
   }
 
-  private handleResize = (): void => {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+  private updateCameraForViewport(): void {
+    const width = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    // Portrait screens need a wider world-space view so the complete artifact and
+    // its spare parts remain visible instead of being cropped by the narrow frustum.
+    const portraitFactor = aspect < 1 ? Math.min(1.9, 1 / Math.max(0.52, aspect)) : 1;
+    this.camera.position.set(0, 7.6 + (portraitFactor - 1) * 1.25, 6.2 + (portraitFactor - 1) * 3.1);
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  private handleResize = (): void => {
+    const width = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+    this.renderer.setSize(width, height);
+    this.updateCameraForViewport();
   };
 
   private animate = (): void => {
