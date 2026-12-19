@@ -42,7 +42,7 @@ jobs:
             for (const entry of entries) {
               const fullPath = path.join(dir, entry.name);
               if (entry.isDirectory()) files.push(...await walk(fullPath));
-              else if (/\\.(?:js|css)$/i.test(entry.name)) files.push(fullPath);
+          else if (entry.name.endsWith('.js') || entry.name.endsWith('.css')) files.push(fullPath);
             }
             return files;
           }
@@ -75,7 +75,7 @@ jobs:
             '',
             'Sizes cover emitted JavaScript and CSS assets only; images, fonts and other static assets are excluded.',
           ];
-          const report = lines.join('\\n') + '\\n';
+          const report = lines.join(String.fromCharCode(10)) + String.fromCharCode(10);
           await writeFile('bundle-report.md', report);
           await writeFile(process.env.GITHUB_STEP_SUMMARY, report, { flag: 'a' });
           console.log(report);
