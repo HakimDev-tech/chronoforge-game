@@ -443,7 +443,7 @@ function renderDiagnosticPanel(): void {
           </button>`).join('')}
       </div>
       <div class="diagnostic-evidence-list">
-        ${Object.entries(repair?.readings ?? {}).map(([id, reading]) => `
+        ${Object.entries(repair?.readings ?? {}).map(([, reading]) => `
           <article class="diagnostic-evidence ${reading.status === 'in-tolerance' ? 'is-observed' : ''}">
             <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(reading.label)}</strong><p>${reading.value} ${escapeDiagnosticText(reading.unit)} · ${escapeDiagnosticText(reading.reference)}</p></div>
             <small>${reading.status === 'in-tolerance' ? repairStatus : pendingStatus}</small>
