@@ -72,12 +72,29 @@ const PROFILES: Readonly<Record<string, DiagnosticMechanicalProfile>> = {
 };
 
 const EVIDENCE_BY_CASE: Readonly<Record<string, readonly string[]>> = {
-  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit', 'needle-wobble', 'pivot-offset'],
-  'compass-axis-alignment': ['needle-wobble', 'pivot-offset', 'needle-resistance', 'bearing-deposit'],
-  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption', 'rate-drift', 'spring-contact'],
-  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact', 'tooth-wear', 'train-interruption'],
-  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset', 'ring-binding', 'track-residue'],
-  'astrolabe-ring-friction': ['ring-binding', 'track-residue', 'ring-wobble', 'central-axis-offset'],
+  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit'],
+  'compass-axis-alignment': ['needle-wobble', 'pivot-offset'],
+  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption'],
+  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact'],
+  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset'],
+  'astrolabe-ring-friction': ['ring-binding', 'track-residue'],
+};
+
+const RESTORATION_EVIDENCE_BY_INSTRUMENT: Readonly<Record<string, readonly string[]>> = {
+  compass: ['needle-resistance', 'needle-wobble'],
+  pocket_watch: ['train-interruption', 'rate-drift', 'spring-contact'],
+  astrolabe: ['ring-wobble', 'central-axis-offset', 'ring-binding'],
+};
+
+const MEASUREMENT_SOURCE_CASE: Readonly<Record<string, string>> = {
+  'needle-resistance': 'compass-bearing-friction',
+  'needle-wobble': 'compass-axis-alignment',
+  'train-interruption': 'pocket-watch-transmission-wear',
+  'rate-drift': 'pocket-watch-regulation-drift',
+  'spring-contact': 'pocket-watch-regulation-drift',
+  'ring-wobble': 'astrolabe-axis-alignment',
+  'central-axis-offset': 'astrolabe-axis-alignment',
+  'ring-binding': 'astrolabe-ring-friction',
 };
 
 function isWithinTolerance(evidenceId: string, value: number): boolean {
@@ -151,6 +168,22 @@ export function getDiagnosticMechanicalProfileForState(
       : state.ringRadialRunout,
     rateErrorSecondsPerDay: state.rateDeviation,
   };
+}
+
+/** Read a final instrument metric while keeping diagnostic evidence scoped to its original case. */
+export function measureRestorationEvidence(
+  caseId: string,
+  evidenceId: string,
+  state: DiagnosticMechanicalState,
+): DiagnosticMechanicalReading | null {
+  if (state.caseId !== caseId) return null;
+  const instrument = caseId.startsWith('compass-') ? 'compass'
+    : caseId.startsWith('pocket-watch-') ? 'pocket_watch'
+      : caseId.startsWith('astrolabe-') ? 'astrolabe' : '';
+  if (!instrument || !RESTORATION_EVIDENCE_BY_INSTRUMENT[instrument]?.includes(evidenceId)) return null;
+  const sourceCase = MEASUREMENT_SOURCE_CASE[evidenceId];
+  if (!sourceCase) return null;
+  return measureDiagnosticEvidence(sourceCase, evidenceId, { ...state, caseId: sourceCase });
 }
 
 /** Apply a completed workshop operation to the domain state, not to display readings. */
