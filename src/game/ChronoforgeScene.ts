@@ -1238,7 +1238,7 @@ export class ChronoforgeScene {
       'needle-resistance': [this.needleGroup],
       'needle-wobble': [this.needleGroup],
       'rate-drift': [this.needleGroup],
-      'bearing-deposit': profile.caseId === 'compass-bearing-friction'
+      'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
         ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
         : this.pivots.map((pivot) => pivot.mesh),
       'pivot-offset': this.pivots.map((pivot) => pivot.mesh),
