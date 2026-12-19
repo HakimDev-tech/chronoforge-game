@@ -21,6 +21,12 @@ import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, t
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
+export interface DiagnosticInspectionMeasurement {
+  readonly target: string;
+  readonly position: readonly [number, number, number];
+  readonly dimensions: readonly [number, number, number];
+}
+
 export interface GameSnapshot {
   orderNumber: number;
   artifactKind: ArtifactKind;
@@ -241,6 +247,11 @@ export class ChronoforgeScene {
   };
   private readonly handleLostPointerCapture = (event: PointerEvent): void => { this.finishPointer(event.pointerId); };
   private currentTool: ToolType = 'screwdriver';
+  private pendingDiagnosticInspection: {
+    evidenceId: string;
+    targets: THREE.Object3D[];
+    onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void;
+  } | null = null;
   private rafId = 0;
   private clock = new THREE.Clock();
   private simulationElapsed = 0;
@@ -634,6 +645,7 @@ export class ChronoforgeScene {
     this.gearTrain = null;
     this.replacementGear = null;
     this.replacementMounted = false;
+    this.pendingDiagnosticInspection = null;
     this.alignmentRings = [];
     this.hydraulicValves = [];
     this.hydraulicFloats = [];
@@ -838,6 +850,38 @@ export class ChronoforgeScene {
     this.toolCursor.setTool(tool);
   }
 
+  /**
+   * Arms a one-shot inspection against the actual meshes used by the active instrument.
+   * Evidence is recorded only after the player raycasts one of those meshes.
+   */
+  public beginDiagnosticInspection(
+    evidenceId: string,
+    onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
+  ): boolean {
+    const targetsByEvidence: Record<string, THREE.Object3D[]> = {
+      'needle-resistance': [this.needleGroup],
+      'needle-wobble': [this.needleGroup],
+      'rate-drift': [this.needleGroup],
+      'bearing-deposit': this.pivots.map((pivot) => pivot.mesh),
+      'pivot-offset': this.pivots.map((pivot) => pivot.mesh),
+      'central-axis-offset': this.pivots.map((pivot) => pivot.mesh),
+      'tooth-wear': [this.brokenGearMesh],
+      'train-interruption': this.gearAssemblies.map((assembly) => assembly.gear),
+      'spring-contact': [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Object3D => item !== null),
+      'ring-wobble': this.alignmentRings,
+      'ring-binding': this.alignmentRings,
+      'track-residue': this.alignmentRings,
+    };
+    const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+    if (targets.length === 0) return false;
+    this.pendingDiagnosticInspection = { evidenceId, targets, onInspected };
+    return true;
+  }
+
+  public cancelDiagnosticInspection(): void {
+    this.pendingDiagnosticInspection = null;
+  }
+
   public resetOrder(orderNumber: number, forcedKind?: ArtifactKind): void {
     this.orderNumber = orderNumber;
     const kind = forcedKind ?? getArtifactKindForOrder(orderNumber);
@@ -928,6 +972,28 @@ export class ChronoforgeScene {
     this.foley.unlock();
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const snap = this.getSnapshot();
+
+    if (this.pendingDiagnosticInspection && !isDrag) {
+      const inspection = this.pendingDiagnosticInspection;
+      const hits = this.raycaster.intersectObjects(inspection.targets, true);
+      if (hits.length > 0) {
+        const hit = hits[0].object;
+        hit.updateWorldMatrix(true, false);
+        const bounds = new THREE.Box3().setFromObject(hit);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const role = String(hit.userData.role ?? hit.name ?? hit.type);
+        const measurement: DiagnosticInspectionMeasurement = {
+          target: role,
+          position: [Number(center.x.toFixed(3)), Number(center.y.toFixed(3)), Number(center.z.toFixed(3))],
+          dimensions: [Number(size.x.toFixed(3)), Number(size.y.toFixed(3)), Number(size.z.toFixed(3))],
+        };
+        this.pendingDiagnosticInspection = null;
+        this.toolCursor.triggerAction();
+        inspection.onInspected(inspection.evidenceId, measurement);
+      }
+      return;
+    }
 
     if (!isDrag) this.toolCursor.triggerAction();
 
