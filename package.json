@@ -3,17 +3,19 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "CHRONOFORGE — Jeu 3D PBR de réparation mécanique & micro-automatisation (Three.js, 0$ budget, 100% Halal)",
+  "description": "CHRONOFORGE — Jeu 3D PBR de réparation mécanique & micro-automatisation (Three.js, TypeScript)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.57.0",
     "@types/three": "^0.170.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.0"
