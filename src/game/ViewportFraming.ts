@@ -9,7 +9,7 @@ export interface ViewportFraming {
 const BASE_VERTICAL_FOV = 38;
 const REFERENCE_ASPECT = 16 / 9;
 const MIN_VERTICAL_FOV = 38;
-const MAX_VERTICAL_FOV = 100;
+const MAX_VERTICAL_FOV = 120;
 
 export function getViewportFraming(width: number, height: number): ViewportFraming {
   const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1;
