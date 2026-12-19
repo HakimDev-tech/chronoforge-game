@@ -441,3 +441,227 @@ html[dir="rtl"] .management-copy { text-align: right; }
   .workshop-toggle { padding: 0 5px; }
   .order-ticket { width: 180px; }
 }
+
+
+/* Mobile responsive pass — Phase 3 */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+html, body, #canvas-container {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+#canvas-container {
+  height: 100dvh;
+  width: 100%;
+}
+
+#canvas-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (max-width: 720px) {
+  .hud-top {
+    top: calc(7px + var(--safe-top));
+    left: calc(7px + var(--safe-left));
+    right: calc(7px + var(--safe-right));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px;
+  }
+
+  .brand-badge {
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 9px;
+  }
+
+  .brand-title {
+    font-size: clamp(10px, 2.8vw, 12px);
+    letter-spacing: 1.3px;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-size: 8px;
+    line-height: 1.2;
+  }
+
+  .gear-icon { font-size: 18px; }
+
+  .stats-row {
+    min-width: 0;
+    max-width: 58vw;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .stat-pill {
+    min-height: 31px;
+    padding: 3px 6px;
+    border-radius: 7px;
+  }
+
+  .stat-label { font-size: 7px; letter-spacing: .45px; }
+  .stat-value { font-size: 11px; line-height: 1.15; }
+  .icon-btn { height: 31px; min-width: 31px; padding: 0 6px; border-radius: 7px; font-size: 11px; }
+
+  .order-ticket {
+    top: calc(62px + var(--safe-top));
+    left: calc(7px + var(--safe-left));
+    width: min(204px, calc(100vw - 14px - var(--safe-left) - var(--safe-right)));
+    max-height: min(31dvh, 230px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 9px;
+    border-top-width: 4px;
+    border-radius: 7px;
+    box-shadow: 0 7px 18px rgba(0,0,0,.35);
+  }
+
+  .ticket-header { margin-bottom: 6px; padding-bottom: 5px; font-size: 10px; gap: 5px; }
+  .ticket-tag { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; }
+  .checklist { gap: 4px; font-size: 10px; }
+  .checklist li { gap: 4px; line-height: 1.2; }
+  .checklist li em { font-size: 9px; }
+  .ticket-progress { margin-top: 7px; height: 5px; }
+  .hint-text { margin-top: 6px; font-size: 9px; line-height: 1.25; }
+
+  .tool-dock {
+    left: calc(6px + var(--safe-left));
+    right: calc(6px + var(--safe-right));
+    bottom: calc(6px + var(--safe-bottom));
+    width: auto;
+    max-width: none;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px;
+    border-radius: 11px;
+  }
+
+  .tool-btn {
+    min-width: 0;
+    min-height: 54px;
+    padding: 5px 2px;
+    gap: 3px;
+    border-radius: 8px;
+  }
+
+  .tool-icon { font-size: clamp(16px, 5vw, 20px); }
+  .tool-name { max-width: 100%; font-size: clamp(8px, 2.5vw, 10px); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+  .tool-key { display: none; }
+
+  .management-panel {
+    top: calc(58px + var(--safe-top));
+    left: calc(7px + var(--safe-left));
+    right: calc(7px + var(--safe-right));
+    bottom: calc(72px + var(--safe-bottom));
+    width: auto;
+    max-height: none;
+    padding: 11px;
+    border-radius: 8px;
+  }
+
+  html[dir="rtl"] .management-panel {
+    left: calc(7px + var(--safe-left));
+    right: calc(7px + var(--safe-right));
+  }
+
+  .management-header { gap: 8px; padding-bottom: 9px; }
+  .management-header strong { font-size: 14px; }
+  .management-panel section { margin-top: 10px; }
+  .management-item { align-items: flex-start; gap: 7px; padding: 8px 0; }
+  .management-copy strong { font-size: 11px; }
+  .management-copy p { font-size: 10px; }
+  .management-action { min-width: 82px; max-width: 108px; padding: 7px 5px; font-size: 9px; white-space: normal; }
+
+  .certified-card {
+    width: calc(100vw - 32px);
+    max-width: 340px;
+    padding: 22px 18px;
+    border-radius: 11px;
+  }
+
+  .stamp-badge { font-size: clamp(17px, 5vw, 22px); letter-spacing: 2px; padding: 5px 12px; }
+  .certified-reward { font-size: 24px; }
+  .certified-desc { font-size: 12px; line-height: 1.4; }
+  .next-order-btn { width: 100%; min-height: 42px; padding: 10px 12px; }
+}
+
+@media (max-width: 390px) {
+  .hud-top { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .brand-badge { padding: 5px 6px; }
+  .brand-title { font-size: 9px; letter-spacing: 1px; }
+  .brand-sub { font-size: 7px; }
+  .stats-row { max-width: 61vw; gap: 3px; }
+  .stat-pill { padding: 3px 4px; }
+  .stat-value { font-size: 10px; }
+  .icon-btn { min-width: 29px; height: 29px; padding: 0 4px; font-size: 10px; }
+  .order-ticket { top: calc(56px + var(--safe-top)); width: min(184px, calc(100vw - 14px)); }
+  .tool-dock { gap: 3px; padding: 4px; }
+  .tool-btn { min-height: 50px; }
+}
+
+@media (max-height: 520px) and (max-width: 900px) {
+  .hud-top { top: calc(4px + var(--safe-top)); }
+  .brand-badge { padding: 4px 7px; }
+  .brand-sub { display: none; }
+  .order-ticket {
+    top: calc(48px + var(--safe-top));
+    max-height: calc(100dvh - 112px - var(--safe-top) - var(--safe-bottom));
+    width: min(190px, 31vw);
+  }
+  .tool-dock {
+    top: 50%;
+    bottom: auto;
+    left: auto;
+    right: calc(5px + var(--safe-right));
+    transform: translateY(-50%);
+    width: 62px;
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .tool-btn { min-height: 46px; }
+  .tool-name { font-size: 8px; }
+  .management-panel {
+    top: calc(48px + var(--safe-top));
+    bottom: calc(5px + var(--safe-bottom));
+    left: calc(198px + var(--safe-left));
+    right: calc(72px + var(--safe-right));
+    width: auto;
+  }
+  html[dir="rtl"] .management-panel {
+    right: calc(198px + var(--safe-right));
+    left: calc(72px + var(--safe-left));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
