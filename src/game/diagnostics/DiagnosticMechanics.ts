@@ -10,6 +10,26 @@ export interface DiagnosticMechanicalProfile {
   readonly rateErrorSecondsPerDay: number;
 }
 
+/**
+ * Mutable domain state for one deterministic training scenario.
+ * Values are simulated scenario parameters, not measurements from real hardware.
+ */
+export interface DiagnosticMechanicalState {
+  readonly caseId: string;
+  readonly pivotBreakawayTorque: number;
+  readonly bearingContamination: number;
+  readonly needleRadialRunout: number;
+  readonly pivotEccentricity: number;
+  readonly toothProfileLoss: number;
+  readonly transmissionContinuity: number;
+  readonly rateDeviation: number;
+  readonly regulatorClearance: number;
+  readonly ringRadialRunout: number;
+  readonly concentricityDeviation: number;
+  readonly ringBreakawayTorque: number;
+  readonly trackContamination: number;
+}
+
 export interface DiagnosticMechanicalReading {
   readonly label: string;
   readonly value: number;
@@ -17,19 +37,6 @@ export interface DiagnosticMechanicalReading {
   readonly reference: string;
   readonly status: 'out-of-tolerance' | 'in-tolerance';
 }
-
-/**
- * Deterministic fault parameters for the diagnostic training scenarios.
- * These are simulated instrument readings, not measurements from physical hardware.
- */
-const CASE_EVIDENCE: Readonly<Record<string, readonly string[]>> = {
-  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit'],
-  'compass-axis-alignment': ['needle-wobble', 'pivot-offset'],
-  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption'],
-  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact'],
-  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset'],
-  'astrolabe-ring-friction': ['ring-binding', 'track-residue'],
-};
 
 const PROFILES: Readonly<Record<string, DiagnosticMechanicalProfile>> = {
   'compass-bearing-friction': {
@@ -64,31 +71,117 @@ const PROFILES: Readonly<Record<string, DiagnosticMechanicalProfile>> = {
   },
 };
 
+const EVIDENCE_BY_CASE: Readonly<Record<string, readonly string[]>> = {
+  'compass-bearing-friction': ['needle-resistance', 'bearing-deposit'],
+  'compass-axis-alignment': ['needle-wobble', 'pivot-offset'],
+  'pocket-watch-transmission-wear': ['tooth-wear', 'train-interruption'],
+  'pocket-watch-regulation-drift': ['rate-drift', 'spring-contact'],
+  'astrolabe-axis-alignment': ['ring-wobble', 'central-axis-offset'],
+  'astrolabe-ring-friction': ['ring-binding', 'track-residue'],
+};
+
+function isWithinTolerance(evidenceId: string, value: number): boolean {
+  switch (evidenceId) {
+    case 'needle-resistance': return value <= 0.6;
+    case 'bearing-deposit': return value <= 5;
+    case 'needle-wobble': return value <= 0.05;
+    case 'pivot-offset': return value <= 0.04;
+    case 'tooth-wear': return value <= 3;
+    case 'train-interruption': return value >= 98;
+    case 'rate-drift': return Math.abs(value) <= 5;
+    case 'spring-contact': return value >= 0.25 && value <= 0.45;
+    case 'ring-wobble': return value <= 0.05;
+    case 'central-axis-offset': return value <= 0.04;
+    case 'ring-binding': return value <= 0.7;
+    case 'track-residue': return value <= 5;
+    default: return false;
+  }
+}
+
 export function getDiagnosticMechanicalProfile(caseId: string): DiagnosticMechanicalProfile | null {
   return PROFILES[caseId] ?? null;
 }
 
+export function createDiagnosticMechanicalState(caseId: string): DiagnosticMechanicalState | null {
+  const profile = getDiagnosticMechanicalProfile(caseId);
+  if (!profile) return null;
+
+  const needleRunout = Number((profile.needleWobbleRadians * 2.4).toFixed(3));
+  return {
+    caseId,
+    pivotBreakawayTorque: caseId === 'compass-bearing-friction' ? 2.8 : 0.2,
+    bearingContamination: caseId === 'compass-bearing-friction' ? 34 : 0,
+    needleRadialRunout: caseId === 'compass-axis-alignment' ? needleRunout : 0.02,
+    pivotEccentricity: caseId === 'compass-axis-alignment' ? 0.31 : 0.02,
+    toothProfileLoss: caseId === 'pocket-watch-transmission-wear' ? 23 : 0,
+    transmissionContinuity: profile.gearContinuity * 100,
+    rateDeviation: profile.rateErrorSecondsPerDay,
+    regulatorClearance: caseId === 'pocket-watch-regulation-drift' ? 0.12 : 0.32,
+    ringRadialRunout: profile.ringRunoutMm,
+    concentricityDeviation: caseId === 'astrolabe-axis-alignment' ? 0.42 : 0.02,
+    ringBreakawayTorque: caseId === 'astrolabe-ring-friction' ? 3.1 : 0.4,
+    trackContamination: caseId === 'astrolabe-ring-friction' ? 29 : 0,
+  };
+}
+
+/** Apply a completed workshop operation to the domain state, not to display readings. */
+export function applyDiagnosticMechanicalIntervention(
+  state: DiagnosticMechanicalState,
+  interventionId: string,
+): DiagnosticMechanicalState {
+  switch (interventionId) {
+    case 'clean-bearing':
+      return { ...state, bearingContamination: 0 };
+    case 'lubricate-bearing':
+      return { ...state, pivotBreakawayTorque: 0.35 };
+    case 'realign-axis':
+      return { ...state, needleRadialRunout: 0.02, pivotEccentricity: 0.02 };
+    case 'replace-worn-gear':
+      return { ...state, toothProfileLoss: 0, transmissionContinuity: 100 };
+    case 'adjust-regulator':
+      return { ...state, rateDeviation: 2.4, regulatorClearance: 0.32 };
+    case 'realign-concentric-axis':
+      return { ...state, ringRadialRunout: 0.03, concentricityDeviation: 0.03 };
+    case 'clean-ring-track':
+      return { ...state, trackContamination: 0 };
+    case 'lubricate-ring-bearing':
+      return { ...state, ringBreakawayTorque: 0.4 };
+    default:
+      return state;
+  }
+}
+
+/**
+ * Derive a displayed reading from the current mechanical state.
+ * The optional state parameter preserves the original two-argument API.
+ */
 export function measureDiagnosticEvidence(
   caseId: string,
   evidenceId: string,
+  state: DiagnosticMechanicalState | null = createDiagnosticMechanicalState(caseId),
 ): DiagnosticMechanicalReading | null {
-  const profile = getDiagnosticMechanicalProfile(caseId);
-  if (!profile || !CASE_EVIDENCE[caseId]?.includes(evidenceId)) return null;
+  if (!state || state.caseId !== caseId || !EVIDENCE_BY_CASE[caseId]?.includes(evidenceId)) return null;
 
-  const readings: Record<string, DiagnosticMechanicalReading> = {
-    'needle-resistance': { label: 'Pivot breakaway torque', value: 2.8, unit: 'mN·m', reference: '≤ 0.6 mN·m', status: 'out-of-tolerance' },
-    'bearing-deposit': { label: 'Bearing contamination', value: 34, unit: '%', reference: '≤ 5 %', status: 'out-of-tolerance' },
-    'needle-wobble': { label: 'Needle radial runout', value: Number((profile.needleWobbleRadians * 2.4).toFixed(3)), unit: 'mm', reference: '≤ 0.05 mm', status: 'out-of-tolerance' },
-    'pivot-offset': { label: 'Pivot eccentricity', value: 0.31, unit: 'mm', reference: '≤ 0.04 mm', status: 'out-of-tolerance' },
-    'tooth-wear': { label: 'Effective tooth profile loss', value: 23, unit: '%', reference: '≤ 3 %', status: 'out-of-tolerance' },
-    'train-interruption': { label: 'Transmission continuity', value: Number((profile.gearContinuity * 100).toFixed(1)), unit: '%', reference: '≥ 98 %', status: 'out-of-tolerance' },
-    'rate-drift': { label: 'Rate deviation', value: profile.rateErrorSecondsPerDay, unit: 's/day', reference: '≤ ±5 s/day', status: 'out-of-tolerance' },
-    'spring-contact': { label: 'Regulator clearance', value: 0.12, unit: 'mm', reference: '0.25–0.45 mm', status: 'out-of-tolerance' },
-    'ring-wobble': { label: 'Ring radial runout', value: profile.ringRunoutMm, unit: 'mm', reference: '≤ 0.05 mm', status: 'out-of-tolerance' },
-    'central-axis-offset': { label: 'Concentricity deviation', value: profile.ringRunoutMm, unit: 'mm', reference: '≤ 0.04 mm', status: 'out-of-tolerance' },
-    'ring-binding': { label: 'Ring breakaway torque', value: 3.1, unit: 'mN·m', reference: '≤ 0.7 mN·m', status: 'out-of-tolerance' },
-    'track-residue': { label: 'Track contamination', value: 29, unit: '%', reference: '≤ 5 %', status: 'out-of-tolerance' },
+  const measurements: Readonly<Record<string, { label: string; value: number; unit: string; reference: string }>> = {
+    'needle-resistance': { label: 'Pivot breakaway torque', value: state.pivotBreakawayTorque, unit: 'mN·m', reference: '≤ 0.6 mN·m' },
+    'bearing-deposit': { label: 'Bearing contamination', value: state.bearingContamination, unit: '%', reference: '≤ 5 %' },
+    'needle-wobble': { label: 'Needle radial runout', value: state.needleRadialRunout, unit: 'mm', reference: '≤ 0.05 mm' },
+    'pivot-offset': { label: 'Pivot eccentricity', value: state.pivotEccentricity, unit: 'mm', reference: '≤ 0.04 mm' },
+    'tooth-wear': { label: 'Effective tooth profile loss', value: state.toothProfileLoss, unit: '%', reference: '≤ 3 %' },
+    'train-interruption': { label: 'Transmission continuity', value: state.transmissionContinuity, unit: '%', reference: '≥ 98 %' },
+    'rate-drift': { label: 'Rate deviation', value: state.rateDeviation, unit: 's/day', reference: '≤ ±5 s/day' },
+    'spring-contact': { label: 'Regulator clearance', value: state.regulatorClearance, unit: 'mm', reference: '0.25–0.45 mm' },
+    'ring-wobble': { label: 'Ring radial runout', value: state.ringRadialRunout, unit: 'mm', reference: '≤ 0.05 mm' },
+    'central-axis-offset': { label: 'Concentricity deviation', value: state.concentricityDeviation, unit: 'mm', reference: '≤ 0.04 mm' },
+    'ring-binding': { label: 'Ring breakaway torque', value: state.ringBreakawayTorque, unit: 'mN·m', reference: '≤ 0.7 mN·m' },
+    'track-residue': { label: 'Track contamination', value: state.trackContamination, unit: '%', reference: '≤ 5 %' },
   };
 
-  return readings[evidenceId] ?? null;
+  const measurement = measurements[evidenceId];
+  if (!measurement || !Number.isFinite(measurement.value)) return null;
+  return {
+    ...measurement,
+    value: Number(measurement.value.toFixed(3)),
+    status: isWithinTolerance(evidenceId, measurement.value) ? 'in-tolerance' : 'out-of-tolerance',
+  };
 }
