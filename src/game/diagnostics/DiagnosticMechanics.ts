@@ -124,6 +124,35 @@ export function createDiagnosticMechanicalState(caseId: string): DiagnosticMecha
   };
 }
 
+/** Build the scene motion profile from the same domain state used by diagnostic readings. */
+export function getDiagnosticMechanicalProfileForState(
+  state: DiagnosticMechanicalState,
+): DiagnosticMechanicalProfile | null {
+  const baseline = getDiagnosticMechanicalProfile(state.caseId);
+  if (!baseline) return null;
+
+  const bearingRestored = state.bearingContamination <= 5 && state.pivotBreakawayTorque <= 0.6;
+  const ringBearingRestored = state.trackContamination <= 5 && state.ringBreakawayTorque <= 0.7;
+
+  return {
+    ...baseline,
+    faultFamily: state.caseId === 'astrolabe-ring-friction' && ringBearingRestored
+      ? 'alignment'
+      : baseline.faultFamily,
+    needleDamping: state.caseId === 'compass-bearing-friction' && bearingRestored
+      ? 0.95
+      : baseline.needleDamping,
+    needleWobbleRadians: state.caseId === 'compass-axis-alignment'
+      ? state.needleRadialRunout / 2.4
+      : baseline.needleWobbleRadians,
+    gearContinuity: state.transmissionContinuity / 100,
+    ringRunoutMm: state.caseId === 'astrolabe-ring-friction' && ringBearingRestored
+      ? 0
+      : state.ringRadialRunout,
+    rateErrorSecondsPerDay: state.rateDeviation,
+  };
+}
+
 /** Apply a completed workshop operation to the domain state, not to display readings. */
 export function applyDiagnosticMechanicalIntervention(
   state: DiagnosticMechanicalState,
