@@ -722,7 +722,7 @@ export class ChronoforgeScene {
   }
 
   private getPocketWatchPivotTargets(): THREE.Object3D[] {
-    return ['pivot-01', 'pivot-02', 'pivot-03', 'balance-pivot'].map((componentId) => this.requirePocketWatchComponent(componentId));
+    return ['pivot-01', 'pivot-02', 'pivot-03', 'hand-pivot', 'balance-pivot'].map((componentId) => this.requirePocketWatchComponent(componentId));
   }
 
   private syncInstrumentComponentDebugData(): void {
@@ -918,16 +918,35 @@ export class ChronoforgeScene {
       this.dynamicGroup.add(drop);
       this.pivots.push({ mesh: jewel, dropMesh: drop, oiled: false });
       if (kind === 'compass') this.bindCompassComponent('needle-pivot', jewel);
-      if (kind === 'pocket_watch') this.bindPocketWatchComponent('balance-pivot', jewel);
+      if (kind === 'pocket_watch') this.bindPocketWatchComponent('hand-pivot', jewel);
     }
 
     if (kind === 'pocket_watch') {
+      const balancePosition = this.blueprint.balancePivotPosition;
+      if (!balancePosition) throw new Error('Pocket-watch blueprint is missing its balance pivot position.');
+      const balancePivot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 0.045, 20),
+        new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 }),
+      );
+      balancePivot.name = 'pocket-watch-balance-pivot';
+      balancePivot.position.set(...balancePosition);
+      balancePivot.userData = { role: 'pivot', index: this.pivots.length };
+      this.dynamicGroup.add(balancePivot);
+      const balanceOilDrop = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 14, 10),
+        new THREE.MeshPhysicalMaterial({ color: '#f5b841', transparent: true, opacity: 0.88, roughness: 0.05 }),
+      );
+      balanceOilDrop.position.set(balancePosition[0], balancePosition[1] + 0.03, balancePosition[2]);
+      balanceOilDrop.scale.setScalar(0.01);
+      this.dynamicGroup.add(balanceOilDrop);
+      this.pivots.push({ mesh: balancePivot, dropMesh: balanceOilDrop, oiled: false });
+      this.bindPocketWatchComponent('balance-pivot', balancePivot);
       // A real balance assembly replaces the former contract-only placeholder.
       // Its rim and spokes oscillate around the central jewel; the regulator fork
       // remains a child of the stable balance-wheel component frame.
       this.balanceWheelGroup = new THREE.Group();
       this.balanceWheelGroup.name = 'pocket-watch-balance-wheel';
-      this.balanceWheelGroup.position.set(0, 0.69, 0);
+      this.balanceWheelGroup.position.set(...balancePosition);
       const balanceRim = new THREE.Mesh(
         new THREE.TorusGeometry(0.36, 0.035, 8, 48),
         this.steelMat,
@@ -952,7 +971,7 @@ export class ChronoforgeScene {
         new THREE.MeshStandardMaterial({ color: '#d9534f', metalness: 0.55, roughness: 0.3 }),
       );
       this.regulatorLever.name = 'regulator-lever';
-      this.regulatorLever.position.set(0.29, 0.735, 0.08);
+      this.regulatorLever.position.set(balancePosition[0] + 0.29, balancePosition[1] + 0.045, balancePosition[2] + 0.08);
       this.regulatorLever.rotation.y = 0.52;
       this.regulatorLever.userData = { role: 'regulator', calibrationStep: 0 };
       this.regulatorLever.castShadow = true;
