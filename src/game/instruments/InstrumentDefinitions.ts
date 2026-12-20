@@ -60,10 +60,18 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
   if (kind === 'pocket_watch') {
     components.push(
       { id: 'mainspring', kind: 'spring', parentId: 'plate', removable: true },
+      { id: 'hand-pivot', kind: 'pivot', parentId: 'plate', removable: false },
       { id: 'balance-pivot', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'balance-wheel', kind: 'regulator', parentId: 'plate', pivotId: 'balance-pivot', removable: true },
+      { id: 'balance-wheel', kind: 'balance-wheel', parentId: 'plate', pivotId: 'balance-pivot', removable: true },
+      { id: 'regulator-fork', kind: 'regulator', parentId: 'plate', removable: false },
+      { id: 'watch-hands', kind: 'needle', parentId: 'plate', pivotId: 'hand-pivot', removable: false },
     );
-    constraints.push({ id: 'balance-axis', kind: 'revolute', componentIds: ['balance-wheel', 'balance-pivot'], axis: AXIS_Y });
+    operations.push({ id: 'pocket-watch-adjust-regulator', kind: 'calibrate', targetComponentIds: ['balance-wheel', 'regulator-fork'] });
+    constraints.push(
+      { id: 'balance-axis', kind: 'revolute', componentIds: ['balance-wheel', 'balance-pivot'], axis: AXIS_Y },
+      { id: 'watch-hands-axis', kind: 'revolute', componentIds: ['watch-hands', 'hand-pivot'], axis: AXIS_Y },
+      { id: 'regulator-fork-axis', kind: 'revolute', componentIds: ['regulator-fork', 'plate'], axis: AXIS_Y },
+    );
   }
 
   if (kind === 'astrolabe') {

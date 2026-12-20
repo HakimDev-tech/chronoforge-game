@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { validateInstrumentDefinition, assertValidInstrumentDefinition } from '../src/domain/instruments/InstrumentContracts.ts';
 import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitions.ts';
+import { POCKET_WATCH_COMPONENT_IDS } from '../src/game/instruments/PocketWatchComponentIds.ts';
 
 const assetManifest = JSON.parse(await readFile(new URL('../assets/manifest.json', import.meta.url), 'utf8'));
 
@@ -41,6 +42,27 @@ test('bearing operations include every instrument pivot, including specialized p
     assert.deepEqual([...clean.targetComponentIds].sort(), pivotIds);
     assert.deepEqual([...lubricate.targetComponentIds].sort(), pivotIds);
   }
+});
+
+test('pocket-watch contract and stable scene registry agree on every mechanical component', () => {
+  const definition = RELEASE_INSTRUMENTS.pocket_watch;
+  const contractIds = definition.components.map((component) => component.id).sort();
+  assert.deepEqual([...POCKET_WATCH_COMPONENT_IDS].sort(), contractIds);
+  assert.equal(definition.components.find((component) => component.id === 'mainspring')?.kind, 'spring');
+  assert.equal(definition.components.find((component) => component.id === 'balance-pivot')?.kind, 'pivot');
+  const balanceWheel = definition.components.find((component) => component.id === 'balance-wheel');
+  assert.equal(balanceWheel?.kind, 'balance-wheel');
+  assert.equal(balanceWheel?.pivotId, 'balance-pivot');
+  const regulatorFork = definition.components.find((component) => component.id === 'regulator-fork');
+  assert.equal(regulatorFork?.kind, 'regulator');
+  assert.equal(regulatorFork?.parentId, 'plate');
+  assert.ok(definition.constraints.some((constraint) => constraint.id === 'regulator-fork-axis' && constraint.kind === 'revolute'));
+  assert.ok(definition.operations.some((operation) => operation.id === 'pocket-watch-adjust-regulator' && operation.kind === 'calibrate' && operation.targetComponentIds.includes('regulator-fork')));
+  const watchHands = definition.components.find((component) => component.id === 'watch-hands');
+  assert.equal(watchHands?.kind, 'needle');
+  assert.equal(watchHands?.pivotId, 'hand-pivot');
+  assert.ok(definition.components.some((component) => component.id === 'hand-pivot' && component.kind === 'pivot'));
+  assert.ok(definition.constraints.some((constraint) => constraint.id === 'watch-hands-axis'));
 });
 
 test('instrument contracts preserve distinct mechanical identities', () => {

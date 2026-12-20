@@ -1,4 +1,4 @@
-export type InstrumentComponentKind = 'root' | 'case' | 'plate' | 'gear' | 'pivot' | 'needle' | 'spring' | 'regulator' | 'ring';
+export type InstrumentComponentKind = 'root' | 'case' | 'plate' | 'gear' | 'pivot' | 'needle' | 'spring' | 'regulator' | 'balance-wheel' | 'ring';
 export type InstrumentConstraintKind = 'fixed' | 'revolute' | 'coaxial' | 'gear-mesh';
 export type InstrumentOperationKind = 'inspect' | 'remove' | 'clean' | 'lubricate' | 'replace' | 'assemble' | 'align' | 'calibrate';
 

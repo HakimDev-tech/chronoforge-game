@@ -74,6 +74,17 @@ test('WebGL initialization failure exposes recovery UI without disabling the HUD
   await expect(page.locator('#credits-value')).toBeVisible();
 });
 
+test('pocket watch binds its real gear train, mainspring, central pivot and balance regulator by stable IDs', async ({ page }) => {
+  await seedCompletedOrders(page, 1); // Order 2 is the pocket watch.
+  await page.goto('/');
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(canvas).toHaveAttribute(
+    'data-instrument-component-ids',
+    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,hand-pivot,mainspring,pivot-01,pivot-02,pivot-03,plate,regulator-fork,root,watch-hands',
+  );
+  await expect(page.locator('#runtime-error')).toBeHidden();
+});
+
 test('compass diagnostic requires real 3D inspection, evidence-based diagnosis and mechanical repair', async ({ page }) => {
   // Full desktop restoration and test-bench flow now exceeds the 30s suite default in CI.
   // Preserve every interaction/assertion while giving this scenario a realistic execution budget.
@@ -231,6 +242,10 @@ test('pocket watch diagnostic uses real 3D evidence and unlocks the correct tran
   await seedCompletedOrders(page, 6); // Order 7 selects the first pocket-watch diagnostic case.
   await page.goto('/');
   const panel = page.locator('#diagnostic-panel');
+  await expect(page.locator('#canvas-container canvas')).toHaveAttribute(
+    'data-instrument-component-ids',
+    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,hand-pivot,mainspring,pivot-01,pivot-02,pivot-03,plate,regulator-fork,root,watch-hands',
+  );
   await expect(panel).toBeVisible();
   await expect(panel).toContainText(/Montre de poche|Pocket Watch|ساعة جيب/i);
 

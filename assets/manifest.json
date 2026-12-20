@@ -28,7 +28,7 @@
       "status": "planned",
       "glb": null,
       "metadataFile": null,
-      "expectedPivotIds": ["pivot-01", "pivot-02", "pivot-03", "balance-pivot"],
+      "expectedPivotIds": ["pivot-01", "pivot-02", "pivot-03", "hand-pivot", "balance-pivot"],
       "provenance": {
         "source": "original-authored",
         "creator": "HK Labs / CHRONOFORGE",
