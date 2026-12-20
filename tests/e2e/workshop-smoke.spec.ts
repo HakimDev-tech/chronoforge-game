@@ -155,7 +155,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await page.mouse.move(centerX, centerY);
   await page.mouse.down();
   for (let sample = 1; sample <= 8; sample += 1) {
-    await page.mouse.move(centerX + sample * 0.1, centerY + sample * 0.1, { steps: 1 });
+    await page.mouse.move(centerX + sample * 1, centerY + sample * 1, { steps: 1 });
   }
   await page.mouse.up();
 
@@ -250,7 +250,7 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
   await page.mouse.move(ringPoint.x, ringPoint.y);
   await page.mouse.down();
   for (let sample = 1; sample <= 8; sample += 1) {
-    await page.mouse.move(ringPoint.x + sample * 0.1, ringPoint.y + sample * 0.1, { steps: 1 });
+    await page.mouse.move(ringPoint.x + sample * 1, ringPoint.y + sample * 1, { steps: 1 });
   }
   await page.mouse.up();
 
@@ -263,5 +263,5 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
   await expect(panel.locator('[data-action="continue-restoration"]')).toBeVisible();
   await panel.locator('[data-action="continue-restoration"]').click();
   await expect(panel).toBeHidden();
-  await expect(page.locator('#hint-text')).toContainText(/dévisser|unscrew|فك/i);
+  await expect(page.locator('#hint-text')).toContainText(/tournevis|driver|مفك/i);
 });
