@@ -15,7 +15,6 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   const walnutLight = new THREE.MeshStandardMaterial({ color: '#513727', roughness: 0.7, metalness: 0.03 });
   const walnutDark = new THREE.MeshStandardMaterial({ color: '#211711', roughness: 0.82, metalness: 0.02 });
   const plaster = new THREE.MeshStandardMaterial({ color: '#827565', roughness: 0.94, metalness: 0 });
-  const shadowGap = new THREE.MeshStandardMaterial({ color: '#171713', roughness: 0.92, metalness: 0 });
   const brass = new THREE.MeshStandardMaterial({ color: '#9b7940', roughness: 0.38, metalness: 0.78 });
   const brassHighlight = new THREE.MeshStandardMaterial({ color: '#c6a365', roughness: 0.3, metalness: 0.82 });
   const darkSteel = new THREE.MeshStandardMaterial({ color: '#30383a', roughness: 0.46, metalness: 0.72 });
