@@ -666,6 +666,11 @@ diagnosticPanel.addEventListener('click', (event) => {
       return;
     }
     const armed = scene?.armDiagnosticRepair(interventionId, (completedId) => {
+      if (import.meta.env.DEV) {
+        const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+        canvas?.removeAttribute('data-diagnostic-repair-target-x');
+        canvas?.removeAttribute('data-diagnostic-repair-target-y');
+      }
       if (!diagnosticRepairSession) return;
       const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
       if (result.accepted) {
@@ -681,6 +686,19 @@ diagnosticPanel.addEventListener('click', (event) => {
       return;
     }
     diagnosticRepairArmed = interventionId;
+    if (import.meta.env.DEV) {
+      const evidenceId = interventionId === 'clean-ring-track' || interventionId === 'lubricate-ring-bearing'
+        ? 'track-residue'
+        : interventionId === 'clean-bearing' || interventionId === 'lubricate-bearing'
+          ? 'bearing-deposit'
+          : null;
+      const point = evidenceId ? scene?.getDiagnosticInspectionPoint(evidenceId) : null;
+      const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+      if (point && canvas) {
+        canvas.dataset.diagnosticRepairTargetX = String(point.x);
+        canvas.dataset.diagnosticRepairTargetY = String(point.y);
+      }
+    }
     selectTool(DIAGNOSTIC_REPAIR_TOOLS[interventionId] ?? 'tweezers');
     renderDiagnosticPanel();
   } else if (target.dataset.benchStep && diagnosticRepairSession?.status === 'verified' && diagnosticTestBench) {
