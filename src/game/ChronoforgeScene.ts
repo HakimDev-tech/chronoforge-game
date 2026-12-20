@@ -940,19 +940,24 @@ export class ChronoforgeScene {
       balanceSpokeB.castShadow = true;
       const balanceHub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.045, 20), this.darkBrassMat);
       balanceHub.castShadow = true;
-      const regulatorFork = new THREE.Mesh(
+      this.balanceWheelGroup.add(balanceRim, balanceSpokeA, balanceSpokeB, balanceHub);
+      this.dynamicGroup.add(this.balanceWheelGroup);
+      this.bindPocketWatchComponent('balance-wheel', this.balanceWheelGroup);
+
+      // The regulator fork is anchored to the plate, not parented to the
+      // oscillating balance wheel. Its own stable ID keeps repair interaction
+      // separate from the moving balance assembly.
+      this.regulatorLever = new THREE.Mesh(
         new THREE.BoxGeometry(0.045, 0.04, 0.42),
         new THREE.MeshStandardMaterial({ color: '#d9534f', metalness: 0.55, roughness: 0.3 }),
       );
-      regulatorFork.name = 'regulator-lever';
-      regulatorFork.position.set(0.29, 0.045, 0.08);
-      regulatorFork.rotation.y = 0.52;
-      regulatorFork.userData = { role: 'regulator', calibrationStep: 0 };
-      regulatorFork.castShadow = true;
-      this.balanceWheelGroup.add(balanceRim, balanceSpokeA, balanceSpokeB, balanceHub, regulatorFork);
-      this.regulatorLever = regulatorFork;
-      this.dynamicGroup.add(this.balanceWheelGroup);
-      this.bindPocketWatchComponent('balance-wheel', this.balanceWheelGroup);
+      this.regulatorLever.name = 'regulator-lever';
+      this.regulatorLever.position.set(0.29, 0.735, 0.08);
+      this.regulatorLever.rotation.y = 0.52;
+      this.regulatorLever.userData = { role: 'regulator', calibrationStep: 0 };
+      this.regulatorLever.castShadow = true;
+      this.dynamicGroup.add(this.regulatorLever);
+      this.bindPocketWatchComponent('regulator-fork', this.regulatorLever);
     }
 
     this.needleGroup.position.set(0, 0.72, 0);
@@ -1102,7 +1107,7 @@ export class ChronoforgeScene {
     });
     if (this.regulatorLever) {
       const springContact = caseId === 'pocket-watch-regulation-drift';
-      this.regulatorLever.position.y = springContact ? 0.025 : 0.045;
+      this.regulatorLever.position.y = springContact ? 0.675 : 0.69;
       const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
       material.color.set(springContact ? '#e0a13a' : '#d9534f');
     }
@@ -1413,7 +1418,7 @@ export class ChronoforgeScene {
         const target = this.regulatorLever ? hit([this.regulatorLever]) : null;
         if (!target || !this.regulatorLever) return true;
         this.regulatorLever.userData.calibrationStep = 3;
-        this.regulatorLever.position.y = this.blueprint.kind === 'pocket_watch' ? 0.045 : 0.69;
+        this.regulatorLever.position.y = 0.69;
         this.regulatorLever.rotation.y = 0;
         (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
         this.calibrated = true;
@@ -1508,7 +1513,7 @@ export class ChronoforgeScene {
         ? ['gear-01', 'gear-02', 'gear-03'].map((id) => this.requirePocketWatchComponent(id))
         : this.gearAssemblies.map((assembly) => assembly.gear),
       'spring-contact': this.blueprint.kind === 'pocket_watch'
-        ? [this.requirePocketWatchComponent('mainspring'), this.requirePocketWatchComponent('balance-wheel')]
+        ? [this.requirePocketWatchComponent('mainspring'), this.requirePocketWatchComponent('balance-wheel'), this.requirePocketWatchComponent('regulator-fork')]
         : [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
       'ring-wobble': this.alignmentRings,
       'ring-binding': this.alignmentRings,
