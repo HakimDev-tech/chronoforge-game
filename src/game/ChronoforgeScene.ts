@@ -967,11 +967,19 @@ export class ChronoforgeScene {
       // oscillating balance wheel. Its own stable ID keeps repair interaction
       // separate from the moving balance assembly.
       this.regulatorLever = new THREE.Mesh(
-        new THREE.BoxGeometry(0.045, 0.04, 0.42),
+        new THREE.BoxGeometry(0.045, 0.04, 0.28),
         new THREE.MeshStandardMaterial({ color: '#d9534f', metalness: 0.55, roughness: 0.3 }),
       );
       this.regulatorLever.name = 'regulator-lever';
-      this.regulatorLever.position.set(balancePosition[0] + 0.29, balancePosition[1] + 0.045, balancePosition[2] + 0.08);
+      const forkProngMaterial = this.regulatorLever.material;
+      const forkProngA = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.16), forkProngMaterial);
+      const forkProngB = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.16), forkProngMaterial);
+      forkProngA.position.set(-0.075, 0, 0.18);
+      forkProngB.position.set(0.075, 0, 0.18);
+      forkProngA.castShadow = true;
+      forkProngB.castShadow = true;
+      this.regulatorLever.add(forkProngA, forkProngB);
+      this.regulatorLever.position.set(balancePosition[0] + 0.29, balancePosition[1] + 0.045, balancePosition[2] - 0.02);
       this.regulatorLever.rotation.y = 0.52;
       this.regulatorLever.userData = { role: 'regulator', calibrationStep: 0 };
       this.regulatorLever.castShadow = true;
@@ -1233,7 +1241,9 @@ export class ChronoforgeScene {
       'verify-mesh': this.replacementGear
         ? [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.replacementGear]
         : [],
-      'adjust-regulator': this.regulatorLever ? [this.regulatorLever] : [],
+      'adjust-regulator': this.blueprint.kind === 'pocket_watch'
+        ? [this.requirePocketWatchComponent('regulator-fork')]
+        : this.regulatorLever ? [this.regulatorLever] : [],
       'realign-concentric-axis': this.alignmentRings,
       'calibrate-rings': this.alignmentRings,
       'clean-ring-track': this.alignmentRings,
@@ -1440,7 +1450,10 @@ export class ChronoforgeScene {
         return true;
       }
       case 'adjust-regulator': {
-        const target = this.regulatorLever ? hit([this.regulatorLever]) : null;
+        const regulatorTarget = this.blueprint.kind === 'pocket_watch'
+          ? this.requirePocketWatchComponent('regulator-fork')
+          : this.regulatorLever;
+        const target = regulatorTarget ? hit([regulatorTarget]) : null;
         if (!target || !this.regulatorLever) return true;
         this.regulatorLever.userData.calibrationStep = 3;
         this.regulatorLever.position.y = 0.69;
