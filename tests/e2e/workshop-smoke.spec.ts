@@ -293,7 +293,7 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
 });
 
 test('compass axis alignment repair resolves the live needle and pivots through stable component IDs', async ({ page }) => {
-  await seedCompletedOrders(page, 1); // Order 2 selects the compass axis-alignment case.
+  await seedCompletedOrders(page, 5); // Order 6 selects the second compass diagnostic case.
   await page.goto('/');
   const panel = page.locator('#diagnostic-panel');
   const canvas = page.locator('#canvas-container canvas');
