@@ -271,6 +271,7 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
   const canvas = page.locator('#canvas-container canvas');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText(/Astrolabe|astrolabe|أسطرلاب/i);
+  await expect(canvas).toHaveAttribute('data-instrument-component-ids', 'case,gear-01,gear-02,gear-03,gear-04,gear-05,pivot-01,pivot-02,pivot-03,pivot-04,pivot-05,plate,ring-01,ring-02,ring-03,ring-pivot-01,ring-pivot-02,ring-pivot-03,root');
 
   const ringPoint = await inspect3DTarget(page, panel, 'ring-binding', false);
   await inspect3DTarget(page, panel, 'track-residue', true);
