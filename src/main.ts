@@ -631,18 +631,22 @@ diagnosticPanel.addEventListener('click', (event) => {
       diagnosticMeasurements.set(inspectedId, measurement);
       diagnosticSession = recordEvidence(diagnosticSession!, inspectedId);
       diagnosticInspectionPending = null;
-      const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
-      canvas?.removeAttribute('data-diagnostic-target-x');
-      canvas?.removeAttribute('data-diagnostic-target-y');
+      if (import.meta.env.DEV) {
+        const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+        canvas?.removeAttribute('data-diagnostic-target-x');
+        canvas?.removeAttribute('data-diagnostic-target-y');
+      }
       renderDiagnosticPanel();
     }) ?? false;
     if (armed) {
       diagnosticInspectionPending = evidenceId;
-      const point = scene?.getDiagnosticInspectionPoint(evidenceId);
-      const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
-      if (point && canvas) {
-        canvas.dataset.diagnosticTargetX = String(point.x);
-        canvas.dataset.diagnosticTargetY = String(point.y);
+      if (import.meta.env.DEV) {
+        const point = scene?.getDiagnosticInspectionPoint(evidenceId);
+        const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+        if (point && canvas) {
+          canvas.dataset.diagnosticTargetX = String(point.x);
+          canvas.dataset.diagnosticTargetY = String(point.y);
+        }
       }
       renderDiagnosticPanel();
     }
