@@ -7,6 +7,13 @@ import { UPGRADE_DEFINITIONS } from './game/UpgradeDefinitions';
 import { AutomationSystem } from './game/AutomationSystem';
 import { MACHINE_DEFINITIONS, type MachineId } from './game/AutomationDefinitions';
 import { ChronoforgeScene, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
+import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
+import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
+import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
+import {
+  createDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
+  toggleIntervention, submitInterventionPlan, type DiagnosticSession,
+} from './game/diagnostics/DiagnosticSession';
 
 const I18N: Record<SupportedLang, Record<string, string>> = {
   fr: {
@@ -192,6 +199,7 @@ const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.to
 const runtimeErrorEl = document.getElementById('runtime-error') as HTMLElement;
 const runtimeRetryBtn = document.getElementById('runtime-retry') as HTMLButtonElement;
 const persistenceWarningEl = document.getElementById('persistence-warning') as HTMLElement;
+const diagnosticPanel = document.getElementById('diagnostic-panel') as HTMLElement;
 
 let lastSnapshot: GameSnapshot | null = null;
 
@@ -206,6 +214,7 @@ function applyTranslations(): void {
   });
   if (lastSnapshot) updateChecklist(lastSnapshot);
   updatePersistenceStatus();
+  renderDiagnosticPanel();
 }
 
 function updatePersistenceStatus(): void {
@@ -296,7 +305,144 @@ function updateChecklist(snap: GameSnapshot): void {
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
 }
 
+
+let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = null;
+let diagnosticSession: DiagnosticSession | null = null;
+
+function escapeDiagnosticText(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character] ?? character);
+}
+
+function beginDiagnosticForOrder(orderNumber: number): void {
+  const kind = getArtifactKindForOrder(orderNumber);
+  if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
+    activeDiagnosticCase = null;
+    diagnosticSession = null;
+    diagnosticPanel.hidden = true;
+    document.body.classList.remove('diagnostic-active');
+    return;
+  }
+
+  activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
+  diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
+  document.body.classList.add('diagnostic-active');
+  renderDiagnosticPanel();
+}
+
+function renderDiagnosticPanel(): void {
+  if (!diagnosticSession || !activeDiagnosticCase || diagnosticSession.phase === 'repair') {
+    diagnosticPanel.hidden = true;
+    return;
+  }
+
+  const copy = getDiagnosticCopy(saveState.lang);
+  const caseCopy = copy.cases[activeDiagnosticCase.id];
+  const session = diagnosticSession;
+  const observedCount = session.observedEvidenceIds.length;
+  const totalEvidence = activeDiagnosticCase.evidence.length;
+  const feedback = session.feedback ? copy.feedback[session.feedback] : '';
+  const feedbackTone = session.feedback === 'diagnosis-accepted' || session.feedback === 'plan-accepted'
+    ? 'success'
+    : session.feedback === 'diagnosis-incorrect' || session.feedback === 'plan-incorrect' || session.feedback === 'diagnosis-incomplete'
+      ? 'warning'
+      : 'neutral';
+
+  let stageMarkup = '';
+  if (session.phase === 'inspection') {
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>01</span><div><small>${copy.evidenceLabel}</small><p>${observedCount} / ${totalEvidence}</p></div></div>
+      <div class="diagnostic-evidence-list">
+        ${activeDiagnosticCase.evidence.map((evidence, index) => {
+          const itemCopy = caseCopy.evidence[evidence.id];
+          const observed = session.observedEvidenceIds.includes(evidence.id);
+          return `<article class="diagnostic-evidence ${observed ? 'is-observed' : ''}">
+            <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
+            <div class="diagnostic-evidence-copy">
+              <strong>${escapeDiagnosticText(itemCopy.action)}</strong>
+              ${observed ? `<p>${escapeDiagnosticText(itemCopy.result)}</p>` : '<small>—</small>'}
+            </div>
+            <button type="button" data-evidence="${evidence.id}" ${observed ? 'disabled' : ''}>${observed ? copy.observed : copy.runTest}</button>
+          </article>`;
+        }).join('')}
+      </div>
+      ${observedCount === totalEvidence ? `<p class="diagnostic-guidance">${copy.continueDiagnosis}</p>` : ''}
+    `;
+  } else if (session.phase === 'diagnosis') {
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>02</span><div><small>${copy.hypothesisLabel}</small><p>${observedCount} / ${totalEvidence}</p></div></div>
+      <div class="diagnostic-choice-list">
+        ${activeDiagnosticCase.hypotheses.map((hypothesis) => `
+          <button type="button" class="diagnostic-choice ${session.selectedHypothesisId === hypothesis.id ? 'is-selected' : ''}" data-hypothesis="${hypothesis.id}" aria-pressed="${session.selectedHypothesisId === hypothesis.id}">
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.hypotheses[hypothesis.faultFamily])}</span>
+          </button>`).join('')}
+      </div>
+      <button type="button" class="diagnostic-submit" data-action="submit-diagnosis" ${session.selectedHypothesisId ? '' : 'disabled'}>${copy.submitDiagnosis}</button>
+    `;
+  } else {
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>03</span><div><small>${copy.interventionLabel}</small><p>${session.selectedInterventionIds.length} ${copy.selected.toLowerCase()}</p></div></div>
+      <div class="diagnostic-choice-list">
+        ${activeDiagnosticCase.interventions.map((intervention) => `
+          <button type="button" class="diagnostic-choice diagnostic-intervention ${session.selectedInterventionIds.includes(intervention.id) ? 'is-selected' : ''}" data-intervention="${intervention.id}" aria-pressed="${session.selectedInterventionIds.includes(intervention.id)}">
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[intervention.id] ?? intervention.id)}</span>
+          </button>`).join('')}
+      </div>
+      <button type="button" class="diagnostic-submit" data-action="submit-plan">${copy.submitPlan}</button>
+    `;
+  }
+
+  diagnosticPanel.innerHTML = `
+    <div class="diagnostic-shell">
+      <header class="diagnostic-header">
+        <div><span class="diagnostic-eyebrow">${copy.eyebrow}</span><h1>${copy.title}</h1><p>${copy.intro}</p></div>
+        <div class="diagnostic-progress"><strong>${String(observedCount).padStart(2, '0')}</strong><span>/ ${String(totalEvidence).padStart(2, '0')}</span><small>${copy.progress}</small></div>
+      </header>
+      <div class="diagnostic-body">
+        <section class="diagnostic-brief">
+          <span class="diagnostic-overline">${copy.symptomLabel}</span>
+          <h2>${escapeDiagnosticText(caseCopy.title)}</h2>
+          <p>${escapeDiagnosticText(caseCopy.symptom)}</p>
+          <div class="diagnostic-case-id">CF / ${activeDiagnosticCase.id.toUpperCase()}</div>
+        </section>
+        <section class="diagnostic-workspace">${stageMarkup}</section>
+      </div>
+      <footer class="diagnostic-footer">
+        <span class="diagnostic-status-dot" data-tone="${feedbackTone}"></span>
+        <p aria-live="polite">${escapeDiagnosticText(feedback || copy.locked)}</p>
+      </footer>
+    </div>`;
+  diagnosticPanel.hidden = false;
+}
+
+diagnosticPanel.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target || !diagnosticSession) return;
+
+  if (target.dataset.evidence) diagnosticSession = recordEvidence(diagnosticSession, target.dataset.evidence);
+  else if (target.dataset.hypothesis) diagnosticSession = selectHypothesis(diagnosticSession, target.dataset.hypothesis);
+  else if (target.dataset.intervention) diagnosticSession = toggleIntervention(diagnosticSession, target.dataset.intervention);
+  else if (target.dataset.action === 'submit-diagnosis') diagnosticSession = submitDiagnosis(diagnosticSession);
+  else if (target.dataset.action === 'submit-plan') diagnosticSession = submitInterventionPlan(diagnosticSession);
+  else return;
+
+  if (diagnosticSession.phase === 'repair') {
+    diagnosticPanel.hidden = true;
+    document.body.classList.remove('diagnostic-active');
+    selectTool('screwdriver');
+    hintEl.textContent = saveState.lang === 'fr'
+      ? 'Diagnostic validé. Commencez la restauration du mécanisme.'
+      : saveState.lang === 'en'
+        ? 'Diagnosis validated. Begin restoring the mechanism.'
+        : 'تم اعتماد التشخيص. ابدأ ترميم الآلية.';
+    return;
+  }
+  renderDiagnosticPanel();
+});
+
 let scene: ChronoforgeScene | null = null;
+beginDiagnosticForOrder(saveState.ordersCompleted + 1);
 try {
   scene = new ChronoforgeScene(
     document.getElementById('canvas-container')!,
@@ -413,6 +559,7 @@ window.addEventListener('beforeunload', () => {
 });
 
 function selectTool(tool: ToolType): void {
+  if (diagnosticSession && diagnosticSession.phase !== 'repair') return;
   scene?.setTool(tool);
   toolButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tool === tool));
 }
@@ -454,6 +601,7 @@ langBtn.addEventListener('click', () => {
 
 nextOrderBtn.addEventListener('click', () => {
   certifiedOverlay.classList.add('hidden');
+  beginDiagnosticForOrder(saveState.ordersCompleted + 1);
   selectTool('screwdriver');
   scene?.resetOrder(saveState.ordersCompleted + 1);
 });

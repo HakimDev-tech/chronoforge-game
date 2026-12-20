@@ -39,12 +39,14 @@ export interface DiagnosticCase {
 export type DiagnosisResult =
   | { status: 'incomplete'; missingEvidence: EvidenceId[] }
   | { status: 'incorrect'; expectedFamily: FaultFamily }
+  | { status: 'invalid-hypothesis' }
   | { status: 'correct'; faultFamily: FaultFamily };
 
 export interface InterventionPlanResult {
   correct: boolean;
   missing: InterventionId[];
   unnecessary: InterventionId[];
+  duplicates: InterventionId[];
 }
 
 const CASES: readonly DiagnosticCase[] = [
@@ -187,6 +189,7 @@ export function getDiagnosticCase(caseId: string): DiagnosticCase | undefined {
 /** Stable case selection: the same instrument/order pair always resolves to the same case. */
 export function getDiagnosticCaseForOrder(instrument: DiagnosticInstrument, orderNumber: number): DiagnosticCase {
   const cases = listDiagnosticCases(instrument);
+  if (cases.length === 0) throw new RangeError(`No diagnostic cases are defined for instrument: ${instrument}`);
   const safeOrder = Number.isFinite(orderNumber) ? Math.max(1, Math.floor(orderNumber)) : 1;
   return cases[(safeOrder - 1) % cases.length];
 }
@@ -197,7 +200,7 @@ export function evaluateDiagnosis(
   observedEvidenceIds: readonly EvidenceId[],
 ): DiagnosisResult {
   const hypothesis = diagnosticCase.hypotheses.find((item) => item.id === selectedHypothesisId);
-  if (!hypothesis) return { status: 'incorrect', expectedFamily: diagnosticCase.hypotheses.find((item) => item.id === diagnosticCase.correctHypothesisId)!.faultFamily };
+  if (!hypothesis) return { status: 'invalid-hypothesis' };
 
   const observed = new Set(observedEvidenceIds);
   const missingEvidence = hypothesis.requiredEvidence.filter((id) => !observed.has(id));
@@ -217,9 +220,12 @@ export function evaluateInterventionPlan(
 ): InterventionPlanResult {
   const expected = new Set(diagnosticCase.correctInterventionIds);
   const selected = new Set(selectedInterventionIds);
+  const duplicates = selectedInterventionIds.filter((id, index) => selectedInterventionIds.indexOf(id) !== index);
+  const unnecessary = [...selected].filter((id) => !expected.has(id));
   return {
-    correct: expected.size === selected.size && [...expected].every((id) => selected.has(id)),
+    correct: duplicates.length === 0 && expected.size === selected.size && [...expected].every((id) => selected.has(id)),
     missing: [...expected].filter((id) => !selected.has(id)),
-    unnecessary: [...selected].filter((id) => !expected.has(id)),
+    unnecessary,
+    duplicates,
   };
 }
