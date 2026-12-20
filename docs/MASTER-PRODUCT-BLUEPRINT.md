@@ -427,7 +427,10 @@ Aucune cible FPS universelle ne doit être déclarée validée sans mesure sur a
 - smoke tests navigateur Chromium exécutés en CI : démarrage WebGL, présence du canvas, commandes HUD essentielles, changement FR/EN/AR et direction RTL, absence de débordement horizontal sur viewport mobile ;
 - test de fallback en forçant l'indisponibilité des contextes WebGL, avec vérification que le message d'erreur est visible et que le HUD reste utilisable ;
 - scénario E2E Chromium du premier cas boussole : la station de diagnostic laisse le canvas accessible au pointeur hors de son panneau, les tests cliquent des points projetés sur les pièces 3D ciblées (et non le centre arbitraire du canvas), les preuves ne sont enregistrées qu'après raycast sur les pièces 3D, une hypothèse erronée reste rejetée, le diagnostic exact déverrouille le plan, les deux interventions sont exécutées sur le mécanisme, le banc de test n'apparaît qu'après réparation conforme, ses mesures doivent réussir avant le transfert vers la restauration ;
-- les smoke tests et ce scénario E2E partiel ne valent pas validation complète du parcours de restauration : la calibration, l'assemblage final, la certification et les gestes multi-touch restent à couvrir par des scénarios dédiés et des essais manuels sur appareils réels ;
+- scénario E2E Chromium de la montre de poche : inspection 3D des profils de dents et de la continuité du rouage, diagnostic de transmission, puis validation du plan de remplacement et de vérification de l'engrènement ;
+- scénario E2E Chromium de l'astrolabe : inspection réelle des anneaux, diagnostic de frottement, nettoyage par échantillons de pointeur, lubrification, banc de contrôle des anneaux et transfert vers la restauration ; les points d'inspection des tores sont projetés sur leur surface, jamais au centre vide ;
+- tests de domaine de certification couvrant les six scénarios, les mesures runtime/géométriques, le refus d'un test avant assemblage complet, les essais incomplets, répétés, inconnus et inter-instruments ;
+- ces scénarios ne valent pas encore validation E2E de l'assemblage final complet, de la calibration finale et de l'écran de certification sur les trois instruments ; les gestes multi-touch et les performances restent à vérifier sur appareils réels ;
 - tests de fallback WebGL ;
 - tests manuels sur appareils réels.
 
