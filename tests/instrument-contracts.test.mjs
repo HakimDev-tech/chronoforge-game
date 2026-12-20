@@ -53,6 +53,10 @@ test('pocket-watch contract and stable scene registry agree on every mechanical 
   const balanceWheel = definition.components.find((component) => component.id === 'balance-wheel');
   assert.equal(balanceWheel?.kind, 'regulator');
   assert.equal(balanceWheel?.pivotId, 'balance-pivot');
+  const watchHands = definition.components.find((component) => component.id === 'watch-hands');
+  assert.equal(watchHands?.kind, 'needle');
+  assert.equal(watchHands?.pivotId, 'balance-pivot');
+  assert.ok(definition.constraints.some((constraint) => constraint.id === 'watch-hands-axis'));
 });
 
 test('instrument contracts preserve distinct mechanical identities', () => {
