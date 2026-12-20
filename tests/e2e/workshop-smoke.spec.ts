@@ -150,8 +150,17 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
 
   // Brush cleaning requires repeated real pointer samples on the bearing.
   await panel.locator('[data-repair-action="clean-bearing"]').click();
-  const centerX = bearingPoint.x;
-  const centerY = bearingPoint.y;
+  // Arming a repair recentres the camera; use the freshly projected live
+  // target rather than the stale inspection coordinate.
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-x', /.+/);
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-y', /.+/);
+  const repairPoint = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
+  }));
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), repairPoint)).toBe('canvas');
+  const centerX = repairPoint.x;
+  const centerY = repairPoint.y;
   await page.mouse.move(centerX, centerY);
   await page.mouse.down();
   for (let sample = 1; sample <= 8; sample += 1) {
@@ -250,19 +259,26 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
   await panel.locator('[data-action="submit-plan"]').click();
 
   await panel.locator('[data-repair-action="clean-ring-track"]').click();
-  await page.mouse.move(ringPoint.x, ringPoint.y);
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-x', /.+/);
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-y', /.+/);
+  const repairRingPoint = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
+  }));
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), repairRingPoint)).toBe('canvas');
+  await page.mouse.move(repairRingPoint.x, repairRingPoint.y);
   await page.mouse.down();
   for (let sample = 1; sample <= 8; sample += 1) {
     // Sample a tight area on the visible ring surface instead of drifting
     // off the narrow torus with a long diagonal stroke.
     const offset = sample % 2 === 0 ? 1 : -1;
-    await page.mouse.move(ringPoint.x + offset, ringPoint.y + (sample % 4 < 2 ? 0 : 1), { steps: 1 });
+    await page.mouse.move(repairRingPoint.x + offset, repairRingPoint.y + (sample % 4 < 2 ? 0 : 1), { steps: 1 });
   }
   await page.mouse.up();
 
   await expect(panel.locator('[data-repair-action="lubricate-ring-bearing"]')).toBeEnabled({ timeout: 8_000 });
   await panel.locator('[data-repair-action="lubricate-ring-bearing"]').click();
-  await page.mouse.click(ringPoint.x, ringPoint.y);
+  await page.mouse.click(repairRingPoint.x, repairRingPoint.y);
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
   await panel.locator('[data-bench-step="ring-freedom"]').click();
   await panel.locator('[data-bench-step="track-cleanliness"]').click();
