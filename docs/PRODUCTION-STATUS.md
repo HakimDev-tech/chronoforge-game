@@ -1,5 +1,5 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — réconciliation M0.2 et diagnostic CI**  
+**Dernière vérification : 20 décembre 2026 — M0.2 validé par le propriétaire du produit**  
 **Référence : main @ `5bf134a411fb2b8341be152e4494c5611862378b`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
@@ -47,7 +47,7 @@
 
 **M0.1 est clôturé.** L'intégration est confirmée sur main.
 
-**M0.2 — validation post-merge et réconciliation : PARTIELLEMENT VALIDÉ.**
+**M0.2 — validation post-merge et réconciliation : VALIDÉ par le propriétaire du produit.**
 - HEAD main confirmé sur le commit de squash de PR #30.
 - CI post-merge #50640752147 : succès, jobs build et browser-smoke verts.
 - Déploiement GitHub Pages #50640752137 : succès, build, artifact upload et deploy verts ; artifact `github-pages` présent (186 101 octets).
@@ -61,19 +61,22 @@
 - Anomalie CI identifiée sur la branche documentaire : run push #50642048857, tentatives 1 et 2, build PASS mais browser-smoke FAIL (13 pass / 1 fail) sur compass repair mobile. La cause était un point d'inspection réutilisé après recentrage caméra.
 - PR corrective #32 [stabilize mobile compass repair target projection](https://github.com/HakimDev-tech/chronoforge-game/pull/32) **fusionnée** sur main à `8f9aaf5e42e2a50e3a8abd23c6e0844f1ad77463`. Le test utilise désormais une cible reprojetée après armement, sans contourner le raycaster ni retirer d'assertions.
 - CI push PR #32 `50642818428` et CI pull-request PR #32 `50642830405` : **success**, browser-smoke **14/14**, build et régressions PASS.
-- CI post-merge main `50643125338` : queued/in progress au moment de cette mise à jour ; attendre sa conclusion avant de déclarer l'intégration validée.
+- CI post-merge main [#50643125338](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50643125338) : **success** ; intégration PR #32 confirmée sur main.
+- Validation utilisateur : le parcours d'inspection de l'astrolabe a été exécuté jusqu'à l'étape 03 « Plan d'intervention ». L'utilisateur a confirmé que l'inspection manuelle des anneaux fonctionne après clic direct sur les éléments 3D ; l'absence de progression pendant l'attente seule était le comportement attendu. Le mapping des outils et le plan d'intervention ont été confirmés pendant cette session. Cette validation porte sur ce scénario d'inspection/plan, pas sur une restauration complète jusqu'à certification.
 - Le workflow PR #31 #50642053473 est PASS sur un commit documentaire antérieur ; les runs associés au dernier commit documentaire sont à reconsulter séparément.
 
-**Gate P0 : NON CLÔTURÉ.** La réconciliation source/tests est effectuée, mais le public browser smoke reste non vérifié, le parcours complet desktop vers certification n'est pas démontré, la vérification physique Android/iOS est absente et le parcours UI complet du banc de montre reste à couvrir. P1 demeure bloquée.
+**M0.2 est validé et clôturé** après réconciliation source/tests, correction PR #32, CI post-merge verte et validation utilisateur du scénario d'inspection/plan de l'astrolabe.
+
+**Gate P0 : NON CLÔTURÉ.** La validation de M0.2 ne vaut pas clôture de toute la phase P0. La vérification du chargement public dans un navigateur réel et les vérifications Android/iOS physiques restent non établies. Le parcours desktop complet jusqu'à certification reste à démontrer si requis par les critères P0 exacts ; ne pas le confondre avec le smoke utilisateur M0.2. P1 reste bloquée jusqu'à réévaluation formelle de tous les critères P0.
 
 ## 4. Risques ouverts
 
 - Vérification directe du chargement public après déploiement non effectuée ; l'environnement de contrôle et l'outil navigateur ne peuvent pas ouvrir l'URL publique.
-- CI mobile compass repair : anomalie corrigée et PR #32 fusionnée ; CI pré-merge 14/14 PASS, CI post-merge main #50643125338 encore en cours à la date de ce statut.
+- CI mobile compass repair : anomalie corrigée et PR #32 fusionnée ; CI pré-merge 14/14 PASS et CI post-merge main #50643125338 success.
 - Les tests mobiles sont de l'émulation Chromium, pas une validation Android/iOS physique.
 - L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
 - Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
 
 ## 5. Prochaine tâche exacte
 
-**P0/M0.2 — Fermer les preuves restantes, pas démarrer P1.** Confirmer le succès du CI post-merge main #50643125338 ; vérifier l'URL GitHub Pages dans un navigateur réel ; exécuter et consigner une restauration desktop complète jusqu'à certification ; effectuer les vérifications Android/iOS physiques requises ou obtenir une décision explicite du propriétaire sur la limitation de support. Ne pas passer en P1 avant le gate P0.
+**P0 — tâche restante après clôture de M0.2 :** vérifier l'URL GitHub Pages dans un navigateur réel et établir les vérifications physiques Android/iOS requises, ou obtenir une décision explicite du propriétaire sur le périmètre de support. Réexaminer le critère de parcours desktop complet contre le texte exact du gate P0 avant de le considérer comme bloquant. Ne pas démarrer P1 avant la clôture formelle de P0.
