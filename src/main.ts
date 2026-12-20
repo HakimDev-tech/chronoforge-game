@@ -244,7 +244,16 @@ function updatePersistenceStatus(): void {
 function updateStats(): void {
   creditsEl.textContent = `${saveState.credits} CF`;
   ordersEl.textContent = `${saveState.ordersCompleted}`;
-  muteBtn.textContent = saveState.muted ? '🔇' : '🔊';
+  const muteIcon = saveState.muted ? 'icon-volume-muted' : 'icon-volume';
+  const muteLabel = saveState.lang === 'fr'
+    ? (saveState.muted ? 'Activer le son' : 'Couper le son')
+    : saveState.lang === 'ar'
+      ? (saveState.muted ? 'تشغيل الصوت' : 'كتم الصوت')
+      : (saveState.muted ? 'Unmute sound' : 'Mute sound');
+  muteBtn.innerHTML = `<svg class="ui-icon" aria-hidden="true"><use href="#${muteIcon}"></use></svg>`;
+  muteBtn.setAttribute('aria-label', muteLabel);
+  muteBtn.title = muteLabel;
+  muteBtn.setAttribute('aria-pressed', String(saveState.muted));
   updatePersistenceStatus();
 }
 

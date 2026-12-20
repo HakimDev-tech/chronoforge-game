@@ -308,6 +308,7 @@ L'interface doit être un instrument de travail, pas un panneau de jeu mobile g�
 
 - typographie hiérarchisée et lisible ;
 - icônes SVG cohérentes, pas d'emojis dans le HUD final ;
+- les icônes du HUD doivent partager une même grammaire de trait, rester lisibles aux tailles desktop et mobile, être masquées aux technologies d'assistance lorsque le libellé adjacent suffit, et les commandes sans libellé visible doivent exposer un nom accessible et leur état ;
 - états et affordances explicites ;
 - densité maîtrisée ;
 - commandes contextuelles ;
@@ -423,6 +424,9 @@ Aucune cible FPS universelle ne doit être déclarée validée sans mesure sur a
 - tests d'intégration des étapes de restauration ;
 - smoke tests de build et de sous-chemin ;
 - tests E2E desktop et mobile pour les parcours critiques ;
+- smoke tests navigateur Chromium exécutés en CI : démarrage WebGL, présence du canvas, commandes HUD essentielles, changement FR/EN/AR et direction RTL, absence de débordement horizontal sur viewport mobile ;
+- test de fallback en forçant l'indisponibilité des contextes WebGL, avec vérification que le message d'erreur est visible et que le HUD reste utilisable ;
+- les smoke tests ne valent pas validation complète du parcours de restauration : les interactions 3D de diagnostic/réparation et les gestes multi-touch restent à couvrir par des scénarios E2E dédiés et des essais manuels sur appareils réels ;
 - tests de fallback WebGL ;
 - tests manuels sur appareils réels.
 
@@ -441,6 +445,7 @@ Une fonctionnalité n'est pas terminée parce que le code compile ou que la PR e
 - accessibilité et localisation concernées vérifiées ;
 - pas de régression des systèmes validés ;
 - tests appropriés exécutés et résultats rapportés ;
+- les smoke tests navigateur ne sont pas présentés comme des tests de parcours complet ni comme une validation sur appareil réel ;
 - build et CI verts ;
 - documentation mise à jour si le contrat ou la décision change ;
 - inspection visuelle ou test réel effectué lorsque la tâche le requiert.
@@ -556,6 +561,8 @@ Gate de sortie :
 
 Travaux :
 - tests E2E et manuels desktop/mobile ;
+- étendre les smoke tests Chromium vers des scénarios complets de diagnostic, réparation, banc de test et certification ;
+- exécuter les parcours tactiles sur Android et iOS réels ;
 - profilage sur appareils modestes ;
 - correction des défauts de performance et d'accessibilité ;
 - instrumentation minimale, respectueuse de la vie privée, si nécessaire et clairement documentée ;
