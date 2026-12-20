@@ -66,6 +66,7 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
       { id: 'regulator-fork', kind: 'regulator', parentId: 'plate', removable: false },
       { id: 'watch-hands', kind: 'needle', parentId: 'plate', pivotId: 'hand-pivot', removable: false },
     );
+    operations.push({ id: 'pocket-watch-adjust-regulator', kind: 'calibrate', targetComponentIds: ['balance-wheel', 'regulator-fork'] });
     constraints.push(
       { id: 'balance-axis', kind: 'revolute', componentIds: ['balance-wheel', 'balance-pivot'], axis: AXIS_Y },
       { id: 'watch-hands-axis', kind: 'revolute', componentIds: ['watch-hands', 'hand-pivot'], axis: AXIS_Y },
