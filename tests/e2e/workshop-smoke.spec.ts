@@ -1,0 +1,273 @@
+import { expect, test } from '@playwright/test';
+
+test('desktop workshop starts with a live 3D canvas and usable HUD', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/');
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(canvas).toHaveCount(1);
+  await expect(page.locator('#runtime-error')).toBeHidden();
+  await expect(page.locator('#credits-value')).toBeVisible();
+  await expect(page.locator('.tool-btn')).toHaveCount(5);
+  await expect(page.locator('#mute-btn')).toHaveAttribute('aria-pressed', 'false');
+
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.width).toBeGreaterThan(0);
+  expect(bounds!.height).toBeGreaterThan(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test('language switch updates French, English and Arabic RTL', async ({ page }) => {
+  await page.goto('/');
+  const languageButton = page.locator('#lang-btn');
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+
+  await languageButton.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(languageButton).toHaveText('EN');
+
+  await languageButton.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(languageButton).toHaveText('AR');
+  await expect(page.locator('.tool-name').first()).not.toHaveText('Tournevis');
+});
+
+test('mobile viewport keeps the workshop canvas and HUD within the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(canvas).toHaveCount(1);
+  await expect(page.locator('#runtime-error')).toBeHidden();
+  await expect(page.locator('.tool-dock')).toBeVisible();
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    canvas: document.querySelector('#canvas-container canvas')?.getBoundingClientRect().width ?? 0,
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.canvas).toBeGreaterThan(0);
+});
+
+test('WebGL initialization failure exposes recovery UI without disabling the HUD', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
+      return originalGetContext.call(this, type as never, ...(args as never[]));
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+
+  await page.goto('/');
+  await expect(page.locator('#runtime-error')).toBeVisible();
+  await expect(page.locator('#runtime-retry')).toBeVisible();
+
+  await page.locator('#lang-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#credits-value')).toBeVisible();
+});
+
+test('compass diagnostic requires real 3D inspection, evidence-based diagnosis and mechanical repair', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.diagnostic-stage-heading small').first()).toContainText(/EXAMEN DU MÉCANISME|MECHANISM INSPECTION|فحص/i);
+
+  const projectedTargetPoint = async () => {
+    await expect(canvas).toHaveAttribute('data-diagnostic-target-x', /.+/);
+    await expect(canvas).toHaveAttribute('data-diagnostic-target-y', /.+/);
+    return canvas.evaluate((element) => ({
+      x: Number((element as HTMLCanvasElement).dataset.diagnosticTargetX),
+      y: Number((element as HTMLCanvasElement).dataset.diagnosticTargetY),
+    }));
+  };
+
+  const inspectEvidence = async (evidenceId: string) => {
+    const evidenceButton = panel.locator(`[data-evidence="${evidenceId}"]`);
+    await expect(evidenceButton).toBeEnabled();
+    await evidenceButton.click();
+    await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/pièce|part|الجزء/i);
+
+    const point = await projectedTargetPoint();
+    expect(Number.isFinite(point.x)).toBeTruthy();
+    expect(Number.isFinite(point.y)).toBeTruthy();
+    const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point);
+    expect(hitTarget).toBe('canvas');
+    await page.mouse.click(point.x, point.y);
+    if (evidenceId === 'needle-resistance') {
+      await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(1, {
+        timeout: 8_000,
+      });
+    } else {
+      // Recording the final required evidence advances the workflow immediately
+      // and replaces the inspection list with the diagnosis hypothesis stage.
+      await expect(panel.locator('[data-hypothesis="bearing-friction"]')).toBeVisible({
+        timeout: 8_000,
+      });
+    }
+    return point;
+  };
+
+  // Coordinates come from projecting the actual 3D target through the active
+  // camera. The click still goes through the canvas and the production raycaster.
+  await inspectEvidence('needle-resistance');
+  const bearingPoint = await inspectEvidence('bearing-deposit');
+
+  await panel.locator('[data-hypothesis="axis-misalignment"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Cette hypothèse|This hypothesis|هذا الافتراض/i);
+
+  await panel.locator('[data-hypothesis="bearing-friction"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('[data-intervention="clean-bearing"]')).toBeVisible();
+
+  await panel.locator('[data-intervention="clean-bearing"]').click();
+  await panel.locator('[data-intervention="lubricate-bearing"]').click();
+  await panel.locator('[data-action="submit-plan"]').click();
+  await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeVisible();
+
+  // Arming a repair is not completion: the operation must hit the real 3D part.
+  await panel.locator('[data-repair-action="lubricate-bearing"]').click();
+  await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Effectuez|Perform|نفّذ/i);
+  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), bearingPoint);
+  expect(hitTarget).toBe('canvas');
+  await page.mouse.click(bearingPoint.x, bearingPoint.y);
+
+  await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
+  await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
+  await expect(panel.locator('[data-repair-action="clean-bearing"]')).toBeEnabled();
+
+  // Brush cleaning requires repeated real pointer samples on the bearing.
+  await panel.locator('[data-repair-action="clean-bearing"]').click();
+  const centerX = bearingPoint.x;
+  const centerY = bearingPoint.y;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  for (let sample = 1; sample <= 8; sample += 1) {
+    // Keep the brush over the small 3D bearing while producing distinct
+    // pointermove events; a steadily drifting diagonal leaves the mesh.
+    const offset = sample % 2 === 0 ? 1 : -1;
+    await page.mouse.move(centerX + offset, centerY + (sample % 4 < 2 ? 0 : 1), { steps: 1 });
+  }
+  await page.mouse.up();
+
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
+  // The first stage counter tracks completed repairs; the last belongs to
+  // the separate test bench and must still be 0 / 2 before measurements.
+  await expect(panel.locator('.diagnostic-stage-heading p').first()).toContainText('2 / 2');
+  expect(pageErrors).toEqual([]);
+
+  // The diagnostic test bench is also gated by the completed repair state.
+  await panel.locator('[data-bench-step="pivot-freedom"]').click();
+  await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
+  await expect(panel.locator('[data-action="continue-restoration"]')).toBeVisible();
+  await panel.locator('[data-action="continue-restoration"]').click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
+});
+
+
+async function seedCompletedOrders(page: import('@playwright/test').Page, ordersCompleted: number) {
+  await page.addInitScript((completed) => {
+    localStorage.setItem('chronoforge_save_v2', JSON.stringify({
+      version: 2,
+      credits: 0,
+      ordersCompleted: completed,
+      muted: true,
+      lang: 'fr',
+      upgrades: {},
+      automation: { machines: {}, cleanedParts: 0, lubricatedPivots: 0, lastUpdatedAt: 0, passiveCreditRemainder: 0 },
+    }));
+  }, ordersCompleted);
+}
+
+async function inspect3DTarget(page: import('@playwright/test').Page, panel: import('@playwright/test').Locator, evidenceId: string, finalEvidence: boolean) {
+  const canvas = page.locator('#canvas-container canvas');
+  const evidenceButton = panel.locator(`[data-evidence="${evidenceId}"]`);
+  await expect(evidenceButton).toBeEnabled();
+  await evidenceButton.click();
+  await expect(canvas).toHaveAttribute('data-diagnostic-target-x', /.+/);
+  await expect(canvas).toHaveAttribute('data-diagnostic-target-y', /.+/);
+  const point = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticTargetY),
+  }));
+  expect(Number.isFinite(point.x) && Number.isFinite(point.y)).toBeTruthy();
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point)).toBe('canvas');
+  await page.mouse.click(point.x, point.y);
+  if (finalEvidence) {
+    await expect(panel.locator('[data-hypothesis]').first()).toBeVisible({ timeout: 8_000 });
+  } else {
+    await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(1, { timeout: 8_000 });
+  }
+  return point;
+}
+
+test('pocket watch diagnostic uses real 3D evidence and unlocks the correct transmission repair plan', async ({ page }) => {
+  await seedCompletedOrders(page, 6); // Order 7 selects the first pocket-watch diagnostic case.
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(/Montre de poche|Pocket Watch|ساعة جيب/i);
+
+  await inspect3DTarget(page, panel, 'tooth-wear', false);
+  await inspect3DTarget(page, panel, 'train-interruption', true);
+  await panel.locator('[data-hypothesis="worn-transmission"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('[data-intervention="replace-worn-gear"]')).toBeVisible();
+  await panel.locator('[data-intervention="replace-worn-gear"]').click();
+  await panel.locator('[data-intervention="verify-mesh"]').click();
+  await panel.locator('[data-action="submit-plan"]').click();
+  await expect(panel.locator('[data-repair-action="replace-worn-gear"]')).toBeVisible();
+  await expect(panel.locator('[data-repair-action="verify-mesh"]')).toBeVisible();
+});
+
+test('astrolabe ring fault supports real 3D inspection, repair actions and its instrument test bench', async ({ page }) => {
+  await seedCompletedOrders(page, 3); // Order 4 is the astrolabe ring-friction case.
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(/Astrolabe|astrolabe|أسطرلاب/i);
+
+  const ringPoint = await inspect3DTarget(page, panel, 'ring-binding', false);
+  await inspect3DTarget(page, panel, 'track-residue', true);
+  await panel.locator('[data-hypothesis="ring-friction"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await panel.locator('[data-intervention="clean-ring-track"]').click();
+  await panel.locator('[data-intervention="lubricate-ring-bearing"]').click();
+  await panel.locator('[data-action="submit-plan"]').click();
+
+  await panel.locator('[data-repair-action="clean-ring-track"]').click();
+  await page.mouse.move(ringPoint.x, ringPoint.y);
+  await page.mouse.down();
+  for (let sample = 1; sample <= 8; sample += 1) {
+    // Sample a tight area on the visible ring surface instead of drifting
+    // off the narrow torus with a long diagonal stroke.
+    const offset = sample % 2 === 0 ? 1 : -1;
+    await page.mouse.move(ringPoint.x + offset, ringPoint.y + (sample % 4 < 2 ? 0 : 1), { steps: 1 });
+  }
+  await page.mouse.up();
+
+  await expect(panel.locator('[data-repair-action="lubricate-ring-bearing"]')).toBeEnabled({ timeout: 8_000 });
+  await panel.locator('[data-repair-action="lubricate-ring-bearing"]').click();
+  await page.mouse.click(ringPoint.x, ringPoint.y);
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
+  await panel.locator('[data-bench-step="ring-freedom"]').click();
+  await panel.locator('[data-bench-step="track-cleanliness"]').click();
+  await expect(panel.locator('[data-action="continue-restoration"]')).toBeVisible();
+  await panel.locator('[data-action="continue-restoration"]').click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
+});

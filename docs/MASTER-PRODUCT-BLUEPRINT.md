@@ -308,6 +308,7 @@ L'interface doit être un instrument de travail, pas un panneau de jeu mobile g�
 
 - typographie hiérarchisée et lisible ;
 - icônes SVG cohérentes, pas d'emojis dans le HUD final ;
+- les icônes du HUD doivent partager une même grammaire de trait, rester lisibles aux tailles desktop et mobile, être masquées aux technologies d'assistance lorsque le libellé adjacent suffit, et les commandes sans libellé visible doivent exposer un nom accessible et leur état ;
 - états et affordances explicites ;
 - densité maîtrisée ;
 - commandes contextuelles ;
@@ -423,6 +424,13 @@ Aucune cible FPS universelle ne doit être déclarée validée sans mesure sur a
 - tests d'intégration des étapes de restauration ;
 - smoke tests de build et de sous-chemin ;
 - tests E2E desktop et mobile pour les parcours critiques ;
+- smoke tests navigateur Chromium exécutés en CI : démarrage WebGL, présence du canvas, commandes HUD essentielles, changement FR/EN/AR et direction RTL, absence de débordement horizontal sur viewport mobile ;
+- test de fallback en forçant l'indisponibilité des contextes WebGL, avec vérification que le message d'erreur est visible et que le HUD reste utilisable ;
+- scénario E2E Chromium du premier cas boussole : la station de diagnostic laisse le canvas accessible au pointeur hors de son panneau, les tests cliquent des points projetés sur les pièces 3D ciblées (et non le centre arbitraire du canvas), les preuves ne sont enregistrées qu'après raycast sur les pièces 3D, une hypothèse erronée reste rejetée, le diagnostic exact déverrouille le plan, les deux interventions sont exécutées sur le mécanisme, le banc de test n'apparaît qu'après réparation conforme, ses mesures doivent réussir avant le transfert vers la restauration ;
+- scénario E2E Chromium de la montre de poche : inspection 3D des profils de dents et de la continuité du rouage, diagnostic de transmission, puis validation du plan de remplacement et de vérification de l'engrènement ;
+- scénario E2E Chromium de l'astrolabe : inspection réelle des anneaux, diagnostic de frottement, nettoyage par échantillons de pointeur, lubrification, banc de contrôle des anneaux et transfert vers la restauration ; les points d'inspection des tores sont projetés sur leur surface, jamais au centre vide ;
+- tests de domaine de certification couvrant les six scénarios, les mesures runtime/géométriques, le refus d'un test avant assemblage complet, les essais incomplets, répétés, inconnus et inter-instruments ;
+- ces scénarios ne valent pas encore validation E2E de l'assemblage final complet, de la calibration finale et de l'écran de certification sur les trois instruments ; les gestes multi-touch et les performances restent à vérifier sur appareils réels ;
 - tests de fallback WebGL ;
 - tests manuels sur appareils réels.
 
@@ -441,6 +449,7 @@ Une fonctionnalité n'est pas terminée parce que le code compile ou que la PR e
 - accessibilité et localisation concernées vérifiées ;
 - pas de régression des systèmes validés ;
 - tests appropriés exécutés et résultats rapportés ;
+- les smoke tests navigateur ne sont pas présentés comme des tests de parcours complet ni comme une validation sur appareil réel ;
 - build et CI verts ;
 - documentation mise à jour si le contrat ou la décision change ;
 - inspection visuelle ou test réel effectué lorsque la tâche le requiert.
@@ -513,6 +522,11 @@ Travaux :
 - rendre le démontage ciblé et contextuel ;
 - préserver la cinématique des engrenages et renforcer ses tests ;
 - construire un banc de test et une calibration propres à chaque instrument ;
+- distinguer les contrôles géométriques issus de l'état mécanique des essais dynamiques qui échantillonnent les transformations réelles de la scène pendant une fenêtre temporelle ;
+- pour la boussole, appliquer une excitation logicielle contrôlée et mesurer l'amplitude de réponse ainsi que l'excursion de l'aiguille ; pour la montre, mesurer la vitesse angulaire de la transmission et la dérive de marche ; pour l'astrolabe, mesurer le faux-rond observé et la continuité de rotation des anneaux ;
+- chaque résultat dynamique doit exposer sa durée, son nombre d'échantillons, son unité, sa tolérance et sa provenance ; une simple validation de bouton ou une valeur statique ne constitue pas un essai dynamique ;
+- la transformation échantillonnée doit rester pilotée par le modèle de diagnostic pendant toute la fenêtre d'essai ; aucune animation de présentation ou branche de fallback ne doit l'écraser ; chaque instrument doit avoir un test de régression qui distingue un état réparé d'une signature de panne ;
+- qualifier explicitement ces mesures comme observations du modèle logiciel simulé, jamais comme mesures physiques validées ou données de capteurs réels ;
 - améliorer les modèles 3D prioritaires et les matériaux ;
 - remplacer les emojis du HUD final par une iconographie SVG cohérente ;
 - affiner le feedback tactile et le foley mécanique ;
@@ -523,6 +537,7 @@ Gate de sortie :
 - au moins 70 % des testeurs terminent deux commandes sans aide orale (objectif, à interpréter avec le protocole et l'échantillon) ;
 - les joueurs comprennent les indices essentiels ;
 - les défauts critiques de manipulation sont corrigés ;
+- les mesures dynamiques observent bien les transformations produites par le modèle de diagnostic, sans écrasement par les animations de présentation ;
 - le vertical slice est visuellement cohérent du menu à la certification.
 
 ### PHASE 2 — Identité, galerie et économie de maîtrise
@@ -550,6 +565,8 @@ Gate de sortie :
 
 Travaux :
 - tests E2E et manuels desktop/mobile ;
+- étendre les smoke tests Chromium vers des scénarios complets de diagnostic, réparation, banc de test et certification ;
+- exécuter les parcours tactiles sur Android et iOS réels ;
 - profilage sur appareils modestes ;
 - correction des défauts de performance et d'accessibilité ;
 - instrumentation minimale, respectueuse de la vie privée, si nécessaire et clairement documentée ;

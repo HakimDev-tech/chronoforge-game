@@ -13,8 +13,9 @@ test('vertical slice defines two distinct deterministic cases per priority instr
     const cases = listDiagnosticCases(instrument);
     assert.equal(cases.length, 2);
     assert.notEqual(cases[0].id, cases[1].id);
-    assert.equal(getDiagnosticCaseForOrder(instrument, 1).id, getDiagnosticCaseForOrder(instrument, 1).id);
-    assert.notEqual(getDiagnosticCaseForOrder(instrument, 1).id, getDiagnosticCaseForOrder(instrument, 2).id);
+    const firstOrderCase = getDiagnosticCaseForOrder(instrument, 1);
+    assert.equal(firstOrderCase.id, getDiagnosticCaseForOrder(instrument, 1).id);
+    assert.notEqual(firstOrderCase.id, getDiagnosticCaseForOrder(instrument, 2).id);
   }
 });
 
@@ -47,6 +48,7 @@ test('intervention plan distinguishes missing and unnecessary operations', () =>
     correct: false,
     missing: ['lubricate-ring-bearing'],
     unnecessary: ['realign-concentric-axis'],
+    duplicates: [],
   });
 });
 
@@ -60,4 +62,18 @@ test('all case references point to evidence and intervention definitions', () =>
     for (const interventionId of diagnosticCase.correctInterventionIds) assert.ok(interventionIds.has(interventionId));
     assert.ok(diagnosticCase.hypotheses.some((item) => item.id === diagnosticCase.correctHypothesisId));
   }
+});
+
+test('unknown hypotheses are rejected explicitly instead of being misclassified as a fault', () => {
+  const diagnosticCase = getDiagnosticCase('compass-bearing-friction');
+  assert.ok(diagnosticCase);
+  assert.deepEqual(evaluateDiagnosis(diagnosticCase, 'not-a-hypothesis', []), { status: 'invalid-hypothesis' });
+});
+
+test('duplicate interventions invalidate a plan even when its unique set matches', () => {
+  const diagnosticCase = getDiagnosticCase('compass-bearing-friction');
+  assert.ok(diagnosticCase);
+  const result = evaluateInterventionPlan(diagnosticCase, ['clean-bearing', 'lubricate-bearing', 'clean-bearing']);
+  assert.equal(result.correct, false);
+  assert.deepEqual(result.duplicates, ['clean-bearing']);
 });

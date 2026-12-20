@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import './style.css';
 import { AudioFoley } from './core/AudioFoley';
 import { SaveManager, type SupportedLang } from './core/SaveManager';
@@ -6,7 +7,19 @@ import { UpgradeSystem } from './game/UpgradeSystem';
 import { UPGRADE_DEFINITIONS } from './game/UpgradeDefinitions';
 import { AutomationSystem } from './game/AutomationSystem';
 import { MACHINE_DEFINITIONS, type MachineId } from './game/AutomationDefinitions';
-import { ChronoforgeScene, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
+import { ChronoforgeScene, type DiagnosticInspectionMeasurement, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
+import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
+import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
+import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
+import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
+import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
+import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
+import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
+import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
+import {
+  createDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
+  toggleIntervention, submitInterventionPlan, type DiagnosticSession,
+} from './game/diagnostics/DiagnosticSession';
 
 const I18N: Record<SupportedLang, Record<string, string>> = {
   fr: {
@@ -192,6 +205,8 @@ const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.to
 const runtimeErrorEl = document.getElementById('runtime-error') as HTMLElement;
 const runtimeRetryBtn = document.getElementById('runtime-retry') as HTMLButtonElement;
 const persistenceWarningEl = document.getElementById('persistence-warning') as HTMLElement;
+const diagnosticPanel = document.getElementById('diagnostic-panel') as HTMLElement;
+const certificationPanel = document.getElementById('certification-panel') as HTMLElement;
 
 let lastSnapshot: GameSnapshot | null = null;
 
@@ -206,6 +221,7 @@ function applyTranslations(): void {
   });
   if (lastSnapshot) updateChecklist(lastSnapshot);
   updatePersistenceStatus();
+  renderDiagnosticPanel();
 }
 
 function updatePersistenceStatus(): void {
@@ -229,7 +245,16 @@ function updatePersistenceStatus(): void {
 function updateStats(): void {
   creditsEl.textContent = `${saveState.credits} CF`;
   ordersEl.textContent = `${saveState.ordersCompleted}`;
-  muteBtn.textContent = saveState.muted ? '🔇' : '🔊';
+  const muteIcon = saveState.muted ? 'icon-volume-muted' : 'icon-volume';
+  const muteLabel = saveState.lang === 'fr'
+    ? (saveState.muted ? 'Activer le son' : 'Couper le son')
+    : saveState.lang === 'ar'
+      ? (saveState.muted ? 'تشغيل الصوت' : 'كتم الصوت')
+      : (saveState.muted ? 'Unmute sound' : 'Mute sound');
+  muteBtn.innerHTML = `<svg class="ui-icon" aria-hidden="true"><use href="#${muteIcon}"></use></svg>`;
+  muteBtn.setAttribute('aria-label', muteLabel);
+  muteBtn.title = muteLabel;
+  muteBtn.setAttribute('aria-pressed', String(saveState.muted));
   updatePersistenceStatus();
 }
 
@@ -293,10 +318,442 @@ function updateChecklist(snap: GameSnapshot): void {
   else if (!snap.gearReplaced) hintEl.textContent = dict.hintGearPlace;
   else if (snap.requiresCalibration && !snap.calibrated) hintEl.textContent = snap.artifactKind === 'astrolabe' ? dict.hintAstrolabe : snap.artifactKind === 'water_clock' ? dict.hintWaterClock : dict.hintCalibrate;
   else if (!oilDone) hintEl.textContent = dict.hintOil;
+  else if (snap.readyToTest && snap.requiresRestorationTest && !snap.readyToCertify) hintEl.textContent = saveState.lang === 'fr'
+    ? 'Assemblage terminé. Effectuez les essais finaux propres à cet instrument.'
+    : saveState.lang === 'ar' ? 'اكتمل التجميع. نفّذ الاختبارات النهائية الخاصة بالأداة.' : 'Assembly complete. Run this instrument’s final tests.';
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
+  renderRestorationCertificationPanel(snap);
 }
 
+
+let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = null;
+let diagnosticSession: DiagnosticSession | null = null;
+let diagnosticRepairSession: DiagnosticRepairSession | null = null;
+let diagnosticTestBench: TestBenchSession | null = null;
+let certificationMechanicalState: DiagnosticMechanicalState | null = null;
+let restorationCertification: RestorationCertificationSession | null = null;
+let activeRestorationTestStep: string | null = null;
+let diagnosticRepairArmed: string | null = null;
+let diagnosticInspectionPending: string | null = null;
+const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
+const DIAGNOSTIC_REPAIR_TOOLS: Record<string, ToolType> = {
+  'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
+  'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
+  'realign-concentric-axis': 'tweezers', 'calibrate-rings': 'tweezers',
+  'clean-ring-track': 'brush', 'lubricate-ring-bearing': 'oil',
+};
+
+function escapeDiagnosticText(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character] ?? character);
+}
+
+function formatDiagnosticReading(measurement: DiagnosticInspectionMeasurement): string {
+  const labels: Record<string, Record<SupportedLang, string>> = {
+    'Pivot breakaway torque': { fr: 'Couple de démarrage du pivot', en: 'Pivot breakaway torque', ar: 'عزم بدء حركة المحور' },
+    'Bearing contamination': { fr: 'Contamination du palier', en: 'Bearing contamination', ar: 'تلوث المحمل' },
+    'Needle radial runout': { fr: 'Faux-rond radial de l’aiguille', en: 'Needle radial runout', ar: 'الانحراف الشعاعي للإبرة' },
+    'Pivot eccentricity': { fr: 'Excentricité du pivot', en: 'Pivot eccentricity', ar: 'لامركزية المحور' },
+    'Effective tooth profile loss': { fr: 'Perte du profil de denture', en: 'Effective tooth profile loss', ar: 'فقدان شكل السن' },
+    'Transmission continuity': { fr: 'Continuité de transmission', en: 'Transmission continuity', ar: 'استمرارية نقل الحركة' },
+    'Rate deviation': { fr: 'Écart de marche', en: 'Rate deviation', ar: 'انحراف معدل الحركة' },
+    'Regulator clearance': { fr: 'Jeu du régulateur', en: 'Regulator clearance', ar: 'خلوص المنظم' },
+    'Ring radial runout': { fr: 'Faux-rond radial de l’anneau', en: 'Ring radial runout', ar: 'الانحراف الشعاعي للحلقة' },
+    'Concentricity deviation': { fr: 'Défaut de concentricité', en: 'Concentricity deviation', ar: 'انحراف المركزية' },
+    'Ring breakaway torque': { fr: 'Couple de démarrage de l’anneau', en: 'Ring breakaway torque', ar: 'عزم بدء حركة الحلقة' },
+    'Track contamination': { fr: 'Contamination de la piste', en: 'Track contamination', ar: 'تلوث المسار' },
+  };
+  const reading = measurement.reading;
+  const label = labels[reading.label]?.[saveState.lang] ?? reading.label;
+  const status = saveState.lang === 'fr' ? 'hors tolérance' : saveState.lang === 'ar' ? 'خارج النطاق' : 'out of tolerance';
+  const reference = saveState.lang === 'fr' ? 'réf.' : saveState.lang === 'ar' ? 'المرجع' : 'ref.';
+  return `${label} : ${reading.value} ${reading.unit} · ${reference} ${reading.reference} · ${status}`;
+}
+
+function beginDiagnosticForOrder(orderNumber: number): void {
+  const kind = getArtifactKindForOrder(orderNumber);
+  if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
+    activeDiagnosticCase = null;
+    diagnosticSession = null;
+    diagnosticRepairSession = null;
+    diagnosticTestBench = null;
+    certificationMechanicalState = null;
+    restorationCertification = null;
+    activeRestorationTestStep = null;
+    scene?.cancelRestorationMeasurement();
+    certificationPanel.hidden = true;
+    diagnosticRepairArmed = null;
+    scene?.cancelDiagnosticRepair();
+    diagnosticPanel.hidden = true;
+    document.body.classList.remove('diagnostic-active');
+    scene?.setDiagnosticCase(null);
+    return;
+  }
+
+  activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
+  scene?.setDiagnosticCase(activeDiagnosticCase.id);
+  diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
+  diagnosticRepairSession = null;
+  diagnosticTestBench = null;
+  certificationMechanicalState = null;
+  restorationCertification = null;
+  activeRestorationTestStep = null;
+  scene?.cancelRestorationMeasurement();
+  certificationPanel.hidden = true;
+  diagnosticRepairArmed = null;
+  diagnosticInspectionPending = null;
+  scene?.cancelDiagnosticRepair();
+  diagnosticMeasurements.clear();
+  scene?.cancelDiagnosticInspection();
+  document.body.classList.add('diagnostic-active');
+  renderDiagnosticPanel();
+}
+
+function renderDiagnosticPanel(): void {
+  if (!diagnosticSession || !activeDiagnosticCase) {
+    diagnosticPanel.hidden = true;
+    return;
+  }
+
+  const copy = getDiagnosticCopy(saveState.lang);
+  const caseCopy = copy.cases[activeDiagnosticCase.id];
+  const session = diagnosticSession;
+  const observedCount = session.observedEvidenceIds.length;
+  const totalEvidence = activeDiagnosticCase.evidence.length;
+  const feedback = session.feedback ? copy.feedback[session.feedback] : '';
+  const feedbackTone = session.feedback === 'diagnosis-accepted' || session.feedback === 'plan-accepted'
+    ? 'success'
+    : session.feedback === 'diagnosis-incorrect' || session.feedback === 'plan-incorrect' || session.feedback === 'diagnosis-incomplete'
+      ? 'warning'
+      : 'neutral';
+
+  let stageMarkup = '';
+  if (session.phase === 'inspection') {
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>01</span><div><small>${copy.evidenceLabel}</small><p>${observedCount} / ${totalEvidence}</p></div></div>
+      <div class="diagnostic-evidence-list">
+        ${activeDiagnosticCase.evidence.map((evidence, index) => {
+          const itemCopy = caseCopy.evidence[evidence.id];
+          const observed = session.observedEvidenceIds.includes(evidence.id);
+          const measurement = diagnosticMeasurements.get(evidence.id);
+          const isPending = diagnosticInspectionPending === evidence.id;
+          const measurementText = measurement
+            ? `${saveState.lang === 'fr' ? 'SIMULÉ' : saveState.lang === 'ar' ? 'محاكاة' : 'SIMULATED'} · ${formatDiagnosticReading(measurement)} · 3D XYZ ${measurement.position.join(', ')} · ${measurement.dimensions.join(' × ')}`
+            : '';
+          return `<article class="diagnostic-evidence ${observed ? 'is-observed' : ''} ${isPending ? 'is-inspecting' : ''}">
+            <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
+            <div class="diagnostic-evidence-copy">
+              <strong>${escapeDiagnosticText(itemCopy.action)}</strong>
+              ${observed ? `<p>${escapeDiagnosticText(measurementText)}</p>` : isPending ? '<small>Inspectez la pièce correspondante dans la scène 3D.</small>' : '<small>—</small>'}
+            </div>
+            <button type="button" data-evidence="${evidence.id}" ${observed || isPending ? 'disabled' : ''}>${observed ? copy.observed : isPending ? 'Inspection…' : copy.runTest}</button>
+          </article>`;
+        }).join('')}
+      </div>
+      ${observedCount === totalEvidence ? `<p class="diagnostic-guidance">${copy.continueDiagnosis}</p>` : ''}
+    `;
+  } else if (session.phase === 'diagnosis') {
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>02</span><div><small>${copy.hypothesisLabel}</small><p>${observedCount} / ${totalEvidence}</p></div></div>
+      <div class="diagnostic-choice-list">
+        ${activeDiagnosticCase.hypotheses.map((hypothesis) => `
+          <button type="button" class="diagnostic-choice ${session.selectedHypothesisId === hypothesis.id ? 'is-selected' : ''}" data-hypothesis="${hypothesis.id}" aria-pressed="${session.selectedHypothesisId === hypothesis.id}">
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.hypotheses[hypothesis.faultFamily])}</span>
+          </button>`).join('')}
+      </div>
+      <button type="button" class="diagnostic-submit" data-action="submit-diagnosis" ${session.selectedHypothesisId ? '' : 'disabled'}>${copy.submitDiagnosis}</button>
+    `;
+  } else if (session.phase === 'intervention') {
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>03</span><div><small>${copy.interventionLabel}</small><p>${session.selectedInterventionIds.length} ${copy.selected.toLowerCase()}</p></div></div>
+      <div class="diagnostic-choice-list">
+        ${activeDiagnosticCase.interventions.map((intervention) => `
+          <button type="button" class="diagnostic-choice diagnostic-intervention ${session.selectedInterventionIds.includes(intervention.id) ? 'is-selected' : ''}" data-intervention="${intervention.id}" aria-pressed="${session.selectedInterventionIds.includes(intervention.id)}">
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[intervention.id] ?? intervention.id)}</span>
+          </button>`).join('')}
+      </div>
+      <button type="button" class="diagnostic-submit" data-action="submit-plan">${copy.submitPlan}</button>
+    `;
+  } else {
+    const repair = diagnosticRepairSession;
+    const applied = new Set(repair?.appliedInterventionIds ?? []);
+    const repairStatus = saveState.lang === 'fr' ? 'Dans la tolérance' : saveState.lang === 'ar' ? 'ضمن الحدود' : 'Within tolerance';
+    const pendingStatus = saveState.lang === 'fr' ? 'À corriger' : saveState.lang === 'ar' ? 'يحتاج إلى إصلاح' : 'Needs repair';
+    stageMarkup = `
+      <div class="diagnostic-stage-heading"><span>04</span><div><small>${saveState.lang === 'fr' ? 'Réparation mécanique' : saveState.lang === 'ar' ? 'الإصلاح الميكانيكي' : 'Mechanical repair'}</small><p>${applied.size} / ${repair?.requiredInterventionIds.length ?? 0}</p></div></div>
+      <p class="diagnostic-guidance">${diagnosticRepairArmed
+        ? (saveState.lang === 'fr' ? 'Outil sélectionné : utilisez-le sur le composant correspondant dans la scène 3D.' : saveState.lang === 'ar' ? 'الأداة محددة: استخدمها على الجزء المناسب في المشهد ثلاثي الأبعاد.' : 'Tool selected: use it on the matching component in the 3D scene.')
+        : (saveState.lang === 'fr' ? 'Sélectionnez une opération, puis effectuez-la directement sur le mécanisme.' : saveState.lang === 'ar' ? 'حدد عملية ثم نفذها مباشرة على الآلية.' : 'Select an operation, then perform it directly on the mechanism.')}</p>
+      <div class="diagnostic-choice-list">
+        ${(repair?.requiredInterventionIds ?? []).map((id) => {
+          const blocked = repair ? getDiagnosticRepairBlockReason(repair, id) : 'unknown-case';
+          const selected = diagnosticRepairArmed === id;
+          return `
+          <button type="button" class="diagnostic-choice diagnostic-intervention ${applied.has(id) ? 'is-selected' : ''} ${selected ? 'is-armed' : ''}" data-repair-action="${id}" ${applied.has(id) || blocked !== null || diagnosticRepairArmed !== null ? 'disabled' : ''}>
+            <span class="diagnostic-choice-mark"></span><span>${escapeDiagnosticText(copy.interventions[id] ?? id)} ${applied.has(id) ? '✓' : selected ? ' · ' + (saveState.lang === 'fr' ? 'En cours' : saveState.lang === 'ar' ? 'قيد التنفيذ' : 'Armed') : ''}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="diagnostic-evidence-list">
+        ${Object.entries(repair?.readings ?? {}).map(([, reading]) => `
+          <article class="diagnostic-evidence ${reading.status === 'in-tolerance' ? 'is-observed' : ''}">
+            <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(reading.label)}</strong><p>${reading.value} ${escapeDiagnosticText(reading.unit)} · ${escapeDiagnosticText(reading.reference)}</p></div>
+            <small>${reading.status === 'in-tolerance' ? repairStatus : pendingStatus}</small>
+          </article>`).join('')}
+      </div>
+      ${repair?.status === 'verified' && diagnosticTestBench ? `
+        <section class="diagnostic-test-bench">
+          <div class="diagnostic-stage-heading"><span>05</span><div><small>${saveState.lang === 'fr' ? 'Banc de contrôle instrument' : saveState.lang === 'ar' ? 'منضدة اختبار الأداة' : 'Instrument test bench'}</small><p>${Object.keys(diagnosticTestBench.results).length} / ${diagnosticTestBench.protocol.length}</p></div></div>
+          <p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Contrôle simulé fondé sur les paramètres mécaniques du scénario. Chaque mesure doit être conforme.' : saveState.lang === 'ar' ? 'اختبار محاكى يعتمد على المعلمات الميكانيكية للسيناريو. يجب أن تكون جميع القياسات مطابقة.' : 'Simulated test based on the scenario mechanical state. Every measurement must be within tolerance.'}</p>
+          <div class="diagnostic-evidence-list">
+            ${diagnosticTestBench.protocol.map((step) => {
+              const result = diagnosticTestBench!.results[step.id];
+              const label = ({
+                'pivot-freedom': ['Liberté du pivot', 'Pivot freedom', 'حرية المحور'],
+                'bearing-cleanliness': ['Propreté du palier', 'Bearing cleanliness', 'نظافة المحمل'],
+                'needle-stability': ['Stabilité de l’aiguille', 'Needle stability', 'ثبات الإبرة'],
+                'pivot-concentricity': ['Concentricité du pivot', 'Pivot concentricity', 'مركزية المحور'],
+                'tooth-condition': ['État du profil de denture', 'Tooth profile condition', 'حالة شكل الأسنان'],
+                'train-continuity': ['Continuité du rouage', 'Train continuity', 'استمرارية مجموعة التروس'],
+                'rate-accuracy': ['Précision de marche', 'Rate accuracy', 'دقة معدل الحركة'],
+                'regulator-clearance': ['Jeu du régulateur', 'Regulator clearance', 'خلوص المنظم'],
+                'ring-runout': ['Faux-rond des anneaux', 'Ring radial runout', 'الانحراف الشعاعي للحلقات'],
+                'axis-concentricity': ['Concentricité des axes', 'Axis concentricity', 'مركزية المحاور'],
+                'ring-freedom': ['Liberté des anneaux', 'Ring freedom', 'حرية الحلقات'],
+                'track-cleanliness': ['Propreté des pistes', 'Track cleanliness', 'نظافة المسارات'],
+              } as Record<string, string[]>)[step.id] ?? [step.label, step.label, step.label];
+              return `<article class="diagnostic-evidence ${result?.passed ? 'is-observed' : ''}">
+                <div class="diagnostic-evidence-copy"><strong>${label[saveState.lang === 'fr' ? 0 : saveState.lang === 'ar' ? 2 : 1]}</strong>
+                  ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · ${escapeDiagnosticText(result.reading.reference)}</p>` : '<small>—</small>'}
+                </div>
+                ${result ? `<small>${result.passed ? repairStatus : pendingStatus}</small>` : `<button type="button" data-bench-step="${step.id}">${saveState.lang === 'fr' ? 'Mesurer' : saveState.lang === 'ar' ? 'قياس' : 'Measure'}</button>`}
+              </article>`;
+            }).join('')}
+          </div>
+          ${isTestBenchPassed(diagnosticTestBench) ? `<p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Tous les contrôles sont conformes. Vous pouvez poursuivre la restauration.' : saveState.lang === 'ar' ? 'جميع الاختبارات مطابقة. يمكنك متابعة الترميم.' : 'All checks pass. You can continue restoration.'}</p>` : ''}
+        </section>` : ''}
+      ${repair?.status === 'verified' && diagnosticTestBench && isTestBenchPassed(diagnosticTestBench) ? `<button type="button" class="diagnostic-submit" data-action="continue-restoration">${saveState.lang === 'fr' ? 'Banc conforme — continuer' : saveState.lang === 'ar' ? 'الاختبار مطابق — متابعة' : 'Test bench passed — continue'}</button>` : ''}
+    `;
+  }
+
+  diagnosticPanel.innerHTML = `
+    <div class="diagnostic-shell">
+      <header class="diagnostic-header">
+        <div><span class="diagnostic-eyebrow">${copy.eyebrow}</span><h1>${copy.title}</h1><p>${copy.intro}</p></div>
+        <div class="diagnostic-progress"><strong>${String(observedCount).padStart(2, '0')}</strong><span>/ ${String(totalEvidence).padStart(2, '0')}</span><small>${copy.progress}</small></div>
+      </header>
+      <div class="diagnostic-body">
+        <section class="diagnostic-brief">
+          <span class="diagnostic-overline">${copy.symptomLabel}</span>
+          <h2>${escapeDiagnosticText(caseCopy.title)}</h2>
+          <p>${escapeDiagnosticText(caseCopy.symptom)}</p>
+          <div class="diagnostic-case-id">CF / ${activeDiagnosticCase.id.toUpperCase()}</div>
+        </section>
+        <section class="diagnostic-workspace">${stageMarkup}</section>
+      </div>
+      <footer class="diagnostic-footer">
+        <span class="diagnostic-status-dot" data-tone="${feedbackTone}"></span>
+        <p aria-live="polite">${escapeDiagnosticText(diagnosticRepairArmed ? (saveState.lang === 'fr' ? 'Effectuez la manipulation sur la pièce ciblée dans la scène 3D.' : saveState.lang === 'ar' ? 'نفّذ العملية على الجزء المحدد في المشهد ثلاثي الأبعاد.' : 'Perform the operation on the target component in the 3D scene.') : diagnosticInspectionPending ? (saveState.lang === 'fr' ? 'Cliquez sur la pièce ciblée dans la scène 3D pour relever sa géométrie.' : saveState.lang === 'en' ? 'Select the targeted part in the 3D scene to capture its geometry.' : 'حدد الجزء المستهدف في المشهد ثلاثي الأبعاد لقياس هندسته.') : feedback || copy.locked)}</p>
+      </footer>
+    </div>`;
+  diagnosticPanel.hidden = false;
+}
+
+
+function renderRestorationCertificationPanel(snap: GameSnapshot): void {
+  if (!snap.readyToTest || !snap.requiresRestorationTest || snap.isCertified || !certificationMechanicalState) {
+    certificationPanel.hidden = true;
+    return;
+  }
+  if (!restorationCertification) {
+    restorationCertification = createRestorationCertificationSession(certificationMechanicalState, snap.readyToTest);
+  }
+  const session = restorationCertification;
+  if (!session) {
+    certificationPanel.hidden = true;
+    return;
+  }
+  const passed = isRestorationCertificationPassed(session);
+  const title = saveState.lang === 'fr' ? 'Contrôle final après assemblage'
+    : saveState.lang === 'ar' ? 'الفحص النهائي بعد التجميع' : 'Final post-assembly inspection';
+  const intro = saveState.lang === 'fr'
+    ? 'Les essais dynamiques observent les transformations 3D pendant une fenêtre de mesure ; les contrôles géométriques utilisent l’état mécanique simulé.'
+    : saveState.lang === 'ar'
+      ? 'تراقب الاختبارات الديناميكية تحولات المشهد ثلاثي الأبعاد خلال فترة قياس؛ وتستخدم الفحوص الهندسية الحالة الميكانيكية المحاكاة.'
+      : 'Dynamic tests observe live 3D transforms over a measurement window; geometric checks use the simulated mechanical state.';
+  const labels: Record<string, Record<SupportedLang, string>> = {
+    'compass-pivot': { fr: 'Amplitude de mouvement de l’aiguille', en: 'Needle movement amplitude', ar: 'سعة حركة الإبرة' },
+    'compass-stability': { fr: 'Excursion angulaire de l’aiguille', en: 'Needle angular excursion', ar: 'مدى الانحراف الزاوي للإبرة' },
+    'watch-transmission': { fr: 'Continuité de transmission', en: 'Power transmission continuity', ar: 'استمرارية نقل الحركة' },
+    'watch-rate': { fr: 'Précision de marche', en: 'Rate accuracy', ar: 'دقة معدل الحركة' },
+    'watch-regulator': { fr: 'Jeu du régulateur', en: 'Regulator clearance', ar: 'خلوص المنظم' },
+    'astrolabe-runout': { fr: 'Faux-rond radial des anneaux', en: 'Ring radial runout', ar: 'الانحراف الشعاعي للحلقات' },
+    'astrolabe-concentricity': { fr: 'Concentricité des axes', en: 'Axis concentricity', ar: 'مركزية المحاور' },
+    'astrolabe-freedom': { fr: 'Liberté de rotation des anneaux', en: 'Ring rotational freedom', ar: 'حرية دوران الحلقات' },
+  };
+  const results = session.protocol.map((step, index) => {
+    const result = session.results[step.id];
+    const label = labels[step.id]?.[saveState.lang] ?? step.label;
+    return `<article class="diagnostic-evidence ${result ? (result.passed ? 'is-observed' : 'is-failed') : ''}">
+      <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
+      <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(label)}</strong>
+        ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · réf. ${escapeDiagnosticText(result.reading.reference)}</p><small>${result.source === 'runtime-scene-transform' ? (saveState.lang === 'fr' ? `Observation dynamique · scène 3D · ${result.reading.sampleCount} échantillons · ${result.reading.durationSeconds} s` : saveState.lang === 'ar' ? `ملاحظة ديناميكية · المشهد ثلاثي الأبعاد · ${result.reading.sampleCount} عينة · ${result.reading.durationSeconds} ث` : `Dynamic observation · 3D scene · ${result.reading.sampleCount} samples · ${result.reading.durationSeconds} s`) : (saveState.lang === 'fr' ? 'Contrôle géométrique simulé' : saveState.lang === 'ar' ? 'فحص هندسي محاكى' : 'Simulated geometric check')}</small>` : '<small>Mesure non relevée</small>'}
+      </div>
+      ${result ? `<small>${result.passed ? (saveState.lang === 'fr' ? 'Conforme' : saveState.lang === 'ar' ? 'مطابق' : 'Pass') : (saveState.lang === 'fr' ? 'Non conforme' : saveState.lang === 'ar' ? 'غير مطابق' : 'Fail')}</small>`
+        : `<button type="button" data-certification-step="${step.id}">${saveState.lang === 'fr' ? 'Effectuer le test' : saveState.lang === 'ar' ? 'تنفيذ الاختبار' : 'Run test'}</button>`}
+    </article>`;
+  }).join('');
+  certificationPanel.innerHTML = `
+    <div class="diagnostic-shell">
+      <header class="diagnostic-header">
+        <div><span class="diagnostic-eyebrow">CHRONOFORGE / CERTIFICATION</span><h1>${title}</h1><p>${intro}</p></div>
+        <div class="diagnostic-progress"><strong>${Object.keys(session.results).length.toString().padStart(2, '0')}</strong><span>/ ${session.protocol.length}</span><small>${saveState.lang === 'fr' ? 'Essais réalisés' : saveState.lang === 'ar' ? 'الاختبارات المنفذة' : 'Tests completed'}</small></div>
+      </header>
+      <div class="diagnostic-workspace">
+        <div class="diagnostic-stage-heading"><span>06</span><div><small>${saveState.lang === 'fr' ? 'Banc final instrument' : saveState.lang === 'ar' ? 'منضدة الاختبار النهائية' : 'Instrument final test bench'}</small><p>${passed ? (saveState.lang === 'fr' ? 'Tous les critères sont conformes' : saveState.lang === 'ar' ? 'جميع المعايير مطابقة' : 'All acceptance criteria passed') : (saveState.lang === 'fr' ? 'Certification verrouillée' : saveState.lang === 'ar' ? 'الاعتماد مقفل' : 'Certification locked')}</p></div></div>
+        <p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Les mesures dynamiques proviennent des transformations animées de la scène 3D. Elles observent le modèle logiciel simulé, pas un système physique validé ni des capteurs réels.' : saveState.lang === 'ar' ? 'تُستمد القياسات الديناميكية من التحولات المتحركة في المشهد ثلاثي الأبعاد. وهي تراقب النموذج البرمجي المحاكى، لا نظاماً فيزيائياً معتمداً أو مستشعرات حقيقية.' : 'Dynamic readings come from animated 3D scene transforms. They observe the simulated software model, not a validated physical system or real sensors.'}</p>
+        <div class="diagnostic-evidence-list">${results}</div>
+        ${passed ? `<p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Contrôle final réussi. Le mécanisme peut maintenant être certifié avec l’outil de remontage.' : saveState.lang === 'ar' ? 'نجح الفحص النهائي. يمكن الآن اعتماد الآلية باستخدام أداة التدوير.' : 'Final inspection passed. The mechanism can now be certified with the winding tool.'}</p>` : ''}
+      </div>
+      <footer class="diagnostic-footer"><span class="diagnostic-status-dot" data-tone="${passed ? 'success' : 'neutral'}"></span><p aria-live="polite">${passed ? (saveState.lang === 'fr' ? 'Tous les essais sont conformes.' : saveState.lang === 'ar' ? 'جميع الاختبارات مطابقة.' : 'All tests pass.') : intro}</p></footer>
+    </div>`;
+  certificationPanel.hidden = false;
+}
+
+diagnosticPanel.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target) return;
+  if (!diagnosticSession) return;
+
+  if (target.dataset.evidence) {
+    const evidenceId = target.dataset.evidence;
+    const armed = scene?.beginDiagnosticInspection(evidenceId, (inspectedId, measurement) => {
+      diagnosticMeasurements.set(inspectedId, measurement);
+      diagnosticSession = recordEvidence(diagnosticSession!, inspectedId);
+      diagnosticInspectionPending = null;
+      if (import.meta.env.DEV) {
+        const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+        canvas?.removeAttribute('data-diagnostic-target-x');
+        canvas?.removeAttribute('data-diagnostic-target-y');
+      }
+      renderDiagnosticPanel();
+    }) ?? false;
+    if (armed) {
+      diagnosticInspectionPending = evidenceId;
+      if (import.meta.env.DEV) {
+        const point = scene?.getDiagnosticInspectionPoint(evidenceId);
+        const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+        if (point && canvas) {
+          canvas.dataset.diagnosticTargetX = String(point.x);
+          canvas.dataset.diagnosticTargetY = String(point.y);
+        }
+      }
+      renderDiagnosticPanel();
+    }
+    return;
+  } else if (target.dataset.hypothesis) diagnosticSession = selectHypothesis(diagnosticSession, target.dataset.hypothesis);
+  else if (target.dataset.intervention) diagnosticSession = toggleIntervention(diagnosticSession, target.dataset.intervention);
+  else if (target.dataset.action === 'submit-diagnosis') diagnosticSession = submitDiagnosis(diagnosticSession);
+  else if (target.dataset.action === 'submit-plan') diagnosticSession = submitInterventionPlan(diagnosticSession);
+  else if (target.dataset.repairAction && diagnosticRepairSession) {
+    const interventionId = target.dataset.repairAction;
+    const blocked = getDiagnosticRepairBlockReason(diagnosticRepairSession, interventionId);
+    if (blocked) {
+      hintEl.textContent = blocked === 'prerequisite-missing'
+        ? (saveState.lang === 'fr' ? 'Effectuez d’abord la réparation préalable.' : saveState.lang === 'ar' ? 'نفّذ الإصلاح المطلوب أولاً.' : 'Complete the prerequisite repair first.')
+        : (saveState.lang === 'fr' ? 'Cette intervention est indisponible.' : saveState.lang === 'ar' ? 'هذا التدخل غير متاح.' : 'This intervention is unavailable.');
+      return;
+    }
+    const armed = scene?.armDiagnosticRepair(interventionId, (completedId) => {
+      if (!diagnosticRepairSession) return;
+      const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
+      if (result.accepted) {
+        diagnosticRepairSession = result.session;
+        diagnosticTestBench = createTestBenchSession(result.session.mechanicalState);
+        scene?.setDiagnosticMechanicalState(result.session.mechanicalState);
+      }
+      diagnosticRepairArmed = null;
+      renderDiagnosticPanel();
+    }) ?? false;
+    if (!armed) {
+      hintEl.textContent = saveState.lang === 'fr' ? 'Impossible d’armer cette intervention.' : saveState.lang === 'ar' ? 'تعذر تجهيز هذا التدخل.' : 'Could not arm this intervention.';
+      return;
+    }
+    diagnosticRepairArmed = interventionId;
+    selectTool(DIAGNOSTIC_REPAIR_TOOLS[interventionId] ?? 'tweezers');
+    renderDiagnosticPanel();
+  } else if (target.dataset.benchStep && diagnosticRepairSession?.status === 'verified' && diagnosticTestBench) {
+    const nextBench = runTestBenchStep(diagnosticTestBench, diagnosticRepairSession.mechanicalState, target.dataset.benchStep);
+    if (nextBench) diagnosticTestBench = nextBench;
+  } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified' && diagnosticTestBench && isTestBenchPassed(diagnosticTestBench)) {
+    diagnosticInspectionPending = null;
+    diagnosticRepairArmed = null;
+    certificationMechanicalState = diagnosticRepairSession.mechanicalState;
+    restorationCertification = null;
+    scene?.setRestorationCertificationPassed(false);
+    scene?.cancelDiagnosticRepair();
+    scene?.cancelDiagnosticInspection();
+    scene?.setDiagnosticCase(null);
+    if (certificationMechanicalState) scene?.setDiagnosticMechanicalState(certificationMechanicalState);
+    diagnosticPanel.hidden = true;
+    document.body.classList.remove('diagnostic-active');
+    selectTool('screwdriver');
+    hintEl.textContent = saveState.lang === 'fr'
+      ? 'Mesures conformes. Commencez la restauration du mécanisme.'
+      : saveState.lang === 'en'
+        ? 'Measurements verified. Begin restoring the mechanism.'
+        : 'القياسات مطابقة. ابدأ ترميم الآلية.';
+    return;
+  } else return;
+
+  if (diagnosticSession.phase === 'repair' && !diagnosticRepairSession) {
+    diagnosticInspectionPending = null;
+    scene?.cancelDiagnosticInspection();
+    diagnosticRepairSession = createDiagnosticRepairSession(diagnosticSession.caseId, diagnosticSession.selectedInterventionIds);
+    diagnosticTestBench = diagnosticRepairSession ? createTestBenchSession(diagnosticRepairSession.mechanicalState) : null;
+    if (!diagnosticRepairSession) diagnosticSession = { ...diagnosticSession, phase: 'intervention', feedback: 'plan-incorrect' };
+  }
+  renderDiagnosticPanel();
+});
+
+certificationPanel.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target?.dataset.certificationStep || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) return;
+  const snapshot = lastSnapshot;
+  const stepId = target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2];
+  if (isRuntimeRestorationStep(stepId)) {
+    if (activeRestorationTestStep) return;
+    activeRestorationTestStep = stepId;
+    target.disabled = true;
+    target.textContent = saveState.lang === 'fr' ? 'Mesure en cours…' : saveState.lang === 'ar' ? 'جارٍ القياس…' : 'Measuring…';
+    const started = scene?.beginRestorationMeasurement(stepId, (runtimeReading) => {
+      activeRestorationTestStep = null;
+      if (!runtimeReading || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) {
+        if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
+        return;
+      }
+      const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, lastSnapshot.readyToTest, runtimeReading);
+      if (!next) { renderRestorationCertificationPanel(lastSnapshot); return; }
+      restorationCertification = next;
+      if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
+      renderRestorationCertificationPanel(lastSnapshot);
+    });
+    if (!started) {
+      activeRestorationTestStep = null;
+      renderRestorationCertificationPanel(snapshot);
+    }
+    return;
+  }
+  const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, snapshot.readyToTest);
+  if (!next) return;
+  restorationCertification = next;
+  if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
+  renderRestorationCertificationPanel(snapshot);
+});
+
 let scene: ChronoforgeScene | null = null;
+beginDiagnosticForOrder(saveState.ordersCompleted + 1);
 try {
   scene = new ChronoforgeScene(
     document.getElementById('canvas-container')!,
@@ -317,6 +774,12 @@ try {
   
   scene?.setGameplayModifiers(upgrades.getModifiers());
   scene?.setAutomationState(automation.getSnapshot());
+  const initialKind = getArtifactKindForOrder(saveState.ordersCompleted + 1);
+  scene?.setDiagnosticCase(
+    initialKind === 'compass' || initialKind === 'pocket_watch' || initialKind === 'astrolabe'
+      ? getDiagnosticCaseForOrder(initialKind, saveState.ordersCompleted + 1).id
+      : null
+  );
 } catch (error) {
   console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
   runtimeErrorEl.hidden = false;
@@ -413,6 +876,8 @@ window.addEventListener('beforeunload', () => {
 });
 
 function selectTool(tool: ToolType): void {
+  if (diagnosticSession && diagnosticSession.phase !== 'repair') return;
+  if (diagnosticRepairArmed && DIAGNOSTIC_REPAIR_TOOLS[diagnosticRepairArmed] !== tool) return;
   scene?.setTool(tool);
   toolButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tool === tool));
 }
@@ -454,8 +919,10 @@ langBtn.addEventListener('click', () => {
 
 nextOrderBtn.addEventListener('click', () => {
   certifiedOverlay.classList.add('hidden');
+  beginDiagnosticForOrder(saveState.ordersCompleted + 1);
   selectTool('screwdriver');
   scene?.resetOrder(saveState.ordersCompleted + 1);
+  scene?.setDiagnosticCase(activeDiagnosticCase?.id ?? null);
 });
 
 updateStats();
