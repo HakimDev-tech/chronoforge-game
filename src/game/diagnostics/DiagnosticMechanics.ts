@@ -80,6 +80,23 @@ const EVIDENCE_BY_CASE: Readonly<Record<string, readonly string[]>> = {
   'astrolabe-ring-friction': ['ring-binding', 'track-residue'],
 };
 
+const RESTORATION_EVIDENCE_BY_INSTRUMENT: Readonly<Record<string, readonly string[]>> = {
+  compass: ['needle-resistance', 'needle-wobble'],
+  pocket_watch: ['train-interruption', 'rate-drift', 'spring-contact'],
+  astrolabe: ['ring-wobble', 'central-axis-offset', 'ring-binding'],
+};
+
+const MEASUREMENT_SOURCE_CASE: Readonly<Record<string, string>> = {
+  'needle-resistance': 'compass-bearing-friction',
+  'needle-wobble': 'compass-axis-alignment',
+  'train-interruption': 'pocket-watch-transmission-wear',
+  'rate-drift': 'pocket-watch-regulation-drift',
+  'spring-contact': 'pocket-watch-regulation-drift',
+  'ring-wobble': 'astrolabe-axis-alignment',
+  'central-axis-offset': 'astrolabe-axis-alignment',
+  'ring-binding': 'astrolabe-ring-friction',
+};
+
 function isWithinTolerance(evidenceId: string, value: number): boolean {
   switch (evidenceId) {
     case 'needle-resistance': return value <= 0.6;
@@ -153,6 +170,22 @@ export function getDiagnosticMechanicalProfileForState(
   };
 }
 
+/** Read a final instrument metric while keeping diagnostic evidence scoped to its original case. */
+export function measureRestorationEvidence(
+  caseId: string,
+  evidenceId: string,
+  state: DiagnosticMechanicalState,
+): DiagnosticMechanicalReading | null {
+  if (state.caseId !== caseId) return null;
+  const instrument = caseId.startsWith('compass-') ? 'compass'
+    : caseId.startsWith('pocket-watch-') ? 'pocket_watch'
+      : caseId.startsWith('astrolabe-') ? 'astrolabe' : '';
+  if (!instrument || !RESTORATION_EVIDENCE_BY_INSTRUMENT[instrument]?.includes(evidenceId)) return null;
+  const sourceCase = MEASUREMENT_SOURCE_CASE[evidenceId];
+  if (!sourceCase) return null;
+  return measureDiagnosticEvidence(sourceCase, evidenceId, { ...state, caseId: sourceCase });
+}
+
 /** Apply a completed workshop operation to the domain state, not to display readings. */
 export function applyDiagnosticMechanicalIntervention(
   state: DiagnosticMechanicalState,
@@ -174,7 +207,7 @@ export function applyDiagnosticMechanicalIntervention(
     case 'clean-ring-track':
       return { ...state, trackContamination: 0 };
     case 'lubricate-ring-bearing':
-      return { ...state, ringBreakawayTorque: 0.4 };
+      return { ...state, ringBreakawayTorque: 0.4, ringRadialRunout: Math.min(state.ringRadialRunout, 0.03) };
     default:
       return state;
   }

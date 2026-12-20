@@ -11,6 +11,8 @@ import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
 import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
+import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
+import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
 import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
   createDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
@@ -202,6 +204,7 @@ const runtimeErrorEl = document.getElementById('runtime-error') as HTMLElement;
 const runtimeRetryBtn = document.getElementById('runtime-retry') as HTMLButtonElement;
 const persistenceWarningEl = document.getElementById('persistence-warning') as HTMLElement;
 const diagnosticPanel = document.getElementById('diagnostic-panel') as HTMLElement;
+const certificationPanel = document.getElementById('certification-panel') as HTMLElement;
 
 let lastSnapshot: GameSnapshot | null = null;
 
@@ -304,7 +307,11 @@ function updateChecklist(snap: GameSnapshot): void {
   else if (!snap.gearReplaced) hintEl.textContent = dict.hintGearPlace;
   else if (snap.requiresCalibration && !snap.calibrated) hintEl.textContent = snap.artifactKind === 'astrolabe' ? dict.hintAstrolabe : snap.artifactKind === 'water_clock' ? dict.hintWaterClock : dict.hintCalibrate;
   else if (!oilDone) hintEl.textContent = dict.hintOil;
+  else if (snap.readyToTest && snap.requiresRestorationTest && !snap.readyToCertify) hintEl.textContent = saveState.lang === 'fr'
+    ? 'Assemblage terminé. Effectuez les essais finaux propres à cet instrument.'
+    : saveState.lang === 'ar' ? 'اكتمل التجميع. نفّذ الاختبارات النهائية الخاصة بالأداة.' : 'Assembly complete. Run this instrument’s final tests.';
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
+  renderRestorationCertificationPanel(snap);
 }
 
 
@@ -312,6 +319,8 @@ let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = 
 let diagnosticSession: DiagnosticSession | null = null;
 let diagnosticRepairSession: DiagnosticRepairSession | null = null;
 let diagnosticTestBench: TestBenchSession | null = null;
+let certificationMechanicalState: DiagnosticMechanicalState | null = null;
+let restorationCertification: RestorationCertificationSession | null = null;
 let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
@@ -357,6 +366,9 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     diagnosticSession = null;
     diagnosticRepairSession = null;
     diagnosticTestBench = null;
+    certificationMechanicalState = null;
+    restorationCertification = null;
+    certificationPanel.hidden = true;
     diagnosticRepairArmed = null;
     scene?.cancelDiagnosticRepair();
     diagnosticPanel.hidden = true;
@@ -370,6 +382,9 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
   diagnosticRepairSession = null;
   diagnosticTestBench = null;
+  certificationMechanicalState = null;
+  restorationCertification = null;
+  certificationPanel.hidden = true;
   diagnosticRepairArmed = null;
   diagnosticInspectionPending = null;
   scene?.cancelDiagnosticRepair();
@@ -529,9 +544,71 @@ function renderDiagnosticPanel(): void {
   diagnosticPanel.hidden = false;
 }
 
+
+function renderRestorationCertificationPanel(snap: GameSnapshot): void {
+  if (!snap.readyToTest || !snap.requiresRestorationTest || snap.isCertified || !certificationMechanicalState) {
+    certificationPanel.hidden = true;
+    return;
+  }
+  if (!restorationCertification) {
+    restorationCertification = createRestorationCertificationSession(certificationMechanicalState, snap.readyToTest);
+  }
+  const session = restorationCertification;
+  if (!session) {
+    certificationPanel.hidden = true;
+    return;
+  }
+  const passed = isRestorationCertificationPassed(session);
+  const title = saveState.lang === 'fr' ? 'Contrôle final après assemblage'
+    : saveState.lang === 'ar' ? 'الفحص النهائي بعد التجميع' : 'Final post-assembly inspection';
+  const intro = saveState.lang === 'fr'
+    ? 'Les mesures sont relevées sur l’état mécanique simulé conservé pendant la restauration. La certification reste verrouillée jusqu’à conformité de tous les essais.'
+    : saveState.lang === 'ar'
+      ? 'تُستخرج القياسات من الحالة الميكانيكية المحاكاة المحفوظة أثناء الترميم. يبقى الاعتماد مقفلاً حتى مطابقة جميع الاختبارات.'
+      : 'Readings use the simulated mechanical state preserved through restoration. Certification stays locked until every test passes.';
+  const labels: Record<string, Record<SupportedLang, string>> = {
+    'compass-pivot': { fr: 'Liberté du pivot après remontage', en: 'Pivot freedom after reassembly', ar: 'حرية المحور بعد إعادة التجميع' },
+    'compass-stability': { fr: 'Stabilité radiale de l’aiguille', en: 'Needle radial stability', ar: 'الثبات الشعاعي للإبرة' },
+    'watch-transmission': { fr: 'Continuité de transmission', en: 'Power transmission continuity', ar: 'استمرارية نقل الحركة' },
+    'watch-rate': { fr: 'Précision de marche', en: 'Rate accuracy', ar: 'دقة معدل الحركة' },
+    'watch-regulator': { fr: 'Jeu du régulateur', en: 'Regulator clearance', ar: 'خلوص المنظم' },
+    'astrolabe-runout': { fr: 'Faux-rond radial des anneaux', en: 'Ring radial runout', ar: 'الانحراف الشعاعي للحلقات' },
+    'astrolabe-concentricity': { fr: 'Concentricité des axes', en: 'Axis concentricity', ar: 'مركزية المحاور' },
+    'astrolabe-freedom': { fr: 'Liberté de rotation des anneaux', en: 'Ring rotational freedom', ar: 'حرية دوران الحلقات' },
+  };
+  const results = session.protocol.map((step, index) => {
+    const result = session.results[step.id];
+    const label = labels[step.id]?.[saveState.lang] ?? step.label;
+    return `<article class="diagnostic-evidence ${result ? (result.passed ? 'is-observed' : 'is-failed') : ''}">
+      <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
+      <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(label)}</strong>
+        ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · réf. ${escapeDiagnosticText(result.reading.reference)}</p>` : '<small>Mesure non relevée</small>'}
+      </div>
+      ${result ? `<small>${result.passed ? (saveState.lang === 'fr' ? 'Conforme' : saveState.lang === 'ar' ? 'مطابق' : 'Pass') : (saveState.lang === 'fr' ? 'Non conforme' : saveState.lang === 'ar' ? 'غير مطابق' : 'Fail')}</small>`
+        : `<button type="button" data-certification-step="${step.id}">${saveState.lang === 'fr' ? 'Effectuer le test' : saveState.lang === 'ar' ? 'تنفيذ الاختبار' : 'Run test'}</button>`}
+    </article>`;
+  }).join('');
+  certificationPanel.innerHTML = `
+    <div class="diagnostic-shell">
+      <header class="diagnostic-header">
+        <div><span class="diagnostic-eyebrow">CHRONOFORGE / CERTIFICATION</span><h1>${title}</h1><p>${intro}</p></div>
+        <div class="diagnostic-progress"><strong>${Object.keys(session.results).length.toString().padStart(2, '0')}</strong><span>/ ${session.protocol.length}</span><small>${saveState.lang === 'fr' ? 'Essais réalisés' : saveState.lang === 'ar' ? 'الاختبارات المنفذة' : 'Tests completed'}</small></div>
+      </header>
+      <div class="diagnostic-workspace">
+        <div class="diagnostic-stage-heading"><span>06</span><div><small>${saveState.lang === 'fr' ? 'Banc final instrument' : saveState.lang === 'ar' ? 'منضدة الاختبار النهائية' : 'Instrument final test bench'}</small><p>${passed ? (saveState.lang === 'fr' ? 'Tous les critères sont conformes' : saveState.lang === 'ar' ? 'جميع المعايير مطابقة' : 'All acceptance criteria passed') : (saveState.lang === 'fr' ? 'Certification verrouillée' : saveState.lang === 'ar' ? 'الاعتماد مقفل' : 'Certification locked')}</p></div></div>
+        <p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Mesures simulées, déterministes et issues du modèle mécanique du scénario — pas de capteurs physiques.' : saveState.lang === 'ar' ? 'قياسات محاكاة حتمية مستمدة من النموذج الميكانيكي للسيناريو، وليست من مستشعرات فعلية.' : 'Deterministic simulated readings from the scenario mechanical model — not physical sensor data.'}</p>
+        <div class="diagnostic-evidence-list">${results}</div>
+        ${passed ? `<p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Contrôle final réussi. Le mécanisme peut maintenant être certifié avec l’outil de remontage.' : saveState.lang === 'ar' ? 'نجح الفحص النهائي. يمكن الآن اعتماد الآلية باستخدام أداة التدوير.' : 'Final inspection passed. The mechanism can now be certified with the winding tool.'}</p>` : ''}
+      </div>
+      <footer class="diagnostic-footer"><span class="diagnostic-status-dot" data-tone="${passed ? 'success' : 'neutral'}"></span><p aria-live="polite">${passed ? (saveState.lang === 'fr' ? 'Tous les essais sont conformes.' : saveState.lang === 'ar' ? 'جميع الاختبارات مطابقة.' : 'All tests pass.') : intro}</p></footer>
+    </div>`;
+  certificationPanel.hidden = false;
+}
+
 diagnosticPanel.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
-  if (!target || !diagnosticSession) return;
+  if (!target) return;
+  if (!diagnosticSession) return;
 
   if (target.dataset.evidence) {
     const evidenceId = target.dataset.evidence;
@@ -583,6 +660,9 @@ diagnosticPanel.addEventListener('click', (event) => {
   } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified' && diagnosticTestBench && isTestBenchPassed(diagnosticTestBench)) {
     diagnosticInspectionPending = null;
     diagnosticRepairArmed = null;
+    certificationMechanicalState = diagnosticRepairSession.mechanicalState;
+    restorationCertification = null;
+    scene?.setRestorationCertificationPassed(false);
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.setDiagnosticCase(null);
@@ -605,6 +685,22 @@ diagnosticPanel.addEventListener('click', (event) => {
     if (!diagnosticRepairSession) diagnosticSession = { ...diagnosticSession, phase: 'intervention', feedback: 'plan-incorrect' };
   }
   renderDiagnosticPanel();
+});
+
+certificationPanel.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target?.dataset.certificationStep || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) return;
+  const snapshot = lastSnapshot;
+  const next = runRestorationTestStep(
+    restorationCertification,
+    certificationMechanicalState,
+    target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2],
+    snapshot.readyToTest,
+  );
+  if (!next) return;
+  restorationCertification = next;
+  if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
+  renderRestorationCertificationPanel(snapshot);
 });
 
 let scene: ChronoforgeScene | null = null;
