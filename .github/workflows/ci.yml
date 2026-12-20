@@ -23,6 +23,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Runtime and regression tests
         run: npm test
+      - name: Validate hero asset registry and budgets
+        run: npm run assets:validate
       - name: TypeScript and production build
         run: npm run build
       - name: Verify portal-ready output
