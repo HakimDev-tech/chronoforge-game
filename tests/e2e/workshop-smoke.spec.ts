@@ -80,7 +80,7 @@ test('pocket watch binds its real gear train, mainspring, central pivot and bala
   const canvas = page.locator('#canvas-container canvas');
   await expect(canvas).toHaveAttribute(
     'data-instrument-component-ids',
-    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,mainspring,pivot-01,pivot-02,pivot-03,plate,root',
+    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,mainspring,pivot-01,pivot-02,pivot-03,plate,root,watch-hands',
   );
   await expect(page.locator('#runtime-error')).toBeHidden();
 });
@@ -244,7 +244,7 @@ test('pocket watch diagnostic uses real 3D evidence and unlocks the correct tran
   const panel = page.locator('#diagnostic-panel');
   await expect(page.locator('#canvas-container canvas')).toHaveAttribute(
     'data-instrument-component-ids',
-    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,mainspring,pivot-01,pivot-02,pivot-03,plate,root',
+    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,mainspring,pivot-01,pivot-02,pivot-03,plate,root,watch-hands',
   );
   await expect(panel).toBeVisible();
   await expect(panel).toContainText(/Montre de poche|Pocket Watch|ساعة جيب/i);
