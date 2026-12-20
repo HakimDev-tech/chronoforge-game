@@ -730,3 +730,69 @@ Le cœur du produit est l'intelligence mécanique du joueur et la satisfaction d
 **La priorité immédiate est PHASE 0, puis PHASE 1.** Aucune expansion de contenu, monétisation ou nouvelle infrastructure de portail ne doit détourner l'effort avant que le vertical slice de trois instruments ait prouvé sa qualité.
 
 Ce document demeure la référence jusqu'à modification explicite approuvée par le propriétaire du produit.
+
+
+---
+
+# AMENDEMENT DE PRODUCTION — VERSION 1.1
+**Date : 20 décembre 2026 — Complément approuvé de planification et de scope**
+
+Cet amendement complète la baseline produit v1.0. Il ne remplace pas les piliers, contraintes créatives, règles de diagnostic, principes mécaniques ou exigences de qualité déjà établis. En cas de contradiction de calendrier ou de séquencement, le présent amendement prévaut pour la planification de la Release 1.0, sans effacer les ambitions de contenu ultérieur.
+
+## A1. Définition de la Release 1.0
+
+La première édition commerciale vise un jeu concentré et fini :
+- les trois instruments du vertical slice (boussole mécanique, montre de poche, astrolabe) ;
+- une restauration complète et différenciée pour chacun ;
+- une campagne de lancement de 9 à 12 commandes réellement authored ;
+- des variantes de pannes qui changent le raisonnement et les interventions ;
+- un atelier fonctionnel et visuellement évolutif ;
+- réputation, crédits CF et collection persistante ;
+- trois protocoles de test et certification spécifiques ;
+- localisation FR/EN/AR ;
+- Web desktop prioritaire et support mobile uniquement sur les appareils effectivement validés.
+
+Les 9–12 commandes sont un objectif de lancement, non un quota à remplir avec des répétitions. Si la qualité et la variété exigent de réduire ce nombre, la qualité prime et la décision est documentée. Les instruments supplémentaires (chronographe, horloge hydraulique ou autres) sont exclus du chemin critique de la Release 1.0.
+
+## A2. Simulation : réalisme crédible, périmètre maîtrisé
+
+Le jeu utilise une simulation mécanique déterministe, cohérente et explicable, pas une simulation physique exhaustive. Chaque instrument expose des états, contraintes, relations et mesures adaptés à sa mécanique. Une réparation doit modifier l'état simulé correspondant ; un banc de test doit calculer ses résultats à partir de cet état.
+
+Toute mesure affichée doit préciser son unité, son protocole, sa tolérance et sa provenance. Les résultats sont des mesures du modèle simulé et ne doivent pas être présentés comme des mesures physiques réelles.
+
+## A3. Séquencement du vertical slice
+
+Le vertical slice reste un gate de trois instruments conformément à la vision canonique. Sa production est séquentielle pour limiter le risque :
+1. construire la boussole comme référence de qualité et valider la boucle complète ;
+2. intégrer la montre en prouvant une logique de transmission/régulation distincte ;
+3. intégrer l'astrolabe en prouvant une logique d'axes/alignement/calibration distincte ;
+4. valider les trois parcours dans un même produit et un même cadre de progression.
+
+La boussole seule est un jalon intermédiaire, jamais le vertical slice final.
+
+## A4. Progression et gestion
+
+La restauration reste le cœur. L'économie CF, la réputation, les améliorations et l'automatisation sont des systèmes de soutien. Pas de recrutement, de tycoon, de farming obligatoire, d'inflation artificielle ou de systèmes de gestion parallèles dans la Release 1.0. Les Sceaux de Maîtrise restent gelés jusqu'à validation du vertical slice et preuve qu'ils ajoutent une décision utile.
+
+## A5. Cible de calendrier et contrôle du scope
+
+La cible de planification initiale est de 24 semaines de production concentrée, avec une réserve de quatre semaines. Ce chiffre est une hypothèse de pilotage à recalibrer après les deux premiers milestones mesurés, pas une garantie ni une raison de réduire la QA.
+
+En cas de retard, réduire d'abord les éléments optionnels, accessoires et volume de commandes. Ne jamais réduire les exigences de stabilité, d'intégrité des sauvegardes, de différenciation des instruments, de qualité du parcours principal ou de conformité créative. Aucun nouvel instrument ou plateforme secondaire ne doit retarder la 1.0.
+
+## A6. Garde-fous de sortie
+
+Une phase n'est fermée que si ses livrables sont intégrés, testés, inspectés dans le jeu réel et documentés. Un build vert, une PR fusionnée ou une interface visible ne suffisent pas. Les gates exigent des preuves adaptées : tests automatisés, parcours E2E, inspection visuelle, profilage et tests sur appareils réels lorsque concernés.
+
+## A7. Ordre de priorité de production
+
+1. Intégrité, sauvegardes et régressions bloquantes.
+2. Boucle de restauration, diagnostic et simulation.
+3. Différenciation mécanique des trois instruments.
+4. Qualité visuelle et tactile des instruments et de l'atelier.
+5. Progression utile et campagne de lancement.
+6. UX, audio, accessibilité et localisation.
+7. Validation externe, compatibilité et release.
+8. Expansion post-lancement.
+
+Cet amendement rend explicites les limites de scope et le séquencement de production ; il ne déclare aucun gate déjà franchi.
