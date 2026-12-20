@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P1 en cours, boussole migrée ; PR #39 intégrée ; migration montre de poche en candidate**  
-**Référence : main inclut PR #39 (`eb41b2e9c4114bedc16eb9fd7eacf6aa989cdf41`) ; candidate : `feat/p1-pocket-watch-stable-components`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, boussole et montre migrées ; migration astrolabe en candidate**  
+**Référence : main inclut PR #40 (`e874828d826132dcbbcb06956c872c77d6cd0670`) ; candidate : `feat/p1-astrolabe-stable-components`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -104,4 +104,8 @@ Ces deux points ont été corrigés sur la branche candidate. Des tests vérifie
 
 **Migration montre de poche — candidate `feat/p1-pocket-watch-stable-components` :** le contrat antérieur annonçait `mainspring`, `balance-pivot` et `balance-wheel`, mais la scène ne possédait que le mesh du ressort moteur et le pivot central ; aucun balancier ni fourche de régulateur n'existait. La candidate crée un véritable ensemble de balancier Three.js (jante, rayons et moyeu), avec un axe de balancier distinct du pivot central des aiguilles ; le pivot de balancier est positionné séparément sur la platine. La fourche de régulateur possède deux branches, reste ancrée indépendamment sur la platine et ses interactions de calibration résolvent le binding `regulator-fork` ; le contrat déclare l'opération de calibration sur la fourche et le balancier. Le balancier est animé dans les états de diagnostic et certifié, puis lie les trois assemblages d'engrenages/paliers, le ressort moteur, le pivot central, le balancier, la fourche de régulateur ancrée séparément et les aiguilles aux IDs du contrat. Les opérations de diagnostic utilisent les cibles stables de pivot et l'ensemble réel du balancier. Des tests de contrat et E2E vérifient la parité exacte des IDs et leur présence sur le canvas. Aucun modèle Blender/glTF n'est déclaré livré ; les assets héros restent planifiés.
 
-**Gate avant fusion de la montre :** 69+ tests Node (selon l'ajout), TypeScript/build, manifeste et budgets, sous-chemin, packaging, E2E desktop/mobile, et vérification explicite des 15 IDs de la montre. L'astrolabe reste inchangé dans cette tranche ; sa migration suivra après validation de la montre.
+**PR #40 — montre de poche : FUSIONNÉE** sur main par squash à `e874828d826132dcbbcb06956c872c77d6cd0670`. CI du HEAD final `fd05b36a8ec37c91ae5e523840ea6bbc49087305`, run [#50666380388](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50666380388) : build et browser-smoke PASS. Les 15 IDs de scène sont testés ; les assets héros restent planifiés.
+
+**Migration astrolabe — candidate `feat/p1-astrolabe-stable-components` :** le contrat initial ne décrivait que deux anneaux alors que la scène en rend trois. La candidate harmonise le contrat avec les trois anneaux concentriques réellement présents, ajoute un pivot de scène stable par anneau, lie les cinq assemblages d'engrenages et leurs cinq paliers, puis vérifie la parité exacte contrat/registre. Les opérations de réalignement, calibration, nettoyage et lubrification ciblent les trois anneaux par IDs stables. Les interactions 3D existantes sont conservées ; l'E2E astrolabe vérifie désormais les 19 bindings attendus. Les modèles Blender/glTF restent planifiés.
+
+**Gate avant fusion astrolabe :** tests de contrat/registre, validation manifeste, TypeScript/build, sous-chemin, packaging HTML5, E2E desktop/mobile, parcours de réparation astrolabe et budget bundle. La candidate ne sera fusionnée qu'après succès de la CI complète.
