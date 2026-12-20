@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P1 en cours, premier lot d'architecture livré en candidate**  
-**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d` ; candidate P1 : `phase-1/contracts-pipeline-final-validation`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, contrats/pipeline fusionnés, raccordement boussole en candidate**  
+**Référence : main @ `7ec2b803a0d9873728ee6e3ffb93f882c5bf25e3` ; candidate P1 : `phase-1/compass-scene-component-bindings`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -94,4 +94,6 @@ Ces deux points ont été corrigés sur la branche candidate. Des tests vérifie
 
 **Limites confirmées :** les contrats restent des adaptateurs transitoires et ne pilotent pas encore les objets de la scène Three.js ; les trois GLB héros restent planifiés ; le script Blender est écrit mais pas exécuté dans Blender ; l'atelier procédural nécessite encore une revue visuelle et un audit de ressources. Le rapport bundle précédent était à 148,3 KiB Brotli pour un budget de 150 KiB, avec une marge faible.
 
-**Prochaine tranche après intégration de PR #36 :** raccorder les IDs stables de la boussole à l'assemblage Three.js et au cycle de vie des composants, par migration limitée et couverte par les tests runtime/E2E. Ne migrer ni montre ni astrolabe avant validation de cette tranche.
+**PR #36 est fusionnée** sur main par squash à `7ec2b803a0d9873728ee6e3ffb93f882c5bf25e3`. CI post-merge [#50656193932](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50656193932) : build et browser-smoke PASS. Déploiement GitHub Pages [#50656193850](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50656193850) : build et deploy PASS.
+
+**Tranche P1 suivante — PR #37, raccordement boussole :** registre générique d'objets de scène par IDs de contrat ; bindings root/case/plate, deux frames d'engrenage persistantes, deux pivots, aiguille et pivot central ; vérification de complétude à la reconstruction ; projection DEV des IDs et assertion E2E sur le canvas. Une première CI a validé le build et 69/69 tests Node, avec bundle 686,2 KiB raw / 178,7 KiB gzip / 148,7 KiB Brotli. La validation navigateur complète doit être rejouée sur le HEAD qui contient explicitement l'assertion E2E restaurée. La fusion reste bloquée jusqu'à cette validation.
