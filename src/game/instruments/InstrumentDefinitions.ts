@@ -27,6 +27,7 @@ function testProtocol(id: string, metric: string, unit: string, tolerance: numbe
  */
 export function createInstrumentDefinition(kind: ReleaseInstrumentId): InstrumentDefinition {
   const blueprint = ARTIFACT_BLUEPRINTS[kind];
+  const stableInstrumentId = kind.replaceAll('_', '-');
   const components: InstrumentComponentDefinition[] = [
     { id: 'root', kind: 'root', parentId: null, removable: false },
     { id: 'case', kind: 'case', parentId: 'root', removable: false },
@@ -34,7 +35,7 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
   ];
   const constraints: InstrumentDefinition['constraints'][number][] = [];
   const operations: InstrumentDefinition['operations'][number][] = [
-    { id: `${kind}-inspect`, kind: 'inspect', targetComponentIds: ['case', 'plate'] },
+    { id: `${stableInstrumentId}-inspect`, kind: 'inspect', targetComponentIds: ['case', 'plate'] },
   ];
 
   for (let index = 0; index < blueprint.gearCount; index += 1) {
@@ -77,11 +78,11 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
   }
 
   operations.push(
-    { id: `${kind}-remove-gear-train`, kind: 'remove', targetComponentIds: gearIds, toolId: 'screwdriver' },
-    { id: `${kind}-clean-bearings`, kind: 'clean', targetComponentIds: pivotIds, toolId: 'brush' },
-    { id: `${kind}-lubricate-bearings`, kind: 'lubricate', targetComponentIds: pivotIds, toolId: 'oil' },
-    { id: `${kind}-replace-gear-train`, kind: 'replace', targetComponentIds: gearIds, toolId: 'tweezers' },
-    { id: `${kind}-assemble`, kind: 'assemble', targetComponentIds: ['plate', ...gearIds] },
+    { id: `${stableInstrumentId}-remove-gear-train`, kind: 'remove', targetComponentIds: gearIds, toolId: 'screwdriver' },
+    { id: `${stableInstrumentId}-clean-bearings`, kind: 'clean', targetComponentIds: pivotIds, toolId: 'brush' },
+    { id: `${stableInstrumentId}-lubricate-bearings`, kind: 'lubricate', targetComponentIds: pivotIds, toolId: 'oil' },
+    { id: `${stableInstrumentId}-replace-gear-train`, kind: 'replace', targetComponentIds: gearIds, toolId: 'tweezers' },
+    { id: `${stableInstrumentId}-assemble`, kind: 'assemble', targetComponentIds: ['plate', ...gearIds] },
   );
 
   const testProtocols: InstrumentTestProtocol[] = kind === 'compass'
@@ -91,7 +92,7 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
       : [testProtocol('ring-runout', 'radial runout', 'mm', 0.05, 5)];
 
   const definition: InstrumentDefinition = {
-    id: kind,
+    id: stableInstrumentId,
     schemaVersion: 1,
     rootComponentId: 'root',
     components,
