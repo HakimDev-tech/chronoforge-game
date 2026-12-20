@@ -1211,7 +1211,9 @@ export class ChronoforgeScene {
       'lubricate-bearing': pivotTargets,
       'realign-axis': axisTargets,
       'replace-worn-gear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.brokenGearMesh, this.spareGearHitArea],
-      'verify-mesh': this.replacementGear ? [this.replacementGear] : [],
+      'verify-mesh': this.replacementGear
+        ? [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.replacementGear]
+        : [],
       'adjust-regulator': this.regulatorLever ? [this.regulatorLever] : [],
       'realign-concentric-axis': this.alignmentRings,
       'calibrate-rings': this.alignmentRings,
@@ -1361,7 +1363,8 @@ export class ChronoforgeScene {
       }
       case 'replace-worn-gear': {
         if (pending.stage === 'remove-gear' && !this.hasBrokenGearRemoved && !this.gearTransitionBusy) {
-          const target = hit([this.brokenGearMesh]);
+          const wornGearTarget = this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.brokenGearMesh;
+          const target = hit([wornGearTarget]);
           if (!target) return true;
           const oldGear = this.brokenGearMesh;
           oldGear.userData.assemblyLocalTransform = {
@@ -1406,7 +1409,10 @@ export class ChronoforgeScene {
         return true;
       }
       case 'verify-mesh': {
-        const target = hit(this.replacementGear ? [this.replacementGear] : []);
+        const verificationTarget = this.replacementGear
+          ? this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.replacementGear
+          : null;
+        const target = hit(verificationTarget ? [verificationTarget] : []);
         if (!target) return true;
         this.replacementGear!.rotation.y += 0.12;
         if (this.diagnosticMechanicalProfile) {
@@ -1811,7 +1817,8 @@ export class ChronoforgeScene {
 
     if (this.currentTool === 'tweezers' && !isDrag && snap.screwsRemoved === snap.screwsTotal) {
       if (!this.hasBrokenGearRemoved && !this.gearTransitionBusy) {
-        const hits = this.raycaster.intersectObject(this.brokenGearMesh);
+        const wornGearTarget = this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.brokenGearMesh;
+        const hits = this.raycaster.intersectObject(wornGearTarget, true);
         if (hits.length > 0) {
           const oldGear = this.brokenGearMesh;
           oldGear.userData.assemblyLocalTransform = {
