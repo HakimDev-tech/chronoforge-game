@@ -10,6 +10,7 @@ export const POCKET_WATCH_COMPONENT_IDS = [
   'pivot-03',
   'gear-03',
   'mainspring',
+  'hand-pivot',
   'balance-pivot',
   'balance-wheel',
   'regulator-fork',
