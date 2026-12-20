@@ -56,7 +56,7 @@ test('pocket-watch contract and stable scene registry agree on every mechanical 
   const regulatorFork = definition.components.find((component) => component.id === 'regulator-fork');
   assert.equal(regulatorFork?.kind, 'regulator');
   assert.equal(regulatorFork?.parentId, 'plate');
-  assert.ok(definition.constraints.some((constraint) => constraint.id === 'regulator-fork-mount' && constraint.kind === 'fixed'));
+  assert.ok(definition.constraints.some((constraint) => constraint.id === 'regulator-fork-axis' && constraint.kind === 'revolute'));
   const watchHands = definition.components.find((component) => component.id === 'watch-hands');
   assert.equal(watchHands?.kind, 'needle');
   assert.equal(watchHands?.pivotId, 'balance-pivot');
