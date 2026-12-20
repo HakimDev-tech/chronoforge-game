@@ -1308,6 +1308,10 @@ export class ChronoforgeScene {
     };
     const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
     if (targets.length === 0) return false;
+    // Diagnostic picking must use a stable camera. The normal workshop hover-pan
+    // continuously moves the camera toward the pointer and invalidates precise
+    // canvas coordinates while the player is targeting a small mechanical part.
+    this.cameraTargetOffset.set(0, 0);
     this.pendingDiagnosticInspection = { evidenceId, targets, reading, onInspected };
     this.clearDiagnosticInspectionHelpers();
     for (const target of targets) {
@@ -1420,8 +1424,11 @@ export class ChronoforgeScene {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    if (this.activePointerType === 'touch') this.cameraTargetOffset.set(0, 0);
-    else this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
+    if (this.activePointerType === 'touch' || this.pendingDiagnosticInspection || this.pendingDiagnosticRepair) {
+      this.cameraTargetOffset.set(0, 0);
+    } else {
+      this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
+    }
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
     if (this.raycaster.ray.intersectPlane(this.workPlane, this.planeHit)) {
