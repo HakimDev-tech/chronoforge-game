@@ -69,11 +69,11 @@
 ## 4. Risques ouverts
 
 - Vérification directe du chargement public après déploiement non effectuée ; l'environnement de contrôle et l'outil navigateur ne peuvent pas ouvrir l'URL publique.
-- CI mobile compass repair : anomalie corrigée et PR #32 fusionnée ; CI pré-merge 14/14 PASS, CI post-merge main encore en attente à la date de ce statut.
+- CI mobile compass repair : anomalie corrigée et PR #32 fusionnée ; CI pré-merge 14/14 PASS, CI post-merge main #50643125338 encore en cours à la date de ce statut.
 - Les tests mobiles sont de l'émulation Chromium, pas une validation Android/iOS physique.
 - L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
 - Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
 
 ## 5. Prochaine tâche exacte
 
-**P0/M0.2 — Fermer les preuves restantes, pas démarrer P1.** Obtenir un browser-smoke vert sur PR #32 ; vérifier l'URL GitHub Pages dans un navigateur réel ; exécuter et consigner une restauration desktop complète jusqu'à certification ; effectuer les vérifications Android/iOS physiques requises ou obtenir une décision explicite du propriétaire sur la limitation de support. Ne pas passer en P1 avant le gate P0.
+**P0/M0.2 — Fermer les preuves restantes, pas démarrer P1.** Confirmer le succès du CI post-merge main #50643125338 ; vérifier l'URL GitHub Pages dans un navigateur réel ; exécuter et consigner une restauration desktop complète jusqu'à certification ; effectuer les vérifications Android/iOS physiques requises ou obtenir une décision explicite du propriétaire sur la limitation de support. Ne pas passer en P1 avant le gate P0.
