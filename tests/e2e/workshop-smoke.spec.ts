@@ -247,7 +247,6 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
   await panel.locator('[data-action="submit-plan"]').click();
 
   await panel.locator('[data-repair-action="clean-ring-track"]').click();
-  await expect(canvas).toHaveAttribute('data-diagnostic-target-x', /.+/).catch(() => undefined);
   await page.mouse.move(ringPoint.x, ringPoint.y);
   await page.mouse.down();
   for (let sample = 1; sample <= 8; sample += 1) {
