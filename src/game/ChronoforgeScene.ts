@@ -1319,35 +1319,70 @@ export class ChronoforgeScene {
 
     this.scene.updateMatrixWorld(true);
     this.camera.updateMatrixWorld(true);
+    this.camera.updateProjectionMatrix();
+
+    // Build a set containing only the meshes that are valid evidence targets.
+    // A projected bounding-sphere centre is not sufficient here: gears have
+    // empty bores and rings have empty centres, so those points can sit in air.
+    const targetMeshes = new Set<THREE.Object3D>();
     const candidates: THREE.Vector3[] = [];
     for (const target of targets) {
       target.traverse((object) => {
         if (!(object instanceof THREE.Mesh) || !object.visible) return;
-        const mesh = object as THREE.Mesh;
-        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-        if (!mesh.geometry.boundingSphere) return;
-        if (mesh.geometry instanceof THREE.TorusGeometry) {
-          const { radius, tube } = mesh.geometry.parameters;
-          // A torus bounding-sphere centre is in the empty hole. Project a point
-          // on the actual tube surface so automated and player raycasts can hit it.
-          candidates.push(new THREE.Vector3(radius + tube * 0.5, 0, 0).applyMatrix4(mesh.matrixWorld));
-        } else {
-          candidates.push(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld));
+        targetMeshes.add(object);
+        const geometry = object.geometry;
+        const positions = geometry.getAttribute('position');
+        if (!positions || positions.count < 3) return;
+        const index = geometry.getIndex();
+        const triangleCount = Math.floor((index?.count ?? positions.count) / 3);
+        const stride = Math.max(1, Math.ceil(triangleCount / 320));
+
+        // Triangle centroids lie on the authored surface, unlike a bounding
+        // volume centre. Sampling keeps this diagnostic-only query bounded.
+        for (let triangle = 0; triangle < triangleCount; triangle += stride) {
+          const offset = triangle * 3;
+          const aIndex = index ? index.getX(offset) : offset;
+          const bIndex = index ? index.getX(offset + 1) : offset + 1;
+          const cIndex = index ? index.getX(offset + 2) : offset + 2;
+          const point = new THREE.Vector3(
+            (positions.getX(aIndex) + positions.getX(bIndex) + positions.getX(cIndex)) / 3,
+            (positions.getY(aIndex) + positions.getY(bIndex) + positions.getY(cIndex)) / 3,
+            (positions.getZ(aIndex) + positions.getZ(bIndex) + positions.getZ(cIndex)) / 3,
+          );
+          candidates.push(point.applyMatrix4(object.matrixWorld));
         }
       });
     }
     if (candidates.length === 0) return null;
 
     const rect = this.renderer.domElement.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
     const projected = candidates
-      .map((point) => point.project(this.camera))
-      .filter((point) => point.z >= -1 && point.z <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1);
-    if (projected.length === 0) return null;
-    const point = projected[0];
-    return {
-      x: rect.left + ((point.x + 1) * 0.5) * rect.width,
-      y: rect.top + ((1 - point.y) * 0.5) * rect.height,
-    };
+      .map((worldPoint) => {
+        const ndc = worldPoint.clone().project(this.camera);
+        if (ndc.z < -1 || ndc.z > 1 || Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1) return null;
+        const x = rect.left + ((ndc.x + 1) * 0.5) * rect.width;
+        const y = rect.top + ((1 - ndc.y) * 0.5) * rect.height;
+        return { x, y, score: Math.hypot(x - centerX, y - centerY) };
+      })
+      .filter((point): point is { x: number; y: number; score: number } => point !== null)
+      .sort((a, b) => a.score - b.score);
+
+    // Return only a point whose first scene hit is one of the requested
+    // evidence meshes. This excludes points hidden behind the dial, case, or
+    // another foreground component and guarantees the normal player raycast
+    // can actually reach the evidence surface.
+    for (const point of projected) {
+      this.pointer.set(
+        ((point.x - rect.left) / rect.width) * 2 - 1,
+        -((point.y - rect.top) / rect.height) * 2 + 1,
+      );
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const firstHit = this.raycaster.intersectObjects(this.scene.children, true)[0];
+      if (firstHit && targetMeshes.has(firstHit.object)) return { x: point.x, y: point.y };
+    }
+    return null;
   }
 
   public beginDiagnosticInspection(
