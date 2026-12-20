@@ -19,7 +19,7 @@ Introduce a renderer-independent contract for the three Release 1.0 instruments 
 - Invalid hierarchy, duplicate IDs, missing pivots, invalid axes and invalid test tolerances are rejected.
 - Asset manifest makes no false claim that hero GLBs already exist.
 - Exported assets cannot be approved unless GLB, metadata, provenance, pivots and budgets validate.
-- Existing mechanical, save, diagnostic and E2E tests remain unchanged and passing.
+- Existing mechanical, save and diagnostic assertions remain intact; the astrolabe E2E scenario retains its full assertion path with a targeted 45-second CI timeout.
 
 ## Explicit limitations
 
