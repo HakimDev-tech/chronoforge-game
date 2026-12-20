@@ -110,11 +110,11 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // Target points follow the responsive camera framing: the compass sits lower
   // in the mobile viewport, so a fixed vertical ratio misses the needle there.
   // The horizontal ratio stays centered on the needle's projected axis.
-  const bounds = await canvas.boundingBox();
-  expect(bounds).not.toBeNull();
-  const needleY = bounds!.width < 600 ? 0.45 : 0.42;
+  const sceneBounds = await canvas.boundingBox();
+  expect(sceneBounds).not.toBeNull();
+  const needleY = sceneBounds!.width < 600 ? 0.45 : 0.42;
   await inspectEvidence('needle-resistance', 0.5, needleY);
-  await inspectEvidence('bearing-deposit', bounds!.width < 600 ? 0.44 : 0.44, 0.48);
+  await inspectEvidence('bearing-deposit', 0.44, 0.48);
 
   await panel.locator('[data-hypothesis="axis-misalignment"]').click();
   await panel.locator('[data-action="submit-diagnosis"]').click();
