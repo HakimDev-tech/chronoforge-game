@@ -1,4 +1,5 @@
 import { measureRestorationEvidence, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './DiagnosticMechanics.ts';
+import { isRuntimeRestorationStep, type RuntimeMechanicalReading } from './RuntimeMechanicalMeasurements.ts';
 
 export interface RestorationTestStep {
   readonly id: 'compass-pivot' | 'compass-stability' | 'watch-transmission' | 'watch-rate' | 'watch-regulator' | 'astrolabe-runout' | 'astrolabe-concentricity' | 'astrolabe-freedom';
@@ -6,11 +7,13 @@ export interface RestorationTestStep {
   readonly label: string;
 }
 
-export interface RestorationTestResult {
+export type RestorationTestResult = {
   readonly stepId: RestorationTestStep['id'];
-  readonly reading: DiagnosticMechanicalReading;
   readonly passed: boolean;
-}
+} & (
+  | { readonly source: 'runtime-scene-transform'; readonly reading: RuntimeMechanicalReading }
+  | { readonly source: 'mechanical-state'; readonly reading: DiagnosticMechanicalReading }
+);
 
 export interface RestorationCertificationSession {
   readonly caseId: string;
@@ -20,7 +23,7 @@ export interface RestorationCertificationSession {
 
 const PROTOCOLS: Readonly<Record<string, readonly RestorationTestStep[]>> = {
   'compass-bearing-friction': [
-    { id: 'compass-pivot', evidenceId: 'needle-resistance', label: 'Pivot freedom under final assembly' },
+    { id: 'compass-pivot', evidenceId: 'needle-resistance', label: 'Needle movement amplitude under final assembly' },
     { id: 'compass-stability', evidenceId: 'needle-wobble', label: 'Needle radial stability' },
   ],
   'compass-axis-alignment': [
@@ -64,17 +67,39 @@ export function runRestorationTestStep(
   state: DiagnosticMechanicalState,
   stepId: RestorationTestStep['id'],
   assemblyComplete: boolean,
+  runtimeReading?: RuntimeMechanicalReading,
 ): RestorationCertificationSession | null {
   if (!assemblyComplete || session.caseId !== state.caseId) return null;
   const step = session.protocol.find((item) => item.id === stepId);
   if (!step || session.results[stepId]) return null;
+  if (isRuntimeRestorationStep(stepId)) {
+    if (!runtimeReading) return null;
+    return {
+      ...session,
+      results: {
+        ...session.results,
+        [step.id]: {
+          stepId: step.id,
+          reading: runtimeReading,
+          passed: runtimeReading.status === 'in-tolerance',
+          source: 'runtime-scene-transform',
+        },
+      },
+    };
+  }
+
   const reading = measureRestorationEvidence(session.caseId, step.evidenceId, state);
   if (!reading) return null;
   return {
     ...session,
     results: {
       ...session.results,
-      [step.id]: { stepId: step.id, reading, passed: reading.status === 'in-tolerance' },
+      [step.id]: {
+        stepId: step.id,
+        reading,
+        passed: reading.status === 'in-tolerance',
+        source: 'mechanical-state',
+      },
     },
   };
 }

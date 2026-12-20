@@ -12,6 +12,7 @@ import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/dia
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
 import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
 import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
+import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
 import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
 import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
@@ -321,6 +322,7 @@ let diagnosticRepairSession: DiagnosticRepairSession | null = null;
 let diagnosticTestBench: TestBenchSession | null = null;
 let certificationMechanicalState: DiagnosticMechanicalState | null = null;
 let restorationCertification: RestorationCertificationSession | null = null;
+let activeRestorationTestStep: string | null = null;
 let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
@@ -368,6 +370,8 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     diagnosticTestBench = null;
     certificationMechanicalState = null;
     restorationCertification = null;
+    activeRestorationTestStep = null;
+    scene?.cancelRestorationMeasurement();
     certificationPanel.hidden = true;
     diagnosticRepairArmed = null;
     scene?.cancelDiagnosticRepair();
@@ -384,6 +388,8 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   diagnosticTestBench = null;
   certificationMechanicalState = null;
   restorationCertification = null;
+  activeRestorationTestStep = null;
+  scene?.cancelRestorationMeasurement();
   certificationPanel.hidden = true;
   diagnosticRepairArmed = null;
   diagnosticInspectionPending = null;
@@ -562,13 +568,13 @@ function renderRestorationCertificationPanel(snap: GameSnapshot): void {
   const title = saveState.lang === 'fr' ? 'Contrôle final après assemblage'
     : saveState.lang === 'ar' ? 'الفحص النهائي بعد التجميع' : 'Final post-assembly inspection';
   const intro = saveState.lang === 'fr'
-    ? 'Les mesures sont relevées sur l’état mécanique simulé conservé pendant la restauration. La certification reste verrouillée jusqu’à conformité de tous les essais.'
+    ? 'Les essais dynamiques observent les transformations 3D pendant une fenêtre de mesure ; les contrôles géométriques utilisent l’état mécanique simulé.'
     : saveState.lang === 'ar'
-      ? 'تُستخرج القياسات من الحالة الميكانيكية المحاكاة المحفوظة أثناء الترميم. يبقى الاعتماد مقفلاً حتى مطابقة جميع الاختبارات.'
-      : 'Readings use the simulated mechanical state preserved through restoration. Certification stays locked until every test passes.';
+      ? 'تراقب الاختبارات الديناميكية تحولات المشهد ثلاثي الأبعاد خلال فترة قياس؛ وتستخدم الفحوص الهندسية الحالة الميكانيكية المحاكاة.'
+      : 'Dynamic tests observe live 3D transforms over a measurement window; geometric checks use the simulated mechanical state.';
   const labels: Record<string, Record<SupportedLang, string>> = {
-    'compass-pivot': { fr: 'Liberté du pivot après remontage', en: 'Pivot freedom after reassembly', ar: 'حرية المحور بعد إعادة التجميع' },
-    'compass-stability': { fr: 'Stabilité radiale de l’aiguille', en: 'Needle radial stability', ar: 'الثبات الشعاعي للإبرة' },
+    'compass-pivot': { fr: 'Amplitude de mouvement de l’aiguille', en: 'Needle movement amplitude', ar: 'سعة حركة الإبرة' },
+    'compass-stability': { fr: 'Excursion angulaire de l’aiguille', en: 'Needle angular excursion', ar: 'مدى الانحراف الزاوي للإبرة' },
     'watch-transmission': { fr: 'Continuité de transmission', en: 'Power transmission continuity', ar: 'استمرارية نقل الحركة' },
     'watch-rate': { fr: 'Précision de marche', en: 'Rate accuracy', ar: 'دقة معدل الحركة' },
     'watch-regulator': { fr: 'Jeu du régulateur', en: 'Regulator clearance', ar: 'خلوص المنظم' },
@@ -582,7 +588,7 @@ function renderRestorationCertificationPanel(snap: GameSnapshot): void {
     return `<article class="diagnostic-evidence ${result ? (result.passed ? 'is-observed' : 'is-failed') : ''}">
       <div class="diagnostic-evidence-index">${String(index + 1).padStart(2, '0')}</div>
       <div class="diagnostic-evidence-copy"><strong>${escapeDiagnosticText(label)}</strong>
-        ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · réf. ${escapeDiagnosticText(result.reading.reference)}</p>` : '<small>Mesure non relevée</small>'}
+        ${result ? `<p>${result.reading.value} ${escapeDiagnosticText(result.reading.unit)} · réf. ${escapeDiagnosticText(result.reading.reference)}</p><small>${result.source === 'runtime-scene-transform' ? (saveState.lang === 'fr' ? `Observation dynamique · scène 3D · ${result.reading.sampleCount} échantillons · ${result.reading.durationSeconds} s` : saveState.lang === 'ar' ? `ملاحظة ديناميكية · المشهد ثلاثي الأبعاد · ${result.reading.sampleCount} عينة · ${result.reading.durationSeconds} ث` : `Dynamic observation · 3D scene · ${result.reading.sampleCount} samples · ${result.reading.durationSeconds} s`) : (saveState.lang === 'fr' ? 'Contrôle géométrique simulé' : saveState.lang === 'ar' ? 'فحص هندسي محاكى' : 'Simulated geometric check')}</small>` : '<small>Mesure non relevée</small>'}
       </div>
       ${result ? `<small>${result.passed ? (saveState.lang === 'fr' ? 'Conforme' : saveState.lang === 'ar' ? 'مطابق' : 'Pass') : (saveState.lang === 'fr' ? 'Non conforme' : saveState.lang === 'ar' ? 'غير مطابق' : 'Fail')}</small>`
         : `<button type="button" data-certification-step="${step.id}">${saveState.lang === 'fr' ? 'Effectuer le test' : saveState.lang === 'ar' ? 'تنفيذ الاختبار' : 'Run test'}</button>`}
@@ -596,7 +602,7 @@ function renderRestorationCertificationPanel(snap: GameSnapshot): void {
       </header>
       <div class="diagnostic-workspace">
         <div class="diagnostic-stage-heading"><span>06</span><div><small>${saveState.lang === 'fr' ? 'Banc final instrument' : saveState.lang === 'ar' ? 'منضدة الاختبار النهائية' : 'Instrument final test bench'}</small><p>${passed ? (saveState.lang === 'fr' ? 'Tous les critères sont conformes' : saveState.lang === 'ar' ? 'جميع المعايير مطابقة' : 'All acceptance criteria passed') : (saveState.lang === 'fr' ? 'Certification verrouillée' : saveState.lang === 'ar' ? 'الاعتماد مقفل' : 'Certification locked')}</p></div></div>
-        <p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Mesures simulées, déterministes et issues du modèle mécanique du scénario — pas de capteurs physiques.' : saveState.lang === 'ar' ? 'قياسات محاكاة حتمية مستمدة من النموذج الميكانيكي للسيناريو، وليست من مستشعرات فعلية.' : 'Deterministic simulated readings from the scenario mechanical model — not physical sensor data.'}</p>
+        <p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Les mesures dynamiques proviennent des transformations animées de la scène 3D. Elles observent le modèle logiciel simulé, pas un système physique validé ni des capteurs réels.' : saveState.lang === 'ar' ? 'تُستمد القياسات الديناميكية من التحولات المتحركة في المشهد ثلاثي الأبعاد. وهي تراقب النموذج البرمجي المحاكى، لا نظاماً فيزيائياً معتمداً أو مستشعرات حقيقية.' : 'Dynamic readings come from animated 3D scene transforms. They observe the simulated software model, not a validated physical system or real sensors.'}</p>
         <div class="diagnostic-evidence-list">${results}</div>
         ${passed ? `<p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Contrôle final réussi. Le mécanisme peut maintenant être certifié avec l’outil de remontage.' : saveState.lang === 'ar' ? 'نجح الفحص النهائي. يمكن الآن اعتماد الآلية باستخدام أداة التدوير.' : 'Final inspection passed. The mechanism can now be certified with the winding tool.'}</p>` : ''}
       </div>
@@ -666,6 +672,7 @@ diagnosticPanel.addEventListener('click', (event) => {
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.setDiagnosticCase(null);
+    if (certificationMechanicalState) scene?.setDiagnosticMechanicalState(certificationMechanicalState);
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     selectTool('screwdriver');
@@ -691,12 +698,31 @@ certificationPanel.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!target?.dataset.certificationStep || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) return;
   const snapshot = lastSnapshot;
-  const next = runRestorationTestStep(
-    restorationCertification,
-    certificationMechanicalState,
-    target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2],
-    snapshot.readyToTest,
-  );
+  const stepId = target.dataset.certificationStep as Parameters<typeof runRestorationTestStep>[2];
+  if (isRuntimeRestorationStep(stepId)) {
+    if (activeRestorationTestStep) return;
+    activeRestorationTestStep = stepId;
+    target.disabled = true;
+    target.textContent = saveState.lang === 'fr' ? 'Mesure en cours…' : saveState.lang === 'ar' ? 'جارٍ القياس…' : 'Measuring…';
+    const started = scene?.beginRestorationMeasurement(stepId, (runtimeReading) => {
+      activeRestorationTestStep = null;
+      if (!runtimeReading || !restorationCertification || !certificationMechanicalState || !lastSnapshot?.readyToTest) {
+        if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
+        return;
+      }
+      const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, lastSnapshot.readyToTest, runtimeReading);
+      if (!next) { renderRestorationCertificationPanel(lastSnapshot); return; }
+      restorationCertification = next;
+      if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
+      renderRestorationCertificationPanel(lastSnapshot);
+    });
+    if (!started) {
+      activeRestorationTestStep = null;
+      renderRestorationCertificationPanel(snapshot);
+    }
+    return;
+  }
+  const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, snapshot.readyToTest);
   if (!next) return;
   restorationCertification = next;
   if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);

@@ -19,6 +19,7 @@ import { GearTrain } from './mechanics/GearTrain';
 import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 import { createDiagnosticMechanicalState, getDiagnosticMechanicalProfileForState, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './diagnostics/DiagnosticMechanics';
+import { isRuntimeRestorationStep, measureRuntimeRestorationStep, type RuntimeMechanicalFrame, type RuntimeMechanicalReading, type RuntimeRestorationStep } from './diagnostics/RuntimeMechanicalMeasurements';
 
 export type ToolType = 'screwdriver' | 'brush' | 'tweezers' | 'oil' | 'wind';
 
@@ -276,6 +277,12 @@ export class ChronoforgeScene {
   private diagnosticMechanicalState: DiagnosticMechanicalState | null = null;
   private readonly diagnosticFaultVisuals: THREE.Mesh[] = [];
   private pendingDiagnosticRepair: PendingDiagnosticRepair | null = null;
+  private pendingRuntimeMeasurement: {
+    readonly stepId: RuntimeRestorationStep;
+    readonly startedAt: number;
+    readonly samples: RuntimeMechanicalFrame[];
+    readonly onCompleted: (reading: RuntimeMechanicalReading | null) => void;
+  } | null = null;
   private suppressBrushUntilPointerRelease = false;
   private readonly completedDiagnosticRepairIds = new Set<string>();
   private rafId = 0;
@@ -889,8 +896,48 @@ export class ChronoforgeScene {
     this.emitSnapshot();
   }
 
+  /** Starts a timed observation window over live scene transforms for a final test. */
+  public beginRestorationMeasurement(
+    stepId: string,
+    onCompleted: (reading: RuntimeMechanicalReading | null) => void,
+  ): boolean {
+    if (!isRuntimeRestorationStep(stepId) || !this.getSnapshot().readyToTest || this.pendingRuntimeMeasurement) return false;
+    this.pendingRuntimeMeasurement = {
+      stepId,
+      startedAt: this.simulationElapsed,
+      samples: [],
+      onCompleted,
+    };
+    return true;
+  }
+
+  public cancelRestorationMeasurement(): void {
+    const pending = this.pendingRuntimeMeasurement;
+    this.pendingRuntimeMeasurement = null;
+    pending?.onCompleted(null);
+  }
+
+  private sampleRuntimeRestorationMeasurement(): void {
+    const pending = this.pendingRuntimeMeasurement;
+    if (!pending) return;
+
+    const elapsedSeconds = this.simulationElapsed;
+    pending.samples.push({
+      elapsedSeconds,
+      needleAngle: this.needleGroup.rotation.y,
+      primaryGearAngle: this.gearAssemblies[0]?.gear.rotation.y ?? 0,
+      ringOffsetX: this.alignmentRings[0]?.position.x ?? 0,
+      ringAngle: this.alignmentRings[0]?.rotation.z ?? 0,
+    });
+
+    if (elapsedSeconds - pending.startedAt < 2.1) return;
+    this.pendingRuntimeMeasurement = null;
+    pending.onCompleted(measureRuntimeRestorationStep(pending.stepId, pending.samples));
+  }
+
   public setDiagnosticCase(caseId: string | null): void {
     this.cancelDiagnosticInspection();
+    this.cancelRestorationMeasurement();
     this.setDiagnosticMechanicalState(caseId ? createDiagnosticMechanicalState(caseId) : null);
     this.completedDiagnosticRepairIds.clear();
     this.pendingDiagnosticRepair = null;
@@ -1288,6 +1335,7 @@ export class ChronoforgeScene {
   }
 
   public resetOrder(orderNumber: number, forcedKind?: ArtifactKind): void {
+    this.cancelRestorationMeasurement();
     this.orderNumber = orderNumber;
     const kind = forcedKind ?? getArtifactKindForOrder(orderNumber);
     this.rebuildArtifact(kind);
@@ -1795,7 +1843,7 @@ export class ChronoforgeScene {
 
     if (this.diagnosticMechanicalProfile && !this.isCertified) {
       const profile = this.diagnosticMechanicalProfile;
-      if (profile.faultFamily === 'transmission') {
+      if (this.blueprint.kind === 'pocket_watch' || profile.faultFamily === 'transmission') {
         this.gearTrain?.step(dt, 1.55 * profile.gearContinuity);
       }
       if (profile.faultFamily === 'alignment' && this.blueprint.kind === 'astrolabe') {
@@ -1803,15 +1851,28 @@ export class ChronoforgeScene {
           ring.position.x = Math.sin(elapsed * 2.1 + index * 0.7) * profile.ringRunoutMm * 0.01;
         });
       }
-      if (profile.faultFamily === 'friction' && this.blueprint.kind === 'astrolabe') {
+      if (this.blueprint.kind === 'astrolabe') {
         this.alignmentRings.forEach((ring, index) => {
-          const moving = Math.sin(elapsed * 2.8 + index) > -0.45;
+          const binding = profile.faultFamily === 'friction';
+          const moving = !binding || Math.sin(elapsed * 2.8 + index) > -0.45;
           if (moving) ring.rotation.z += dt * 0.16;
         });
       }
       if (this.blueprint.kind === 'compass') {
-        const base = 0.8 + Math.sin(elapsed * 0.7) * (profile.needleDamping * 0.03);
-        this.needleGroup.rotation.y = base + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        const testStep = this.pendingRuntimeMeasurement?.stepId;
+        if (testStep === 'compass-pivot') {
+          const responseAmplitude = profile.needleDamping * 0.1;
+          this.needleGroup.rotation.y = 0.8
+            + Math.sin(elapsed * 2.4) * responseAmplitude
+            + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        } else if (testStep === 'compass-stability') {
+          this.needleGroup.rotation.y = 0.8
+            + Math.sin(elapsed * 2.4) * 0.02
+            + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        } else {
+          const base = 0.8 + Math.sin(elapsed * 0.7) * (profile.needleDamping * 0.03);
+          this.needleGroup.rotation.y = base + Math.sin(elapsed * 5.2) * profile.needleWobbleRadians;
+        }
       } else if (this.blueprint.kind === 'pocket_watch') {
         const rateScale = 1 + profile.rateErrorSecondsPerDay / 86400;
         this.needleGroup.rotation.y -= dt * 0.55 * rateScale;
@@ -1853,11 +1914,13 @@ export class ChronoforgeScene {
       }
     }
 
+    this.sampleRuntimeRestorationMeasurement();
     this.renderer.render(this.scene, this.camera);
   };
 
   public dispose(): void {
     if (this.isDisposed) return;
+    this.cancelRestorationMeasurement();
     this.isDisposed = true;
     if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
     this.rafId = 0;

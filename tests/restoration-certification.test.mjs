@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDiagnosticMechanicalIntervention, createDiagnosticMechanicalState } from '../src/game/diagnostics/DiagnosticMechanics.ts';
 import { createRestorationCertificationSession, isRestorationCertificationPassed, isRestorationTestComplete, runRestorationTestStep } from '../src/game/diagnostics/RestorationCertification.ts';
+import { isRuntimeRestorationStep, measureRuntimeRestorationStep } from '../src/game/diagnostics/RuntimeMechanicalMeasurements.ts';
 
 const repairs = {
   'compass-bearing-friction': ['clean-bearing', 'lubricate-bearing'],
@@ -19,6 +20,54 @@ function repairedState(caseId) {
   return state;
 }
 
+function runtimeReading(caseId, stepId, faulty) {
+  const frames = Array.from({ length: 61 }, (_, index) => {
+    const time = (index / 60) * 2;
+    const sample = { elapsedSeconds: time, needleAngle: 0, primaryGearAngle: 0, ringOffsetX: 0, ringAngle: 0 };
+    if (stepId === 'compass-pivot') {
+      const damping = caseId === 'compass-bearing-friction' ? (faulty ? 0.12 : 0.95) : 0.82;
+      const wobble = caseId === 'compass-axis-alignment' && faulty ? 0.145
+        : caseId === 'compass-axis-alignment' ? 0.0083 : 0.018;
+      sample.needleAngle = Math.sin(time * 2.4) * damping * 0.1 + Math.sin(time * 5.2) * wobble;
+    }
+    if (stepId === 'compass-stability') {
+      const wobble = caseId === 'compass-axis-alignment' && faulty ? 0.145
+        : caseId === 'compass-axis-alignment' ? 0.0083 : 0.018;
+      sample.needleAngle = Math.sin(time * 2.4) * 0.02 + Math.sin(time * 5.2) * wobble;
+    }
+    if (stepId === 'watch-transmission') {
+      sample.primaryGearAngle = time * (faulty && caseId === 'pocket-watch-transmission-wear' ? 0.899 : 1.55);
+    }
+    if (stepId === 'watch-rate') {
+      const error = faulty && caseId === 'pocket-watch-regulation-drift' ? 86.4 : 2.4;
+      sample.needleAngle = -time * 0.55 * (1 + error / 86_400);
+    }
+    if (stepId === 'astrolabe-runout') {
+      const amplitude = faulty && caseId === 'astrolabe-axis-alignment' ? 0.0042 : 0.0002;
+      sample.ringOffsetX = Math.sin(time * 2) * amplitude;
+    }
+    if (stepId === 'astrolabe-freedom') {
+      sample.ringAngle = faulty && caseId === 'astrolabe-ring-friction'
+        ? Math.min(time, 0.7) * 0.16
+        : time * 0.16;
+    }
+    return sample;
+  });
+  return measureRuntimeRestorationStep(stepId, frames);
+}
+
+function runProtocol(session, state, faulty) {
+  for (const step of session.protocol) {
+    const observed = isRuntimeRestorationStep(step.id)
+      ? runtimeReading(state.caseId, step.id, faulty)
+      : undefined;
+    const next = runRestorationTestStep(session, state, step.id, true, observed);
+    assert.ok(next, `${state.caseId}/${step.id}`);
+    session = next;
+  }
+  return session;
+}
+
 test('final certification protocols are instrument-specific and require completed assembly', () => {
   for (const caseId of Object.keys(repairs)) {
     const state = repairedState(caseId);
@@ -30,34 +79,26 @@ test('final certification protocols are instrument-specific and require complete
   }
 });
 
-test('all six repaired scenarios pass their post-assembly certification protocols', () => {
+test('all six repaired scenarios pass their post-assembly certification protocols using runtime observations', () => {
   for (const caseId of Object.keys(repairs)) {
     const state = repairedState(caseId);
-    let session = createRestorationCertificationSession(state, true);
+    const session = createRestorationCertificationSession(state, true);
     assert.ok(session);
-    for (const step of session.protocol) {
-      const next = runRestorationTestStep(session, state, step.id, true);
-      assert.ok(next, `${caseId}/${step.id}`);
-      session = next;
-    }
-    assert.equal(isRestorationTestComplete(session), true, caseId);
-    assert.equal(isRestorationCertificationPassed(session), true, caseId);
+    const completed = runProtocol(session, state, false);
+    assert.equal(isRestorationTestComplete(completed), true, caseId);
+    assert.equal(isRestorationCertificationPassed(completed), true, caseId);
   }
 });
 
-test('faulty mechanisms cannot pass final certification merely by completing the protocol', () => {
+test('faulty mechanisms fail at least one runtime or geometric certification measurement', () => {
   for (const caseId of Object.keys(repairs)) {
     const state = createDiagnosticMechanicalState(caseId);
     assert.ok(state);
-    let session = createRestorationCertificationSession(state, true);
+    const session = createRestorationCertificationSession(state, true);
     assert.ok(session);
-    for (const step of session.protocol) {
-      const next = runRestorationTestStep(session, state, step.id, true);
-      assert.ok(next);
-      session = next;
-    }
-    assert.equal(isRestorationTestComplete(session), true, caseId);
-    assert.equal(isRestorationCertificationPassed(session), false, caseId);
+    const completed = runProtocol(session, state, true);
+    assert.equal(isRestorationTestComplete(completed), true, caseId);
+    assert.equal(isRestorationCertificationPassed(completed), false, caseId);
   }
 });
 
@@ -69,16 +110,16 @@ test('tests reject premature, repeated, unknown, and cross-instrument measuremen
   assert.equal(runRestorationTestStep(session, state, 'astrolabe-runout', false), null);
   assert.equal(runRestorationTestStep(session, other, 'astrolabe-runout', true), null);
   assert.equal(runRestorationTestStep(session, state, 'unknown', true), null);
-  session = runRestorationTestStep(session, state, 'astrolabe-runout', true);
+  session = runRestorationTestStep(session, state, 'astrolabe-runout', true, runtimeReading(state.caseId, 'astrolabe-runout', false));
   assert.ok(session);
-  assert.equal(runRestorationTestStep(session, state, 'astrolabe-runout', true), null);
+  assert.equal(runRestorationTestStep(session, state, 'astrolabe-runout', true, runtimeReading(state.caseId, 'astrolabe-runout', false)), null);
 });
 
 test('a partial final protocol never certifies', () => {
   const state = repairedState('pocket-watch-regulation-drift');
   let session = createRestorationCertificationSession(state, true);
   assert.ok(session);
-  session = runRestorationTestStep(session, state, 'watch-rate', true);
+  session = runRestorationTestStep(session, state, 'watch-rate', true, runtimeReading(state.caseId, 'watch-rate', false));
   assert.ok(session);
   assert.equal(isRestorationTestComplete(session), false);
   assert.equal(isRestorationCertificationPassed(session), false);
