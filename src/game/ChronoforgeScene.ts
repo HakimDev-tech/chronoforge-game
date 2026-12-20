@@ -1199,13 +1199,13 @@ export class ChronoforgeScene {
     const axisTargets = this.blueprint.kind === 'compass'
       ? [this.requireCompassComponent('needle'), ...this.getCompassPivotTargets()]
       : this.blueprint.kind === 'pocket_watch'
-        ? [this.requirePocketWatchComponent('balance-wheel'), ...this.getPocketWatchPivotTargets()]
+        ? [this.requirePocketWatchComponent('watch-hands'), this.requirePocketWatchComponent('balance-wheel'), ...this.getPocketWatchPivotTargets()]
         : [...this.needleGroup.children, ...this.pivots.map((pivot) => pivot.mesh)];
     const targetsByIntervention: Record<string, THREE.Object3D[]> = {
       'clean-bearing': pivotTargets,
       'lubricate-bearing': pivotTargets,
       'realign-axis': axisTargets,
-      'replace-worn-gear': [this.brokenGearMesh, this.spareGearHitArea],
+      'replace-worn-gear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.brokenGearMesh, this.spareGearHitArea],
       'verify-mesh': this.replacementGear ? [this.replacementGear] : [],
       'adjust-regulator': this.regulatorLever ? [this.regulatorLever] : [],
       'realign-concentric-axis': this.alignmentRings,
@@ -1483,8 +1483,12 @@ export class ChronoforgeScene {
   private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
-      'needle-resistance': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
-      'needle-wobble': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
+      'needle-resistance': [this.blueprint.kind === 'compass'
+        ? this.requireCompassComponent('needle')
+        : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
+      'needle-wobble': [this.blueprint.kind === 'compass'
+        ? this.requireCompassComponent('needle')
+        : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
       'rate-drift': [this.blueprint.kind === 'compass'
         ? this.requireCompassComponent('needle')
         : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
