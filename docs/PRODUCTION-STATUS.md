@@ -80,9 +80,18 @@
 - L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
 - Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
 
-## 5. Prochaine tâche exacte
+## 5. P1 — milestone actif et prochaine tranche
 
-**P1 — milestone actif : contrats instrument et pipeline d'assets.** Candidate `phase-1/architecture-contracts-asset-pipeline` : contrats métier sans dépendance Three.js, adaptateurs de boussole/montre/astrolabe, tests structurels, manifeste d'assets héros, validateur de budgets et exporteur Blender GLB. Les trois assets restent explicitement `planned` ; aucun modèle héroïque n'est prétendu livré. Le CI doit confirmer tests/build/manifest avant intégration.
+**Milestone actif : contrats instrument et pipeline d'assets (PR #36).** La candidate ajoute les contrats renderer-independent, les adaptateurs de la boussole, de la montre et de l'astrolabe, le registre d'assets héros, le validateur de budgets et le helper Blender → GLB.
 
-**Limites P1 restantes :** contrats pas encore connectés aux identifiants des objets de la scène runtime ; aucun export Blender exécuté ici ; inspection visuelle de l'atelier et audit ressources restent à faire. Prochaine tranche après validation CI : connecter les IDs stables de la boussole à son assemblage Three.js sans déplacer les règles métier dans le renderer.
-\n\n## 6. P1 — preuves du premier milestone (candidate)\n\n- `docs/ARCHITECTURE.md` formalise les frontières domain/game/render/core et les règles de cycle de vie.\n- `src/domain/instruments/InstrumentContracts.ts` introduit le contrat renderer-independent v1 et son validateur structurel.\n- `src/game/instruments/InstrumentDefinitions.ts` adapte les trois instruments Release 1.0 ; les mécaniques différenciées sont explicitement représentées dans les contrats.\n- `tests/instrument-contracts.test.mjs` vérifie validité, identité distincte et rejet des hiérarchies/références invalides.\n- `assets/manifest.json` déclare les trois héros comme planifiés, avec provenance/état des droits et budgets.\n- `scripts/blender/export_chronoforge_asset.py` définit l'export GLB et le sidecar ; `scripts/validate-asset-manifest.mjs` contrôle les assets avant approbation.\n- CI ajoute `npm run assets:validate`. Résultats de CI candidate à renseigner après exécution.\n
+Une revue approfondie a détecté deux défauts non couverts par la première version des tests :
+- les pivots attendus dans le manifeste ne correspondaient pas aux IDs de pivots réellement définis par les contrats ;
+- les opérations de nettoyage/lubrification étaient construites avant l'ajout des pivots spécifiques de la boussole et de la montre, et omettaient donc ces pivots.
+
+Ces deux points ont été corrigés sur la branche candidate. Des tests vérifient désormais l'égalité exacte entre pivots du contrat et pivots du manifeste, ainsi que la couverture de tous les pivots par les opérations de nettoyage et lubrification.
+
+**État de validation :** le run complet antérieur [#50653315502](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50653315502) validait la candidate précédente (63 tests runtime/régression, build, manifest, 14/14 E2E). Après les corrections ci-dessus, le nouveau run [#50655655560](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50655655560) a son job build en succès ; le job browser-smoke était encore en cours lors de cette mise à jour. La fusion est interdite tant que le run du HEAD courant n'est pas entièrement vert.
+
+**Limites confirmées :** les contrats restent des adaptateurs transitoires et ne pilotent pas encore les objets de la scène Three.js ; les trois GLB héros restent planifiés ; le script Blender est écrit mais pas exécuté dans Blender ; l'atelier procédural nécessite encore une revue visuelle et un audit de ressources. Le rapport bundle précédent était à 148,3 KiB Brotli pour un budget de 150 KiB, avec une marge faible.
+
+**Prochaine tranche après intégration de PR #36 :** raccorder les IDs stables de la boussole à l'assemblage Three.js et au cycle de vie des composants, par migration limitée et couverte par les tests runtime/E2E. Ne migrer ni montre ni astrolabe avant validation de cette tranche.
