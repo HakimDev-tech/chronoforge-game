@@ -38,8 +38,8 @@ test('bearing operations include every instrument pivot, including specialized p
       .filter((component) => component.kind === 'pivot')
       .map((component) => component.id)
       .sort();
-    const clean = definition.operations.find((operation) => operation.kind === 'clean');
-    const lubricate = definition.operations.find((operation) => operation.kind === 'lubricate');
+    const clean = definition.operations.find((operation) => operation.id === `${definition.id}-clean-bearings`);
+    const lubricate = definition.operations.find((operation) => operation.id === `${definition.id}-lubricate-bearings`);
     assert.deepEqual([...clean.targetComponentIds].sort(), pivotIds);
     assert.deepEqual([...lubricate.targetComponentIds].sort(), pivotIds);
   }
