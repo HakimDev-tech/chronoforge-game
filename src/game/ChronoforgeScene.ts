@@ -1281,6 +1281,58 @@ export class ChronoforgeScene {
     }
   }
 
+  /**
+   * Returns a real, projected point on the requested inspection target in CSS
+   * viewport coordinates. This is also used by browser automation so tests
+   * exercise the same canvas raycast path as a player instead of guessed ratios.
+   */
+  public getDiagnosticInspectionPoint(evidenceId: string): { x: number; y: number } | null {
+    const profile = this.diagnosticMechanicalProfile;
+    const targetsByEvidence: Record<string, THREE.Object3D[]> = {
+      'needle-resistance': [this.needleGroup],
+      'needle-wobble': [this.needleGroup],
+      'rate-drift': [this.needleGroup],
+      'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
+        ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
+        : this.pivots.map((pivot) => pivot.mesh),
+      'pivot-offset': this.pivots.map((pivot) => pivot.mesh),
+      'central-axis-offset': this.pivots.map((pivot) => pivot.mesh),
+      'tooth-wear': [this.brokenGearMesh],
+      'train-interruption': this.gearAssemblies.map((assembly) => assembly.gear),
+      'spring-contact': [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
+      'ring-wobble': this.alignmentRings,
+      'ring-binding': this.alignmentRings,
+      'track-residue': this.alignmentRings,
+    };
+    const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+    if (targets.length === 0) return null;
+
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const candidates: THREE.Vector3[] = [];
+    for (const target of targets) {
+      target.traverse((object) => {
+        if (!(object instanceof THREE.Mesh) || !object.visible) return;
+        const mesh = object as THREE.Mesh;
+        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+        if (!mesh.geometry.boundingSphere) return;
+        candidates.push(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld));
+      });
+    }
+    if (candidates.length === 0) return null;
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const projected = candidates
+      .map((point) => point.project(this.camera))
+      .filter((point) => point.z >= -1 && point.z <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1);
+    if (projected.length === 0) return null;
+    const point = projected[0];
+    return {
+      x: rect.left + ((point.x + 1) * 0.5) * rect.width,
+      y: rect.top + ((1 - point.y) * 0.5) * rect.height,
+    };
+  }
+
   public beginDiagnosticInspection(
     evidenceId: string,
     onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
