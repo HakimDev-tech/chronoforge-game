@@ -105,10 +105,17 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
     const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point);
     expect(hitTarget).toBe('canvas');
     await page.mouse.click(point.x, point.y);
-    await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(
-      evidenceId === 'needle-resistance' ? 1 : 2,
-      { timeout: 8_000 },
-    );
+    if (evidenceId === 'needle-resistance') {
+      await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(1, {
+        timeout: 8_000,
+      });
+    } else {
+      // Recording the final required evidence advances the workflow immediately
+      // and replaces the inspection list with the diagnosis hypothesis stage.
+      await expect(panel.locator('[data-hypothesis="bearing-friction"]')).toBeVisible({
+        timeout: 8_000,
+      });
+    }
     return point;
   };
 
