@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P0 validé, PR #33 fusionnée**  
-**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, premier lot d'architecture livré en candidate**  
+**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d` ; candidate P1 : `phase-1/architecture-contracts-asset-pipeline`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -82,4 +82,7 @@
 
 ## 5. Prochaine tâche exacte
 
-**P1 — prochaine tâche :** exécuter le milestone P1 selon `ULTIMATE-PRODUCTION-ROADMAP.md` et ses critères d'acceptation. Ne pas élargir le scope avant d'avoir lu la spécification P1. Conserver la vérification publique et la matrice physique Android/iOS comme validations ouvertes dans leurs étapes prévues.
+**P1 — milestone actif : contrats instrument et pipeline d'assets.** Candidate `phase-1/architecture-contracts-asset-pipeline` : contrats métier sans dépendance Three.js, adaptateurs de boussole/montre/astrolabe, tests structurels, manifeste d'assets héros, validateur de budgets et exporteur Blender GLB. Les trois assets restent explicitement `planned` ; aucun modèle héroïque n'est prétendu livré. Le CI doit confirmer tests/build/manifest avant intégration.
+
+**Limites P1 restantes :** contrats pas encore connectés aux identifiants des objets de la scène runtime ; aucun export Blender exécuté ici ; inspection visuelle de l'atelier et audit ressources restent à faire. Prochaine tranche après validation CI : connecter les IDs stables de la boussole à son assemblage Three.js sans déplacer les règles métier dans le renderer.
+\n\n## 6. P1 — preuves du premier milestone (candidate)\n\n- `docs/ARCHITECTURE.md` formalise les frontières domain/game/render/core et les règles de cycle de vie.\n- `src/domain/instruments/InstrumentContracts.ts` introduit le contrat renderer-independent v1 et son validateur structurel.\n- `src/game/instruments/InstrumentDefinitions.ts` adapte les trois instruments Release 1.0 ; les mécaniques différenciées sont explicitement représentées dans les contrats.\n- `tests/instrument-contracts.test.mjs` vérifie validité, identité distincte et rejet des hiérarchies/références invalides.\n- `assets/manifest.json` déclare les trois héros comme planifiés, avec provenance/état des droits et budgets.\n- `scripts/blender/export_chronoforge_asset.py` définit l'export GLB et le sidecar ; `scripts/validate-asset-manifest.mjs` contrôle les assets avant approbation.\n- CI ajoute `npm run assets:validate`. Résultats de CI candidate à renseigner après exécution.\n
