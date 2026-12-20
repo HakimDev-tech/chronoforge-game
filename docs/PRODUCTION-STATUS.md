@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P1 en cours, contrats/pipeline fusionnés, raccordement boussole en candidate**  
-**Référence : main @ `7ec2b803a0d9873728ee6e3ffb93f882c5bf25e3` ; candidate P1 : `phase-1/compass-scene-component-bindings`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, contrats/pipeline et bindings boussole fusionnés**  
+**Référence : main @ `74cdc0dfacb1271819d4aafb503b2b2a0dcd4a66` ; aucune candidate P1 ouverte**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
