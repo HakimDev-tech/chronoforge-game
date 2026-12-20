@@ -84,20 +84,24 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(panel).toBeVisible();
   await expect(panel.locator('.diagnostic-stage-heading small').first()).toContainText(/EXAMEN DU MÉCANISME|MECHANISM INSPECTION|فحص/i);
 
-  const canvasPoint = (bounds: NonNullable<Awaited<ReturnType<typeof canvas.boundingBox>>>, xRatio: number, yRatio: number) => ({
-    x: bounds.x + bounds.width * xRatio,
-    y: bounds.y + bounds.height * yRatio,
-  });
+  const projectedTargetPoint = async () => {
+    await expect(canvas).toHaveAttribute('data-diagnostic-target-x', /.+/);
+    await expect(canvas).toHaveAttribute('data-diagnostic-target-y', /.+/);
+    return canvas.evaluate((element) => ({
+      x: Number((element as HTMLCanvasElement).dataset.diagnosticTargetX),
+      y: Number((element as HTMLCanvasElement).dataset.diagnosticTargetY),
+    }));
+  };
 
-  const inspectEvidence = async (evidenceId: string, xRatio: number, yRatio: number) => {
+  const inspectEvidence = async (evidenceId: string) => {
     const evidenceButton = panel.locator(`[data-evidence="${evidenceId}"]`);
     await expect(evidenceButton).toBeEnabled();
     await evidenceButton.click();
     await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/pièce|part|الجزء/i);
 
-    const bounds = await canvas.boundingBox();
-    expect(bounds).not.toBeNull();
-    const point = canvasPoint(bounds!, xRatio, yRatio);
+    const point = await projectedTargetPoint();
+    expect(Number.isFinite(point.x)).toBeTruthy();
+    expect(Number.isFinite(point.y)).toBeTruthy();
     const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point);
     expect(hitTarget).toBe('canvas');
     await page.mouse.click(point.x, point.y);
@@ -105,16 +109,13 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       evidenceId === 'needle-resistance' ? 1 : 2,
       { timeout: 8_000 },
     );
+    return point;
   };
 
-  // Target points follow the responsive camera framing: the compass sits lower
-  // in the mobile viewport, so a fixed vertical ratio misses the needle there.
-  // The horizontal ratio stays centered on the needle's projected axis.
-  const sceneBounds = await canvas.boundingBox();
-  expect(sceneBounds).not.toBeNull();
-  const needleY = sceneBounds!.width < 600 ? 0.45 : 0.42;
-  await inspectEvidence('needle-resistance', 0.5, needleY);
-  await inspectEvidence('bearing-deposit', 0.44, 0.48);
+  // Coordinates come from projecting the actual 3D target through the active
+  // camera. The click still goes through the canvas and the production raycaster.
+  await inspectEvidence('needle-resistance');
+  const bearingPoint = await inspectEvidence('bearing-deposit');
 
   await panel.locator('[data-hypothesis="axis-misalignment"]').click();
   await panel.locator('[data-action="submit-diagnosis"]').click();
@@ -132,12 +133,9 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // Arming a repair is not completion: the operation must hit the real 3D part.
   await panel.locator('[data-repair-action="lubricate-bearing"]').click();
   await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Effectuez|Perform|نفّذ/i);
-  const bounds = await canvas.boundingBox();
-  expect(bounds).not.toBeNull();
-  const point = canvasPoint(bounds!, 0.44, 0.48);
-  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point);
+  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), bearingPoint);
   expect(hitTarget).toBe('canvas');
-  await page.mouse.click(point.x, point.y);
+  await page.mouse.click(bearingPoint.x, bearingPoint.y);
 
   await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
   await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
@@ -145,7 +143,6 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
 
   // Brush cleaning requires repeated real pointer samples on the bearing.
   await panel.locator('[data-repair-action="clean-bearing"]').click();
-  const bearingPoint = canvasPoint(bounds!, 0.44, 0.48);
   const centerX = bearingPoint.x;
   const centerY = bearingPoint.y;
   await page.mouse.move(centerX, centerY);
