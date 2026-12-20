@@ -1320,7 +1320,14 @@ export class ChronoforgeScene {
         const mesh = object as THREE.Mesh;
         if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
         if (!mesh.geometry.boundingSphere) return;
-        candidates.push(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld));
+        if (mesh.geometry instanceof THREE.TorusGeometry) {
+          const { radius, tube } = mesh.geometry.parameters;
+          // A torus bounding-sphere centre is in the empty hole. Project a point
+          // on the actual tube surface so automated and player raycasts can hit it.
+          candidates.push(new THREE.Vector3(radius + tube * 0.5, 0, 0).applyMatrix4(mesh.matrixWorld));
+        } else {
+          candidates.push(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld));
+        }
       });
     }
     if (candidates.length === 0) return null;
