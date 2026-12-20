@@ -68,7 +68,7 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
     constraints.push(
       { id: 'balance-axis', kind: 'revolute', componentIds: ['balance-wheel', 'balance-pivot'], axis: AXIS_Y },
       { id: 'watch-hands-axis', kind: 'revolute', componentIds: ['watch-hands', 'balance-pivot'], axis: AXIS_Y },
-      { id: 'regulator-fork-mount', kind: 'fixed', componentIds: ['regulator-fork', 'plate'] },
+      { id: 'regulator-fork-axis', kind: 'revolute', componentIds: ['regulator-fork', 'plate'], axis: AXIS_Y },
     );
   }
 
