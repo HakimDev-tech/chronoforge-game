@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "description": "CHRONOFORGE authored hero-asset registry. Planned entries are not shipping assets.",
+  "defaultBudget": {
+    "maxFileBytes": 25165824,
+    "maxTriangles": 60000,
+    "maxMaterials": 8,
+    "maxTextureDimension": 2048,
+    "maxTextureBytes": 25165824
+  },
+  "assets": [
+    {
+      "assetId": "compass",
+      "displayName": "Mechanical compass",
+      "status": "planned",
+      "glb": null,
+      "metadataFile": null,
+      "expectedPivotIds": ["pivot-01", "pivot-02", "needle-pivot"],
+      "provenance": {
+        "source": "original-authored",
+        "creator": "HK Labs / CHRONOFORGE",
+        "rightsStatus": "pending-authorship"
+      }
+    },
+    {
+      "assetId": "pocket-watch",
+      "displayName": "Pocket watch",
+      "status": "planned",
+      "glb": null,
+      "metadataFile": null,
+      "expectedPivotIds": ["pivot-01", "pivot-02", "pivot-03", "balance-pivot"],
+      "provenance": {
+        "source": "original-authored",
+        "creator": "HK Labs / CHRONOFORGE",
+        "rightsStatus": "pending-authorship"
+      }
+    },
+    {
+      "assetId": "astrolabe",
+      "displayName": "Scientific astrolabe",
+      "status": "planned",
+      "glb": null,
+      "metadataFile": null,
+      "expectedPivotIds": ["pivot-01", "pivot-02", "pivot-03", "pivot-04", "pivot-05"],
+      "provenance": {
+        "source": "original-authored",
+        "creator": "HK Labs / CHRONOFORGE",
+        "rightsStatus": "pending-authorship"
+      }
+    }
+  ]
+}

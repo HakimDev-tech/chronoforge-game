@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P0 validé, PR #33 fusionnée**  
-**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, premier lot d'architecture livré en candidate**  
+**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d` ; candidate P1 : `phase-1/contracts-pipeline-final-validation`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -80,6 +80,18 @@
 - L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
 - Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
 
-## 5. Prochaine tâche exacte
+## 5. P1 — milestone actif et prochaine tranche
 
-**P1 — prochaine tâche :** exécuter le milestone P1 selon `ULTIMATE-PRODUCTION-ROADMAP.md` et ses critères d'acceptation. Ne pas élargir le scope avant d'avoir lu la spécification P1. Conserver la vérification publique et la matrice physique Android/iOS comme validations ouvertes dans leurs étapes prévues.
+**Milestone actif : contrats instrument et pipeline d'assets (PR #36).** La candidate ajoute les contrats renderer-independent, les adaptateurs de la boussole, de la montre et de l'astrolabe, le registre d'assets héros, le validateur de budgets et le helper Blender → GLB.
+
+Une revue approfondie a détecté deux défauts non couverts par la première version des tests :
+- les pivots attendus dans le manifeste ne correspondaient pas aux IDs de pivots réellement définis par les contrats ;
+- les opérations de nettoyage/lubrification étaient construites avant l'ajout des pivots spécifiques de la boussole et de la montre, et omettaient donc ces pivots.
+
+Ces deux points ont été corrigés sur la branche candidate. Des tests vérifient désormais l'égalité exacte entre pivots du contrat et pivots du manifeste, ainsi que la couverture de tous les pivots par les opérations de nettoyage et lubrification.
+
+**État de validation :** le run complet antérieur [#50653315502](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50653315502) validait la candidate précédente (63 tests runtime/régression, build, manifest, 14/14 E2E). Après les corrections ci-dessus, le run du HEAD courant [#50655747763](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50655747763) est **success** sur les deux jobs. Résultats : 65/65 tests Node, manifeste valide (3 assets planifiés, 0 exporté), TypeScript/build, sous-chemin et packaging HTML5 réussis ; browser-smoke Chromium **14/14** en 1,8 min. Le scénario astrolabe complet dispose d'un timeout local de 45 s ; toutes ses assertions sont conservées. Artifacts `chronoforge-html5` (185 153 octets) et `chronoforge-bundle-report` (484 octets) présents. Le bundle JS+CSS reste à 684,6 KiB raw / 178,1 KiB gzip / 148,3 KiB Brotli, sous les budgets mais avec 1,7 KiB de marge Brotli.
+
+**Limites confirmées :** les contrats restent des adaptateurs transitoires et ne pilotent pas encore les objets de la scène Three.js ; les trois GLB héros restent planifiés ; le script Blender est écrit mais pas exécuté dans Blender ; l'atelier procédural nécessite encore une revue visuelle et un audit de ressources. Le rapport bundle précédent était à 148,3 KiB Brotli pour un budget de 150 KiB, avec une marge faible.
+
+**Prochaine tranche après intégration de PR #36 :** raccorder les IDs stables de la boussole à l'assemblage Three.js et au cycle de vie des composants, par migration limitée et couverte par les tests runtime/E2E. Ne migrer ni montre ni astrolabe avant validation de cette tranche.

@@ -243,6 +243,9 @@ test('pocket watch diagnostic uses real 3D evidence and unlocks the correct tran
 });
 
 test('astrolabe ring fault supports real 3D inspection, repair actions and its instrument test bench', async ({ page }) => {
+  // This full 3D restoration path consistently runs just over Playwright's 30s default in CI.
+  // Keep the assertion path intact while allowing realistic headless-WebGL execution time.
+  test.setTimeout(45_000);
   await seedCompletedOrders(page, 3); // Order 4 is the astrolabe ring-friction case.
   await page.goto('/');
   const panel = page.locator('#diagnostic-panel');
