@@ -1286,7 +1286,7 @@ export class ChronoforgeScene {
    * viewport coordinates. This is also used by browser automation so tests
    * exercise the same canvas raycast path as a player instead of guessed ratios.
    */
-  public getDiagnosticInspectionPoint(evidenceId: string): { x: number; y: number } | null {
+  private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
       'needle-resistance': [this.needleGroup],
@@ -1304,7 +1304,11 @@ export class ChronoforgeScene {
       'ring-binding': this.alignmentRings,
       'track-residue': this.alignmentRings,
     };
-    const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+    return (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+  }
+
+  public getDiagnosticInspectionPoint(evidenceId: string): { x: number; y: number } | null {
+    const targets = this.getDiagnosticInspectionTargets(evidenceId);
     if (targets.length === 0) return null;
 
     this.scene.updateMatrixWorld(true);
@@ -1342,23 +1346,7 @@ export class ChronoforgeScene {
       ? measureDiagnosticEvidence(profile.caseId, evidenceId, this.diagnosticMechanicalState)
       : null;
     if (!reading) return false;
-    const targetsByEvidence: Record<string, THREE.Object3D[]> = {
-      'needle-resistance': [this.needleGroup],
-      'needle-wobble': [this.needleGroup],
-      'rate-drift': [this.needleGroup],
-      'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
-        ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
-        : this.pivots.map((pivot) => pivot.mesh),
-      'pivot-offset': this.pivots.map((pivot) => pivot.mesh),
-      'central-axis-offset': this.pivots.map((pivot) => pivot.mesh),
-      'tooth-wear': [this.brokenGearMesh],
-      'train-interruption': this.gearAssemblies.map((assembly) => assembly.gear),
-      'spring-contact': [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
-      'ring-wobble': this.alignmentRings,
-      'ring-binding': this.alignmentRings,
-      'track-residue': this.alignmentRings,
-    };
-    const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+    const targets = this.getDiagnosticInspectionTargets(evidenceId);
     if (targets.length === 0) return false;
     // Diagnostic picking must use a stable camera. The normal workshop hover-pan
     // continuously moves the camera toward the pointer and invalidates precise
