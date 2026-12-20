@@ -12,5 +12,6 @@ export const POCKET_WATCH_COMPONENT_IDS = [
   'mainspring',
   'balance-pivot',
   'balance-wheel',
+  'regulator-fork',
   'watch-hands',
 ] as const;
