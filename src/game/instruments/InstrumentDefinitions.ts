@@ -49,9 +49,6 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
     constraints.push({ id: `gear-axis-${suffix}`, kind: 'revolute', componentIds: [gearId, pivotId], axis: AXIS_Y });
   }
 
-  const pivotIds = components.filter((component) => component.kind === 'pivot').map((component) => component.id);
-  const gearIds = components.filter((component) => component.kind === 'gear').map((component) => component.id);
-
   if (kind === 'compass') {
     components.push(
       { id: 'needle-pivot', kind: 'pivot', parentId: 'plate', removable: false },
@@ -76,6 +73,9 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
     );
     constraints.push({ id: 'concentric-rings', kind: 'coaxial', componentIds: ['inner-ring', 'outer-ring'], axis: AXIS_Y });
   }
+
+  const pivotIds = components.filter((component) => component.kind === 'pivot').map((component) => component.id);
+  const gearIds = components.filter((component) => component.kind === 'gear').map((component) => component.id);
 
   operations.push(
     { id: `${stableInstrumentId}-remove-gear-train`, kind: 'remove', targetComponentIds: gearIds, toolId: 'screwdriver' },
