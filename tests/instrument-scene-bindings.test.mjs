@@ -5,7 +5,7 @@ import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitio
 
 test('compass component registry binds every stable contract ID to its scene object', () => {
   const definition = RELEASE_INSTRUMENTS.compass;
-  const registry = new InstrumentComponentRegistry<object>();
+  const registry = new InstrumentComponentRegistry();
   const objects = new Map(definition.components.map((component) => [component.id, {}]));
 
   for (const [componentId, object] of objects) registry.bind(definition, componentId, object);
@@ -19,7 +19,7 @@ test('compass component registry binds every stable contract ID to its scene obj
 
 test('component registry rejects unknown IDs and duplicate bindings', () => {
   const definition = RELEASE_INSTRUMENTS.compass;
-  const registry = new InstrumentComponentRegistry<object>();
+  const registry = new InstrumentComponentRegistry();
   const object = {};
 
   assert.throws(() => registry.bind(definition, 'not-in-the-contract', object), /unknown instrument component/i);
@@ -30,7 +30,7 @@ test('component registry rejects unknown IDs and duplicate bindings', () => {
 
 test('clearing scene bindings leaves no stale objects after an instrument rebuild', () => {
   const definition = RELEASE_INSTRUMENTS.compass;
-  const registry = new InstrumentComponentRegistry<object>();
+  const registry = new InstrumentComponentRegistry();
   registry.bind(definition, 'root', {});
   registry.bind(definition, 'needle', {});
 
