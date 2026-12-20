@@ -1379,7 +1379,7 @@ export class ChronoforgeScene {
         -((point.y - rect.top) / rect.height) * 2 + 1,
       );
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const firstHit = this.raycaster.intersectObjects(this.scene.children, true)[0];
+      const firstHit = this.raycaster.intersectObjects(targets, true)[0];
       if (firstHit && targetMeshes.has(firstHit.object)) return { x: point.x, y: point.y };
     }
     return null;
