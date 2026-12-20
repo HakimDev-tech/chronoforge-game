@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import './style.css';
 import { AudioFoley } from './core/AudioFoley';
 import { SaveManager, type SupportedLang } from './core/SaveManager';
