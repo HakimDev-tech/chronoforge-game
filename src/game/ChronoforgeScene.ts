@@ -1101,7 +1101,7 @@ export class ChronoforgeScene {
     });
     if (this.regulatorLever) {
       const springContact = caseId === 'pocket-watch-regulation-drift';
-      this.regulatorLever.position.y = springContact ? 0.675 : 0.69;
+      this.regulatorLever.position.y = springContact ? 0.025 : 0.045;
       const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
       material.color.set(springContact ? '#e0a13a' : '#d9534f');
     }
@@ -1412,7 +1412,7 @@ export class ChronoforgeScene {
         const target = this.regulatorLever ? hit([this.regulatorLever]) : null;
         if (!target || !this.regulatorLever) return true;
         this.regulatorLever.userData.calibrationStep = 3;
-        this.regulatorLever.position.y = 0.69;
+        this.regulatorLever.position.y = this.blueprint.kind === 'pocket_watch' ? 0.045 : 0.69;
         this.regulatorLever.rotation.y = 0;
         (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set('#38b87c');
         this.calibrated = true;
