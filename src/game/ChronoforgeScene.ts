@@ -1281,15 +1281,13 @@ export class ChronoforgeScene {
     }
   }
 
-  public beginDiagnosticInspection(
-    evidenceId: string,
-    onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
-  ): boolean {
+  /**
+   * Returns a real, projected point on the requested inspection target in CSS
+   * viewport coordinates. This is also used by browser automation so tests
+   * exercise the same canvas raycast path as a player instead of guessed ratios.
+   */
+  private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
-    const reading = profile && this.diagnosticMechanicalState
-      ? measureDiagnosticEvidence(profile.caseId, evidenceId, this.diagnosticMechanicalState)
-      : null;
-    if (!reading) return false;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
       'needle-resistance': [this.needleGroup],
       'needle-wobble': [this.needleGroup],
@@ -1306,8 +1304,54 @@ export class ChronoforgeScene {
       'ring-binding': this.alignmentRings,
       'track-residue': this.alignmentRings,
     };
-    const targets = (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+    return (targetsByEvidence[evidenceId] ?? []).filter((target) => target.visible);
+  }
+
+  public getDiagnosticInspectionPoint(evidenceId: string): { x: number; y: number } | null {
+    const targets = this.getDiagnosticInspectionTargets(evidenceId);
+    if (targets.length === 0) return null;
+
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const candidates: THREE.Vector3[] = [];
+    for (const target of targets) {
+      target.traverse((object) => {
+        if (!(object instanceof THREE.Mesh) || !object.visible) return;
+        const mesh = object as THREE.Mesh;
+        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+        if (!mesh.geometry.boundingSphere) return;
+        candidates.push(mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld));
+      });
+    }
+    if (candidates.length === 0) return null;
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const projected = candidates
+      .map((point) => point.project(this.camera))
+      .filter((point) => point.z >= -1 && point.z <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1);
+    if (projected.length === 0) return null;
+    const point = projected[0];
+    return {
+      x: rect.left + ((point.x + 1) * 0.5) * rect.width,
+      y: rect.top + ((1 - point.y) * 0.5) * rect.height,
+    };
+  }
+
+  public beginDiagnosticInspection(
+    evidenceId: string,
+    onInspected: (evidenceId: string, measurement: DiagnosticInspectionMeasurement) => void,
+  ): boolean {
+    const profile = this.diagnosticMechanicalProfile;
+    const reading = profile && this.diagnosticMechanicalState
+      ? measureDiagnosticEvidence(profile.caseId, evidenceId, this.diagnosticMechanicalState)
+      : null;
+    if (!reading) return false;
+    const targets = this.getDiagnosticInspectionTargets(evidenceId);
     if (targets.length === 0) return false;
+    // Diagnostic picking must use a stable camera. The normal workshop hover-pan
+    // continuously moves the camera toward the pointer and invalidates precise
+    // canvas coordinates while the player is targeting a small mechanical part.
+    this.cameraTargetOffset.set(0, 0);
     this.pendingDiagnosticInspection = { evidenceId, targets, reading, onInspected };
     this.clearDiagnosticInspectionHelpers();
     for (const target of targets) {
@@ -1420,8 +1464,11 @@ export class ChronoforgeScene {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    if (this.activePointerType === 'touch') this.cameraTargetOffset.set(0, 0);
-    else this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
+    if (this.activePointerType === 'touch' || this.pendingDiagnosticInspection || this.pendingDiagnosticRepair) {
+      this.cameraTargetOffset.set(0, 0);
+    } else {
+      this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
+    }
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
     if (this.raycaster.ray.intersectPlane(this.workPlane, this.planeHit)) {
