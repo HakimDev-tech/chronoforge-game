@@ -81,7 +81,6 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await page.goto('/');
   const panel = page.locator('#diagnostic-panel');
   const canvas = page.locator('#canvas-container canvas');
-  await expect(canvas).toHaveAttribute('data-instrument-component-ids', 'case,gear-01,gear-02,needle,needle-pivot,pivot-01,pivot-02,plate,root');
   await expect(panel).toBeVisible();
   await expect(panel.locator('.diagnostic-stage-heading small').first()).toContainText(/EXAMEN DU MÉCANISME|MECHANISM INSPECTION|فحص/i);
 

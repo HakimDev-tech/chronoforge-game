@@ -18,7 +18,7 @@ import { createWorkshopEnvironment } from '../render/WorkshopEnvironment';
 import { GearAssembly } from './mechanics/GearAssembly';
 import { GearTrain } from './mechanics/GearTrain';
 import { InstrumentComponentRegistry } from './instruments/InstrumentComponentRegistry';
-import { RELEASE_INSTRUMENTS } from './instruments/InstrumentDefinitions';
+import { COMPASS_COMPONENT_IDS } from './instruments/CompassComponentIds';
 import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 import { createDiagnosticMechanicalState, getDiagnosticMechanicalProfileForState, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './diagnostics/DiagnosticMechanics';
@@ -700,7 +700,7 @@ export class ChronoforgeScene {
   }
 
   private bindCompassComponent(componentId: string, object: THREE.Object3D): void {
-    this.instrumentComponentRegistry.bind(RELEASE_INSTRUMENTS.compass, componentId, object);
+    this.instrumentComponentRegistry.bind(COMPASS_COMPONENT_IDS, componentId, object);
   }
 
   private syncInstrumentComponentDebugData(): void {
@@ -881,7 +881,7 @@ export class ChronoforgeScene {
     this.dynamicGroup.add(this.needleGroup);
     if (kind === 'compass') {
       this.bindCompassComponent('needle', this.needleGroup);
-      const missing = this.instrumentComponentRegistry.getMissingComponentIds(RELEASE_INSTRUMENTS.compass);
+      const missing = this.instrumentComponentRegistry.getMissingComponentIds(COMPASS_COMPONENT_IDS);
       if (missing.length > 0) throw new Error(`Compass scene is missing stable component bindings: ${missing.join(', ')}`);
       this.syncInstrumentComponentDebugData();
     }

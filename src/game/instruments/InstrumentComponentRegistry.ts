@@ -1,11 +1,22 @@
-import type { InstrumentDefinition } from '../../domain/instruments/InstrumentContracts';
+/** Stable IDs projected into the compass scene; parity with the domain contract is tested. */
+export const COMPASS_COMPONENT_IDS = [
+  'root',
+  'case',
+  'plate',
+  'pivot-01',
+  'gear-01',
+  'pivot-02',
+  'gear-02',
+  'needle-pivot',
+  'needle',
+] as const;
 
 /** Stable logical component IDs mapped to persistent scene objects. */
 export class InstrumentComponentRegistry<T extends object> {
   private readonly bindings = new Map<string, T>();
 
-  bind(definition: InstrumentDefinition, componentId: string, object: T): void {
-    if (!definition.components.some((component) => component.id === componentId)) {
+  bind(componentIds: readonly string[], componentId: string, object: T): void {
+    if (!componentIds.includes(componentId)) {
       throw new Error(`Cannot bind unknown instrument component "${componentId}".`);
     }
     if (this.bindings.has(componentId)) {
@@ -14,8 +25,8 @@ export class InstrumentComponentRegistry<T extends object> {
     this.bindings.set(componentId, object);
   }
 
-  get(definition: InstrumentDefinition, componentId: string): T | null {
-    if (!definition.components.some((component) => component.id === componentId)) return null;
+  get(componentIds: readonly string[], componentId: string): T | null {
+    if (!componentIds.includes(componentId)) return null;
     return this.bindings.get(componentId) ?? null;
   }
 
@@ -23,11 +34,8 @@ export class InstrumentComponentRegistry<T extends object> {
     return [...this.bindings.keys()].sort();
   }
 
-  getMissingComponentIds(definition: InstrumentDefinition): string[] {
-    return definition.components
-      .filter((component) => !this.bindings.has(component.id))
-      .map((component) => component.id)
-      .sort();
+  getMissingComponentIds(componentIds: readonly string[]): string[] {
+    return componentIds.filter((componentId) => !this.bindings.has(componentId)).slice().sort();
   }
 
   clear(): void {

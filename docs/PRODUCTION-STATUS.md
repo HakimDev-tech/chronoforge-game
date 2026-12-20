@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P1 en cours, contrats/pipeline fusionnés, raccordement boussole en candidate**  
-**Référence : main @ `7ec2b803a0d9873728ee6e3ffb93f882c5bf25e3` ; candidate P1 : `phase-1/compass-scene-component-bindings`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, premier lot d'architecture livré en candidate**  
+**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d` ; candidate P1 : `phase-1/contracts-pipeline-final-validation`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -94,6 +94,4 @@ Ces deux points ont été corrigés sur la branche candidate. Des tests vérifie
 
 **Limites confirmées :** les contrats restent des adaptateurs transitoires et ne pilotent pas encore les objets de la scène Three.js ; les trois GLB héros restent planifiés ; le script Blender est écrit mais pas exécuté dans Blender ; l'atelier procédural nécessite encore une revue visuelle et un audit de ressources. Le rapport bundle précédent était à 148,3 KiB Brotli pour un budget de 150 KiB, avec une marge faible.
 
-**PR #36 est fusionnée** sur main par squash à `7ec2b803a0d9873728ee6e3ffb93f882c5bf25e3`. CI candidate complète `50655747763` : 65/65 tests Node et 14/14 E2E Chromium PASS ; déploiement GitHub Pages post-merge `50656193850` : build et deploy PASS. La CI post-merge `50656193932` avait encore son job browser-smoke en cours au moment de cette mise à jour.
-
-**Tranche P1 suivante en cours — branche `phase-1/compass-scene-component-bindings` :** registre générique d'objets de scène par IDs de contrat ; bindings boussole root/case/plate, deux assemblages d'engrenages, deux pivots, aiguille et pivot central ; binding des engrenages sur les frames persistantes pour survivre au remplacement ; vérification de complétude à la reconstruction ; assertion E2E du mapping réel en mode DEV. La candidate est au commit `4ede2d027cd7966aa9faa85aa6552a6d81d3f992` ; CI et revue à effectuer avant fusion. Ne migrer ni montre ni astrolabe avant validation de cette tranche.
+**Prochaine tranche après intégration de PR #36 :** raccorder les IDs stables de la boussole à l'assemblage Three.js et au cycle de vie des composants, par migration limitée et couverte par les tests runtime/E2E. Ne migrer ni montre ni astrolabe avant validation de cette tranche.
