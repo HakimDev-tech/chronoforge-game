@@ -1,10 +1,10 @@
-import { ARTIFACT_BLUEPRINTS, type ArtifactKind } from '../ArtifactBlueprints';
+import { ARTIFACT_BLUEPRINTS, type ArtifactKind } from '../ArtifactBlueprints.ts';
 import {
   type InstrumentComponentDefinition,
   type InstrumentDefinition,
   type InstrumentTestProtocol,
   assertValidInstrumentDefinition,
-} from '../../domain/instruments/InstrumentContracts';
+} from '../../domain/instruments/InstrumentContracts.ts';
 
 export type ReleaseInstrumentId = Extract<ArtifactKind, 'compass' | 'pocket_watch' | 'astrolabe'>;
 
