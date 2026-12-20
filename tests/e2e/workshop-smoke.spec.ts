@@ -291,3 +291,32 @@ test('astrolabe ring fault supports real 3D inspection, repair actions and its i
   await expect(panel).toBeHidden();
   await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
 });
+
+test('compass axis alignment repair resolves the live needle and pivots through stable component IDs', async ({ page }) => {
+  await seedCompletedOrders(page, 1); // Order 2 selects the compass axis-alignment case.
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  const canvas = page.locator('#canvas-container canvas');
+
+  await expect(canvas).toHaveAttribute('data-instrument-component-ids', 'case,gear-01,gear-02,needle,needle-pivot,pivot-01,pivot-02,plate,root');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(/Boussole|Compass|بوصلة/i);
+
+  const needlePoint = await inspect3DTarget(page, panel, 'needle-wobble', false);
+  await inspect3DTarget(page, panel, 'pivot-offset', true);
+
+  await panel.locator('[data-hypothesis="axis-misalignment"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('[data-intervention="realign-axis"]')).toBeVisible();
+
+  await panel.locator('[data-intervention="realign-axis"]').click();
+  await panel.locator('[data-action="submit-plan"]').click();
+  await expect(panel.locator('[data-repair-action="realign-axis"]')).toBeVisible();
+
+  await panel.locator('[data-repair-action="realign-axis"]').click();
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), needlePoint)).toBe('canvas');
+  await page.mouse.click(needlePoint.x, needlePoint.y);
+
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
+  await expect(panel.locator('[data-repair-action="realign-axis"]')).toBeDisabled();
+});
