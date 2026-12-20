@@ -1,5 +1,5 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — après CI PR #30**  
+**Dernière vérification : 20 décembre 2026 — post-merge main et workflows de déploiement**  
 **Référence : main @ `5bf134a411fb2b8341be152e4494c5611862378b`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
@@ -45,16 +45,24 @@
 - Inspection visuelle documentée ; réserve esthétique non bloquante sur la luminosité et le caractère procédural du décor.
 - PR #30 fusionnée par squash ; HEAD `main` vérifié à `5bf134a411fb2b8341be152e4494c5611862378b`.
 
-**M0.1 est clôturé.** P0 reste actif pour la vérification de la baseline complète après intégration et la clôture des autres risques d'intégrité.
+**M0.1 est clôturé.** L'intégration est confirmée sur main.
+
+**M0.2 — validation post-merge : partiellement validé.**
+- HEAD main confirmé sur le commit de squash de PR #30.
+- CI post-merge #50640752147 : succès, jobs build et browser-smoke verts.
+- Déploiement GitHub Pages #50640752137 : succès, build, artifact upload et deploy verts ; artifact `github-pages` présent (186 101 octets).
+- La vérification HTTP/visuelle directe de l'URL publique n'a pas pu être exécutée depuis l'environnement de contrôle (résolution DNS indisponible et page non accessible via le navigateur de recherche). Le succès du workflow prouve la publication côté GitHub Actions, pas le chargement réel dans un navigateur utilisateur.
+- Le diff de PR #30 portait sur les deux fichiers attendus (`ChronoforgeScene.ts` et `WorkshopEnvironment.ts`) ; le commit de squash est bien HEAD de main.
+
+**Gate P0 : NON CLÔTURÉ** tant que l'entrée publique n'a pas été vérifiée directement et que la baseline historique complète n'a pas été réconciliée avec les critères du Blueprint/roadmap.
 
 ## 4. Risques ouverts
 
-- Cause précise du build TypeScript/build PR #30 non encore extraite.
-- Cause précise du browser smoke PR #30 non encore extraite.
-- Régression mobile compass signalée après l'intégration précédente #29 à revalider.
-- Qualité réelle de l'environnement procédural non inspectée en rendu.
-- Aucun modèle héroïque Blender/glTF final confirmé.
+- Vérification directe du chargement public après déploiement non effectuée ; l'environnement de contrôle ne résout pas le domaine public.
+- Régression mobile compass signalée après PR #29 : le parcours mobile compass passe dans les 14 tests browser smoke du commit intégré, mais une vérification sur appareil physique reste requise avant toute promesse de support mobile.
+- L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
+- Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
 
 ## 5. Prochaine tâche exacte
 
-**P0/M0.2 — Vérifier la baseline complète sur `main` après intégration.** Confirmer le déploiement GitHub Pages, tester le parcours d'entrée sur la production et vérifier qu'aucun artefact de la branche candidate ne manque.
+**P0/M0.2 — Terminer le smoke test public et réconcilier la baseline historique.** Ouvrir l'URL GitHub Pages dans un navigateur réel, confirmer le chargement des assets et le premier écran interactif ; puis vérifier les systèmes historiques listés au Blueprint (cinématique engrenages/pivots, diagnostic, réparations, banc de test/certification, sauvegardes, localisation et input). Ne pas passer en P1 avant le gate P0.
