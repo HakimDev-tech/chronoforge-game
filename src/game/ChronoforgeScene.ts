@@ -979,6 +979,7 @@ export class ChronoforgeScene {
       if (missing.length > 0) throw new Error(`Compass scene is missing stable component bindings: ${missing.join(', ')}`);
       this.syncInstrumentComponentDebugData();
     } else if (kind === 'pocket_watch') {
+      this.bindPocketWatchComponent('watch-hands', this.needleGroup);
       const missing = this.instrumentComponentRegistry.getMissingComponentIds(POCKET_WATCH_COMPONENT_IDS);
       if (missing.length > 0) throw new Error(`Pocket-watch scene is missing stable component bindings: ${missing.join(', ')}`);
       this.syncInstrumentComponentDebugData();
@@ -1484,14 +1485,24 @@ export class ChronoforgeScene {
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
       'needle-resistance': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
       'needle-wobble': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
-      'rate-drift': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
+      'rate-drift': [this.blueprint.kind === 'compass'
+        ? this.requireCompassComponent('needle')
+        : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
       'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
         ? [this.getCompassBearingPivotItem().mesh]
-        : this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
-      'pivot-offset': this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
-      'central-axis-offset': this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
-      'tooth-wear': [this.brokenGearMesh],
-      'train-interruption': this.gearAssemblies.map((assembly) => assembly.gear),
+        : this.blueprint.kind === 'compass'
+          ? this.getCompassPivotTargets()
+          : this.blueprint.kind === 'pocket_watch' ? this.getPocketWatchPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
+      'pivot-offset': this.blueprint.kind === 'compass'
+        ? this.getCompassPivotTargets()
+        : this.blueprint.kind === 'pocket_watch' ? this.getPocketWatchPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
+      'central-axis-offset': this.blueprint.kind === 'compass'
+        ? this.getCompassPivotTargets()
+        : this.blueprint.kind === 'pocket_watch' ? this.getPocketWatchPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
+      'tooth-wear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.brokenGearMesh],
+      'train-interruption': this.blueprint.kind === 'pocket_watch'
+        ? ['gear-01', 'gear-02', 'gear-03'].map((id) => this.requirePocketWatchComponent(id))
+        : this.gearAssemblies.map((assembly) => assembly.gear),
       'spring-contact': this.blueprint.kind === 'pocket_watch'
         ? [this.requirePocketWatchComponent('mainspring'), this.requirePocketWatchComponent('balance-wheel')]
         : [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
