@@ -1103,6 +1103,41 @@ export class ChronoforgeScene {
     pending.onCompleted(pending.interventionId);
   }
 
+  /**
+   * Small repair targets can occupy only a few CSS pixels on a phone.
+   * Keep the real raycast as the primary contact test, but allow a narrow
+   * screen-space assist around the target's projected centre for brush work.
+   * This preserves target identity and still requires six distinct samples.
+   */
+  private getDiagnosticBrushContact(
+    targets: THREE.Object3D[],
+  ): { object: THREE.Object3D; point: THREE.Vector3 } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width > 760) return null;
+
+    const pointerX = rect.left + ((this.pointer.x + 1) * 0.5) * rect.width;
+    const pointerY = rect.top + ((1 - this.pointer.y) * 0.5) * rect.height;
+    const tolerance = 8;
+
+    for (const target of targets) {
+      if (!target.visible) continue;
+      target.updateWorldMatrix(true, false);
+      const center = new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());
+      const projected = center.clone().project(this.camera);
+      if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) continue;
+
+      const targetX = rect.left + ((projected.x + 1) * 0.5) * rect.width;
+      const targetY = rect.top + ((1 - projected.y) * 0.5) * rect.height;
+      if (Math.hypot(pointerX - targetX, pointerY - targetY) > tolerance) continue;
+
+      const centerRay = new THREE.Raycaster();
+      centerRay.setFromCamera(new THREE.Vector2(projected.x, projected.y), this.camera);
+      const contact = centerRay.intersectObject(target, true)[0];
+      if (contact) return { object: contact.object, point: contact.point };
+    }
+    return null;
+  }
+
   private handleDiagnosticRepairInteraction(isDrag: boolean): boolean {
     const pending = this.pendingDiagnosticRepair;
     if (!pending) return false;
@@ -1131,7 +1166,7 @@ export class ChronoforgeScene {
     switch (pending.interventionId) {
       case 'clean-bearing': {
         const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? pivotTargets.slice(-1) : pivotTargets;
-        const target = hit(targets);
+        const target = hit(targets) ?? this.getDiagnosticBrushContact(targets);
         if (!target) return true;
         pending.brushSamples += 1;
         this.spawnDustBurst(target.point, 2);
