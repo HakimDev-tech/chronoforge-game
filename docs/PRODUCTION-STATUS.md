@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — P1 en cours, bindings boussole intégrés, cibles de réparation par IDs en candidate**  
-**Référence : main @ `d45fb676437d5013505e7640eed163ede680936c` ; candidate P1 : `phase-1/compass-repair-targets-by-id`**  
+**Dernière vérification : 20 décembre 2026 — P1 en cours, migration boussole par IDs intégrée ; stabilisation E2E desktop en cours**  
+**Référence : main inclut PR #38 (`b8c0939d173ec3be69691c6b51a73359b8441b99`) ; candidate : `fix/p1-compass-e2e-time-budget`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -98,4 +98,8 @@ Ces deux points ont été corrigés sur la branche candidate. Des tests vérifie
 
 **PR #37 est fusionnée** sur main par squash à `74cdc0dfacb1271819d4aafb503b2b2a0dcd4a66`. Le registre stable de scène boussole est intégré : bindings root/case/plate, deux frames d'engrenage persistantes, deux pivots, aiguille et pivot central ; complétude contrôlée à chaque reconstruction ; projection DEV des IDs et assertion E2E sur le canvas. CI candidate [#50657196664](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50657196664) : 69/69 tests Node, build et manifeste PASS ; bundle 686,2 KiB raw / 178,7 KiB gzip / 148,7 KiB Brotli ; browser-smoke Chromium 14/14 PASS avec l'assertion de mapping. CI et déploiement post-merge à vérifier sur main.
 
-**Tranche P1 suivante — PR #38 candidate, cibles boussole par IDs :** les sélections de pivot pour inspection, visualisation de faute, nettoyage, lubrification et réalignement utilisent désormais les bindings contractuels (`pivot-01`, `pivot-02`, `needle-pivot`, `needle`) au lieu de l'ordre implicite des tableaux. L'association d'un pivot huilé se fait par identité d'objet et non via `userData.index`. Les chemins montre/astrolabe restent inchangés. Branche : `phase-1/compass-repair-targets-by-id`. CI à exécuter avant fusion.
+**PR #38 est fusionnée** sur main par squash à `b8c0939d173ec3be69691c6b51a73359b8441b99`. La migration des cibles boussole par IDs est donc intégrée. Le run post-merge [#50658963868](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50658963868) est vert, mais un second run post-merge [#50659032308](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50659032308) a échoué sur un seul E2E desktop (15/16 passés) ; le build, les 69 tests Node et les autres parcours sont verts. Les traces montrent que le parcours boussole atteint le banc de contrôle et ses deux réparations, puis Playwright expire à 30 s en attendant la stabilité du bouton « continuer ». Le scénario complet dépasse donc le budget global de 30 s, comme le scénario astrolabe déjà réglé à 45 s. Aucun indice de régression mécanique n'est établi par ces traces.
+
+**Stabilisation ciblée en cours :** branche `fix/p1-compass-e2e-time-budget`. Le test E2E complet de la boussole reçoit un timeout local de 45 s ; aucune interaction, assertion, attente de résultat métier ni vérification de clic 3D n'est supprimée. Il faut revalider les 16 tests desktop/mobile, les 69 tests Node, le build, le manifeste et le bundle avant fusion. Si le test reste instable au-delà de 45 s, analyser de nouveau les traces au lieu d'augmenter le délai arbitrairement.
+
+**Prochaine tranche après stabilisation :** poursuivre la migration des identifiants stables vers la montre de poche, uniquement après une revue du contrat et de la correspondance réelle des composants/pivots. L'astrolabe reste inchangé jusqu'à ce que la tranche montre soit couverte et validée.
