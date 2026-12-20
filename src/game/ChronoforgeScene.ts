@@ -1898,15 +1898,17 @@ export class ChronoforgeScene {
     }
 
     if (this.currentTool === 'oil' && !isDrag && snap.screwsRemoved === snap.screwsTotal) {
-      const targets = this.pivots.map((p) => p.mesh);
-      const hits = this.raycaster.intersectObjects(targets);
-      if (hits.length > 0) {
-        const idx = hits[0].object.userData.index as number;
-        if (!this.pivots[idx].oiled) {
-          this.pivots[idx].oiled = true;
-          this.foley.playOilDrop();
-          this.emitSnapshot();
-        }
+      const targets = this.blueprint.kind === 'compass'
+        ? this.getCompassPivotTargets()
+        : this.blueprint.kind === 'pocket_watch'
+          ? this.getPocketWatchPivotTargets()
+          : this.pivots.map((pivot) => pivot.mesh);
+      const hit = this.raycaster.intersectObjects(targets)[0];
+      const pivot = hit ? this.pivots.find((item) => item.mesh === hit.object) : null;
+      if (pivot && !pivot.oiled) {
+        pivot.oiled = true;
+        this.foley.playOilDrop();
+        this.emitSnapshot();
       }
       return;
     }
