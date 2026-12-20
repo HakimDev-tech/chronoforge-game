@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — M0.2 validé par le propriétaire du produit**  
-**Référence : main @ `8f9aaf5e42e2a50e3a8abd23c6e0844f1ad77463`**  
+**Dernière vérification : 20 décembre 2026 — P0 validé, PR #33 fusionnée**  
+**Référence : main @ `9144011b689db490b790ec3b9aee1db94e7c2a8d`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -21,7 +21,7 @@
 ## 2. Références Git vérifiées
 
 - Branche principale : `main`
-- HEAD : `8f9aaf5e42e2a50e3a8abd23c6e0844f1ad77463`
+- HEAD : `9144011b689db490b790ec3b9aee1db94e7c2a8d`
 - PR #30 fusionnée le 20 décembre 2026 par squash : `5bf134a411fb2b8341be152e4494c5611862378b`.
 - Commit parent précédent : `902886caef028792550102165db7e96138cad354`.
 - PR #30 : [Rebuild the workshop environment](https://github.com/HakimDev-tech/chronoforge-game/pull/30), **fusionnée** ; branche candidate `rebuild/workshop-environment-foundation`, HEAD validé `f58fc561a9045b7540dc33b144cf0b8268d7d382`.
@@ -35,7 +35,9 @@
 
 ## 3. Phase et milestone actifs
 
-**Phase active : P0 — Baseline et intégrité.**
+**Phase active : P1 — Architecture et atelier.**
+
+**P0 — Baseline et intégrité : VALIDÉE et clôturée le 20 décembre 2026.**
 
 **Milestone M0.1 : VALIDÉ et intégré dans `main`.**
 
@@ -64,11 +66,11 @@
 - CI post-merge main [#50643125338](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50643125338) : **success**, build et browser-smoke terminés avec succès ; intégration PR #32 confirmée sur main.
 - Déploiement GitHub Pages après PR #32 : workflow [#50643125263](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50643125263) terminé avec succès.
 - Validation utilisateur : le parcours d'inspection de l'astrolabe a été exécuté jusqu'à l'étape 03 « Plan d'intervention ». L'utilisateur a confirmé que l'inspection manuelle des anneaux fonctionne après clic direct sur les éléments 3D ; l'absence de progression pendant l'attente seule était le comportement attendu. Le mapping des outils et le plan d'intervention ont été confirmés pendant cette session. Cette validation porte sur ce scénario d'inspection/plan, pas sur une restauration complète jusqu'à certification.
-- L'ancien PR documentaire #31 est resté basé sur `902886c...`, avant le merge de PR #32. Son dernier push CI [#50649514722](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50649514722) a le build PASS mais le browser-smoke FAIL (13/14) sur le scénario mobile compass ; ce résultat provient d'une branche documentaire en retard, et non du HEAD `main`. La branche documentaire est recréée depuis le HEAD actuel pour réexécuter la suite contre le code intégré.
+- L'ancienne PR documentaire #31 était basée sur `902886c...`, avant PR #32. Son run [#50649514722](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50649514722) échouait à 13/14 sur cette base obsolète. PR #33 a été créée depuis le HEAD corrigé, sa CI candidate est verte et elle est fusionnée.
 
 **M0.2 est validé et clôturé** après réconciliation source/tests, correction PR #32, CI post-merge verte et validation utilisateur du scénario d'inspection/plan de l'astrolabe.
 
-**Gate P0 : EN VALIDATION FINALE.** Le gate défini par la roadmap exige une CI verte sur la branche candidate, les régressions bloquantes corrigées ou explicitement isolées, et un rapport de baseline reproductible. La branche documentaire précédente était obsolète et a exécuté une CI rouge sur le code pré-PR #32 ; la nouvelle branche repart du HEAD `main` actuel pour une validation représentative. La vérification publique directe reste inaccessible depuis l'environnement de contrôle et doit rester signalée comme non vérifiée. Les essais Android/iOS physiques sont conservés comme validation de la matrice mobile en P6 ; l'émulation Chromium ne sera pas présentée comme validation physique. P1 reste bloquée jusqu'à réussite du gate sur la branche candidate.
+**Gate P0 : VALIDÉ.** La branche candidate PR #33 a été créée depuis le HEAD courant `8f9aaf5...` et sa CI complète [#50650199001](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50650199001) est **success** : runtime/regression tests, TypeScript/build, packaging HTML5, sous-chemin et browser-smoke/responsive passent. Le rapport de baseline est versionné dans `M0.2-BASELINE-RECONCILIATION.md`. Les régressions bloquantes identifiées ont été corrigées dans PR #32 sans retirer d'assertions. La gouvernance a été synchronisée et fusionnée via PR #33 (`9144011...`). La vérification publique directe reste non effectuée depuis l'environnement de contrôle. Les essais Android/iOS physiques restent à faire en P6 ; Chromium n'est pas présenté comme validation physique. P1 peut maintenant démarrer.
 
 ## 4. Risques ouverts
 
@@ -80,4 +82,4 @@
 
 ## 5. Prochaine tâche exacte
 
-**P0 — tâche active :** exécuter la CI complète sur cette branche documentaire recréée depuis le HEAD `main` actuel et confirmer que le rapport de baseline est reproductible. Si la CI candidate passe, clôturer P0 selon le gate de la roadmap. Conserver le chargement public comme vérification manuelle non effectuée et les appareils physiques Android/iOS dans la validation mobile P6 ; ne pas les présenter comme déjà validés.
+**P1 — prochaine tâche :** exécuter le milestone P1 selon `ULTIMATE-PRODUCTION-ROADMAP.md` et ses critères d'acceptation. Ne pas élargir le scope avant d'avoir lu la spécification P1. Conserver la vérification publique et la matrice physique Android/iOS comme validations ouvertes dans leurs étapes prévues.
