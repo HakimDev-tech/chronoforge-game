@@ -204,7 +204,7 @@ async function inspect3DTarget(page: import('@playwright/test').Page, panel: imp
   expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point)).toBe('canvas');
   await page.mouse.click(point.x, point.y);
   if (finalEvidence) {
-    await expect(panel.locator('[data-hypothesis]')).toBeVisible({ timeout: 8_000 });
+    await expect(panel.locator('[data-hypothesis]').first()).toBeVisible({ timeout: 8_000 });
   } else {
     await expect(panel.locator('.diagnostic-evidence.is-observed')).toHaveCount(1, { timeout: 8_000 });
   }
@@ -212,7 +212,7 @@ async function inspect3DTarget(page: import('@playwright/test').Page, panel: imp
 }
 
 test('pocket watch diagnostic uses real 3D evidence and unlocks the correct transmission repair plan', async ({ page }) => {
-  await seedCompletedOrders(page, 1); // Order 2 is the pocket watch.
+  await seedCompletedOrders(page, 6); // Order 7 selects the first pocket-watch diagnostic case.
   await page.goto('/');
   const panel = page.locator('#diagnostic-panel');
   await expect(panel).toBeVisible();
