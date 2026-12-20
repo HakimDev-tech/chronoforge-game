@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDiagnosticMechanicalIntervention, createDiagnosticMechanicalState } from '../src/game/diagnostics/DiagnosticMechanics.ts';
 import { createRestorationCertificationSession, isRestorationCertificationPassed, isRestorationTestComplete, runRestorationTestStep } from '../src/game/diagnostics/RestorationCertification.ts';
-import { isRuntimeRestorationStep, measureRuntimeRestorationStep } from '../src/game/diagnostics/RuntimeMechanicalMeasurements.ts';
+import { getCompassRuntimeNeedleAngle, isRuntimeRestorationStep, measureRuntimeRestorationStep } from '../src/game/diagnostics/RuntimeMechanicalMeasurements.ts';
 
 const repairs = {
   'compass-bearing-friction': ['clean-bearing', 'lubricate-bearing'],
@@ -67,6 +67,33 @@ function runProtocol(session, state, faulty) {
   }
   return session;
 }
+
+
+test('compass runtime probe survives the presentation fallback and separates repaired from faulty behavior', () => {
+  const buildSamples = (stepId, damping, wobble) => Array.from({ length: 61 }, (_, index) => {
+    const elapsedSeconds = (index / 60) * 2;
+    return {
+      elapsedSeconds,
+      needleAngle: getCompassRuntimeNeedleAngle(elapsedSeconds, damping, wobble, stepId),
+      primaryGearAngle: 0,
+      ringOffsetX: 0,
+      ringAngle: 0,
+    };
+  });
+
+  for (const stepId of ['compass-pivot', 'compass-stability']) {
+    const healthy = measureRuntimeRestorationStep(stepId, buildSamples(stepId, 0.82, 0.018));
+    const faultyFriction = measureRuntimeRestorationStep(stepId, buildSamples(stepId, 0.12, 0.018));
+    const faultyAlignment = measureRuntimeRestorationStep(stepId, buildSamples(stepId, 0.82, 0.145));
+    assert.equal(healthy?.status, 'in-tolerance', `${stepId}: healthy compass`);
+    if (stepId === 'compass-pivot') {
+      assert.equal(faultyFriction?.status, 'out-of-tolerance', 'pivot friction reduces the controlled response');
+    }
+    if (stepId === 'compass-stability') {
+      assert.equal(faultyAlignment?.status, 'out-of-tolerance', 'axis misalignment produces excessive needle wobble');
+    }
+  }
+});
 
 test('final certification protocols are instrument-specific and require completed assembly', () => {
   for (const caseId of Object.keys(repairs)) {

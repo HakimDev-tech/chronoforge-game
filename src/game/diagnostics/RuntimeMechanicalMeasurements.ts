@@ -127,3 +127,25 @@ export function measureRuntimeRestorationStep(
     }
   }
 }
+
+/**
+ * Computes the compass needle transform used by both normal diagnostic motion
+ * and the controlled final-test probes. Keeping this pure makes the probe
+ * behavior independently testable and prevents presentation code from
+ * silently replacing the measured transform.
+ */
+export function getCompassRuntimeNeedleAngle(
+  elapsedSeconds: number,
+  needleDamping: number,
+  needleWobbleRadians: number,
+  testStep?: RuntimeRestorationStep,
+): number {
+  const wobble = Math.sin(elapsedSeconds * 5.2) * needleWobbleRadians;
+  if (testStep === 'compass-pivot') {
+    return 0.8 + Math.sin(elapsedSeconds * 2.4) * needleDamping * 0.1 + wobble;
+  }
+  if (testStep === 'compass-stability') {
+    return 0.8 + Math.sin(elapsedSeconds * 2.4) * 0.02 + wobble;
+  }
+  return 0.8 + Math.sin(elapsedSeconds * 0.7) * (needleDamping * 0.03) + wobble;
+}
