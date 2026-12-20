@@ -17,6 +17,8 @@ import { ToolCursor3D } from '../render/ToolModels3D';
 import { createWorkshopEnvironment } from '../render/WorkshopEnvironment';
 import { GearAssembly } from './mechanics/GearAssembly';
 import { GearTrain } from './mechanics/GearTrain';
+import { InstrumentComponentRegistry } from './instruments/InstrumentComponentRegistry';
+import { COMPASS_COMPONENT_IDS } from './instruments/CompassComponentIds';
 import { getViewportFraming } from './ViewportFraming';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 import { createDiagnosticMechanicalState, getDiagnosticMechanicalProfileForState, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './diagnostics/DiagnosticMechanics';
@@ -311,6 +313,7 @@ export class ChronoforgeScene {
   private gearReturnAnimation: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number; startRotationY: number } | null = null;
   private replacementGearAnimation: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number; startRotationY: number } | null = null;
   private readonly returnedGears: THREE.Mesh[] = [];
+  private readonly instrumentComponentRegistry = new InstrumentComponentRegistry<THREE.Object3D>();
 
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) this.pauseRuntime();
@@ -346,6 +349,7 @@ export class ChronoforgeScene {
   private dynamicGroup = new THREE.Group();
   private lidGroup = new THREE.Group();
   private dialMesh!: THREE.Mesh;
+  private instrumentCaseMesh!: THREE.Mesh;
   private rustMesh!: THREE.Mesh;
   private rustLayer: RustLayer;
   private needleGroup = new THREE.Group();
@@ -589,6 +593,7 @@ export class ChronoforgeScene {
     this.artifactGroup.add(this.dynamicGroup);
 
     const baseOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.18, 0.56, 64), this.brassMat);
+    this.instrumentCaseMesh = baseOuter;
     baseOuter.position.y = 0.28;
     baseOuter.castShadow = true;
     baseOuter.receiveShadow = true;
@@ -653,6 +658,8 @@ export class ChronoforgeScene {
   }
 
   private clearDynamicParts(): void {
+    this.instrumentComponentRegistry.clear();
+    delete this.renderer.domElement.dataset.instrumentComponentIds;
     while (this.dynamicGroup.children.length > 0) {
       const child = this.dynamicGroup.children[0];
       child.traverse((object) => {
@@ -692,9 +699,24 @@ export class ChronoforgeScene {
     this.needleGroup = new THREE.Group();
   }
 
+  private bindCompassComponent(componentId: string, object: THREE.Object3D): void {
+    this.instrumentComponentRegistry.bind(COMPASS_COMPONENT_IDS, componentId, object);
+  }
+
+  private syncInstrumentComponentDebugData(): void {
+    if (!import.meta.env.DEV) return;
+    this.renderer.domElement.dataset.instrumentComponentIds = this.instrumentComponentRegistry.getBoundIds().join(',');
+  }
+
   private rebuildArtifact(kind: ArtifactKind): void {
     this.clearDynamicParts();
     this.blueprint = ARTIFACT_BLUEPRINTS[kind];
+    if (kind === 'compass') {
+      this.bindCompassComponent('root', this.artifactGroup);
+      this.bindCompassComponent('case', this.instrumentCaseMesh);
+      // The dynamic group is the stable logical plate frame for the current procedural scene.
+      this.bindCompassComponent('plate', this.dynamicGroup);
+    }
 
     (this.dialMesh.material as THREE.MeshStandardMaterial).map = this.dialTextures[kind];
     (this.dialMesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
@@ -718,7 +740,11 @@ export class ChronoforgeScene {
 
     // Every gear is mounted on a shared local frame with its ruby bearing.
     const driveX = kind === 'compass' ? -0.66 : -0.78;
-    mountGear(new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat), driveX, 0.38, 'drive', 14);
+    const driveAssembly = mountGear(new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat), driveX, 0.38, 'drive', 14);
+    if (kind === 'compass') {
+      this.bindCompassComponent('gear-01', driveAssembly.root);
+      this.bindCompassComponent('pivot-01', driveAssembly.bearing);
+    }
 
     const brokenX = kind === 'compass' ? 0.32 : 0.18;
     const brokenAssembly = mountGear(
@@ -729,6 +755,11 @@ export class ChronoforgeScene {
       12,
     );
     this.brokenGearMesh = brokenAssembly.gear;
+    if (kind === 'compass') {
+      // Bind the persistent assembly frame so the ID survives mesh replacement.
+      this.bindCompassComponent('gear-02', brokenAssembly.root);
+      this.bindCompassComponent('pivot-02', brokenAssembly.bearing);
+    }
 
     if (this.blueprint.gearCount >= 3) {
       mountGear(new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat), 0.84, -0.34, 'train-3', 10);
@@ -827,6 +858,7 @@ export class ChronoforgeScene {
       drop.scale.setScalar(0.01);
       this.dynamicGroup.add(drop);
       this.pivots.push({ mesh: jewel, dropMesh: drop, oiled: false });
+      if (kind === 'compass') this.bindCompassComponent('needle-pivot', jewel);
     }
 
     this.needleGroup.position.set(0, 0.72, 0);
@@ -847,6 +879,12 @@ export class ChronoforgeScene {
       this.needleGroup.add(minuteHand, hourHand);
     }
     this.dynamicGroup.add(this.needleGroup);
+    if (kind === 'compass') {
+      this.bindCompassComponent('needle', this.needleGroup);
+      const missing = this.instrumentComponentRegistry.getMissingComponentIds(COMPASS_COMPONENT_IDS);
+      if (missing.length > 0) throw new Error(`Compass scene is missing stable component bindings: ${missing.join(', ')}`);
+      this.syncInstrumentComponentDebugData();
+    }
 
     const count = this.blueprint.screwCount;
     for (let i = 0; i < count; i++) {
