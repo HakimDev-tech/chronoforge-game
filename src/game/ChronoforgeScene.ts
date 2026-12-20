@@ -14,6 +14,7 @@ import {
   type RustLayer,
 } from '../render/ProceduralTextures';
 import { ToolCursor3D } from '../render/ToolModels3D';
+import { createWorkshopEnvironment } from '../render/WorkshopEnvironment';
 import { GearAssembly } from './mechanics/GearAssembly';
 import { GearTrain } from './mechanics/GearTrain';
 import { getViewportFraming } from './ViewportFraming';
@@ -418,7 +419,7 @@ export class ChronoforgeScene {
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.2;
+      this.renderer.toneMappingExposure = 1.08;
       container.appendChild(this.renderer.domElement);
   
       const brassTex = createBrushedBrassTexture();
@@ -439,6 +440,7 @@ export class ChronoforgeScene {
       this.rustLayer = createRustLayer();
   
       this.buildLighting();
+      this.scene.add(createWorkshopEnvironment(this.isConstrainedDevice));
       this.buildWorkbench();
       this.buildAutomationMachines();
       this.buildStaticHousing();
@@ -454,9 +456,9 @@ export class ChronoforgeScene {
   }
 
   private buildLighting(): void {
-    this.scene.add(new THREE.HemisphereLight('#d9ecff', '#1b2b22', 0.88));
+    this.scene.add(new THREE.HemisphereLight('#ead8b8', '#1b211a', 0.68));
 
-    const keyLight = new THREE.DirectionalLight('#fff0d2', 2.45);
+    const keyLight = new THREE.DirectionalLight('#f3d6a2', 1.95);
     keyLight.position.set(4.5, 9.5, 4.0);
     keyLight.castShadow = true;
     const shadowMapSize = this.isConstrainedDevice ? 1024 : 2048;
@@ -471,7 +473,7 @@ export class ChronoforgeScene {
     keyLight.shadow.bias = -0.0005;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#8ec5fc', 1.2);
+    const rimLight = new THREE.DirectionalLight('#9eaaa5', 0.62);
     rimLight.position.set(-5.5, 4.5, -4.5);
     this.scene.add(rimLight);
   }
