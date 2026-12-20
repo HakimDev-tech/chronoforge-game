@@ -15,9 +15,7 @@
       "status": "planned",
       "glb": null,
       "metadataFile": null,
-      "expectedPivotIds": [
-        "needle-axis"
-      ],
+      "expectedPivotIds": ["pivot-01", "pivot-02", "needle-pivot"],
       "provenance": {
         "source": "original-authored",
         "creator": "HK Labs / CHRONOFORGE",
@@ -30,12 +28,7 @@
       "status": "planned",
       "glb": null,
       "metadataFile": null,
-      "expectedPivotIds": [
-        "gear-01",
-        "gear-02",
-        "gear-03",
-        "balance-axis"
-      ],
+      "expectedPivotIds": ["pivot-01", "pivot-02", "pivot-03", "balance-pivot"],
       "provenance": {
         "source": "original-authored",
         "creator": "HK Labs / CHRONOFORGE",
@@ -48,14 +41,7 @@
       "status": "planned",
       "glb": null,
       "metadataFile": null,
-      "expectedPivotIds": [
-        "gear-01",
-        "gear-02",
-        "gear-03",
-        "gear-04",
-        "gear-05",
-        "concentric-axis"
-      ],
+      "expectedPivotIds": ["pivot-01", "pivot-02", "pivot-03", "pivot-04", "pivot-05"],
       "provenance": {
         "source": "original-authored",
         "creator": "HK Labs / CHRONOFORGE",
