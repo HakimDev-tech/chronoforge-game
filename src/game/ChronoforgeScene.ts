@@ -1071,6 +1071,12 @@ export class ChronoforgeScene {
       this.diagnosticInspectionHelpers.push(helper);
       this.scene.add(helper);
     }
+    // Keep the camera fixed for the complete repair interaction. A stale
+    // hover-pan target otherwise shifts small pivots and rings away from the
+    // coordinates projected for inspection.
+    this.cameraPan.set(0, 0);
+    this.cameraPanCurrent.set(0, 0);
+    this.cameraTargetOffset.set(0, 0);
     this.pendingDiagnosticRepair = {
       interventionId,
       onCompleted,
@@ -1355,9 +1361,11 @@ export class ChronoforgeScene {
     if (!reading) return false;
     const targets = this.getDiagnosticInspectionTargets(evidenceId);
     if (targets.length === 0) return false;
-    // Diagnostic picking must use a stable camera. The normal workshop hover-pan
-    // continuously moves the camera toward the pointer and invalidates precise
-    // canvas coordinates while the player is targeting a small mechanical part.
+    // Diagnostic picking must use a stable camera. Clear both the requested
+    // pan and its smoothed value; resetting only the pointer offset leaves the
+    // previous hover-pan target active for several frames.
+    this.cameraPan.set(0, 0);
+    this.cameraPanCurrent.set(0, 0);
     this.cameraTargetOffset.set(0, 0);
     this.pendingDiagnosticInspection = { evidenceId, targets, reading, onInspected };
     this.clearDiagnosticInspectionHelpers();
@@ -1472,6 +1480,8 @@ export class ChronoforgeScene {
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     if (this.activePointerType === 'touch' || this.pendingDiagnosticInspection || this.pendingDiagnosticRepair) {
+      this.cameraPan.set(0, 0);
+      this.cameraPanCurrent.set(0, 0);
       this.cameraTargetOffset.set(0, 0);
     } else {
       this.cameraTargetOffset.set(this.pointer.x * this.cameraPanScale, this.pointer.y * this.cameraPanScale * 0.7);
