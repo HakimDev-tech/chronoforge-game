@@ -1,5 +1,5 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026**  
+**Dernière vérification : 20 décembre 2026 — après CI PR #30**  
 **Référence : main @ `902886caef028792550102165db7e96138cad354`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
@@ -23,29 +23,28 @@
 - Branche principale : `main`
 - HEAD : `902886caef028792550102165db7e96138cad354`
 - Dernière intégration historique : PR #29, commit `902886caef028792550102165db7e96138cad354`.
-- PR #30 : [Rebuild the workshop environment](https://github.com/HakimDev-tech/chronoforge-game/pull/30), ouverte en draft, branche `rebuild/workshop-environment-foundation`, commit `d9dff48f14001809b8017ff3ae85eb83e1cea88f`.
-- PR #30 CI run : [50626910656](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50626910656) — **failure**.
-  - Job build : Runtime and regression tests = success ; TypeScript and production build = failure.
-  - Job browser-smoke : Run browser smoke and responsive checks = failure.
-  - Les diagnostics ont été uploadés ; la cause précise doit être extraite des logs avant correction.
-- La PR #30 ne doit pas être fusionnée tant que build et browser smoke ne passent pas et que le rendu réel n'a pas été inspecté.
+- PR #30 : [Rebuild the workshop environment](https://github.com/HakimDev-tech/chronoforge-game/pull/30), toujours ouverte en draft, branche `rebuild/workshop-environment-foundation`, HEAD `f58fc561a9045b7540dc33b144cf0b8268d7d382`.
+- Échec initial identifié et corrigé : variable `shadowGap` inutilisée (TS6133) ; contact tactile de brossage trop strict sur la réparation du palier de boussole.
+- CI PR #30 : [run 50639535270](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50639535270) — **success**. Build, TypeScript, runtime/regression tests, packaging HTML5 et browser smoke passent.
+- Browser smoke : **14/14 tests passent**, dont les parcours diagnostic/réparation de boussole, montre et astrolabe en desktop et mobile ; FR/EN/AR RTL et responsive vérifiés.
+- Rapport de bundle : JS + CSS 684.6 KiB raw, 178.1 KiB gzip, 148.3 KiB Brotli (assets non-JS/CSS exclus). Artifacts HTML5 et rapport disponibles dans le run CI.
+- Inspection visuelle : capture mobile confirme que l'environnement architectural est intégré et que l'atelier reste visible. Réserve non bloquante : arrière-plan et mobilier très sombres, avec un rendu encore procédural ; la finition commerciale et les assets héroïques Blender/glTF restent hors de ce milestone.
+- La PR #30 est techniquement validée pour revue, mais reste en draft/non fusionnée ; l'environnement n'est donc pas encore sur `main`.
 - Le dépôt indique que la branche main n'a pas de protection de branche ; appliquer volontairement les gates de cette roadmap.
 
 ## 3. Phase et milestone actifs
 
 **Phase active : P0 — Baseline et intégrité.**
 
-**Milestone actif : M0.1 — Rendre le candidat de reconstruction vérifiable.**
+**Milestone M0.1 : VALIDÉ techniquement sur la branche candidate.**
 
-Tâches :
-1. Extraire les logs détaillés des deux jobs en échec de PR #30.
-2. Corriger les causes sans affaiblir les tests.
-3. Rejouer CI, build et browser smoke.
-4. Inspecter le rendu sur navigateur et, si possible, les tailles responsive.
-5. Mettre à jour PR #30 et la documentation de statut.
-6. Seulement après validation, décider de l'intégration de l'environnement.
+- Diagnostics extraits et causes corrigées sans supprimer ni affaiblir les assertions.
+- Build et suite de régression verts.
+- Browser smoke desktop/mobile vert : 14/14.
+- Inspection visuelle documentée ; réserve esthétique non bloquante sur la luminosité et le caractère procédural du décor.
+- PR #30 reste en draft et non fusionnée : validation de la branche candidate ≠ intégration dans `main`.
 
-**Critères de clôture M0.1 :** build et tests passent ; browser smoke passe ; aucun défaut critique connu ; inspection visuelle documentée. Le simple passage CI ne suffit pas à certifier la qualité visuelle.
+**P0 reste actif** pour la revue et la décision d'intégration, puis la vérification de l'état de `main`.
 
 ## 4. Risques ouverts
 
@@ -57,4 +56,4 @@ Tâches :
 
 ## 5. Prochaine tâche exacte
 
-**Récupérer les diagnostics des jobs PR #30 (build + browser-smoke), isoler les erreurs exactes et corriger le premier défaut bloquant.** Ne pas lancer une nouvelle feature dépendante avant cela.
+**Revue finale et décision d'intégration de la PR #30.** Vérifier le diff et la capture visuelle, puis faire passer la PR de draft à ready-for-review et merger uniquement après revue explicite. Ensuite, relancer les vérifications sur `main` et mettre à jour ce statut.
