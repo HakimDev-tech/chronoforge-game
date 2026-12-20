@@ -76,4 +76,4 @@
 
 ## 5. Prochaine tâche exacte
 
-**P0/M0.2 — Fermer les preuves restantes, pas démarrer P1.** Obtenir un browser-smoke vert sur PR #32 ; vérifier l'URL GitHub Pages dans un navigateur réel ; exécuter et consigner une restauration desktop complète jusqu'à certification ; compléter le E2E UI du banc de montre ; effectuer les vérifications Android/iOS physiques requises ou obtenir une décision explicite du propriétaire sur la limitation de support. Ne pas passer en P1 avant le gate P0.
+**P0/M0.2 — Fermer les preuves restantes, pas démarrer P1.** Obtenir un browser-smoke vert sur PR #32 ; vérifier l'URL GitHub Pages dans un navigateur réel ; exécuter et consigner une restauration desktop complète jusqu'à certification ; effectuer les vérifications Android/iOS physiques requises ou obtenir une décision explicite du propriétaire sur la limitation de support. Ne pas passer en P1 avant le gate P0.
