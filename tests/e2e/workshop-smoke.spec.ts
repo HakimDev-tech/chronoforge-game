@@ -160,7 +160,9 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await page.mouse.up();
 
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
-  await expect(panel.locator('.diagnostic-stage-heading p').last()).toContainText('2 / 2');
+  // The first stage counter tracks completed repairs; the last belongs to
+  // the separate test bench and must still be 0 / 2 before measurements.
+  await expect(panel.locator('.diagnostic-stage-heading p').first()).toContainText('2 / 2');
   expect(pageErrors).toEqual([]);
 
   // The diagnostic test bench is also gated by the completed repair state.
