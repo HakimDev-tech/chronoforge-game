@@ -242,6 +242,10 @@ test('pocket watch diagnostic uses real 3D evidence and unlocks the correct tran
   await seedCompletedOrders(page, 6); // Order 7 selects the first pocket-watch diagnostic case.
   await page.goto('/');
   const panel = page.locator('#diagnostic-panel');
+  await expect(page.locator('#canvas-container canvas')).toHaveAttribute(
+    'data-instrument-component-ids',
+    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,mainspring,pivot-01,pivot-02,pivot-03,plate,root',
+  );
   await expect(panel).toBeVisible();
   await expect(panel).toContainText(/Montre de poche|Pocket Watch|ساعة جيب/i);
 
