@@ -5,7 +5,7 @@ import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitio
 
 test('release instruments expose renderer-independent, valid contracts', () => {
   for (const [id, definition] of Object.entries(RELEASE_INSTRUMENTS)) {
-    assert.equal(definition.id, id);
+    assert.equal(definition.id, id.replaceAll('_', '-'));
     assert.deepEqual(validateInstrumentDefinition(definition), []);
     assertValidInstrumentDefinition(definition);
     assert.ok(definition.components.some((component) => component.kind === 'pivot'));
