@@ -1,5 +1,5 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 20 décembre 2026 — post-merge main et workflows de déploiement**  
+**Dernière vérification : 20 décembre 2026 — réconciliation M0.2 et diagnostic CI**  
 **Référence : main @ `5bf134a411fb2b8341be152e4494c5611862378b`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
@@ -47,22 +47,31 @@
 
 **M0.1 est clôturé.** L'intégration est confirmée sur main.
 
-**M0.2 — validation post-merge : partiellement validé.**
+**M0.2 — validation post-merge et réconciliation : PARTIELLEMENT VALIDÉ.**
 - HEAD main confirmé sur le commit de squash de PR #30.
 - CI post-merge #50640752147 : succès, jobs build et browser-smoke verts.
 - Déploiement GitHub Pages #50640752137 : succès, build, artifact upload et deploy verts ; artifact `github-pages` présent (186 101 octets).
 - La vérification HTTP/visuelle directe de l'URL publique n'a pas pu être exécutée depuis l'environnement de contrôle (résolution DNS indisponible et page non accessible via le navigateur de recherche). Le succès du workflow prouve la publication côté GitHub Actions, pas le chargement réel dans un navigateur utilisateur.
 - Le diff de PR #30 portait sur les deux fichiers attendus (`ChronoforgeScene.ts` et `WorkshopEnvironment.ts`) ; le commit de squash est bien HEAD de main.
+- Réconciliation détaillée ajoutée dans [M0.2-BASELINE-RECONCILIATION.md](M0.2-BASELINE-RECONCILIATION.md) : elle associe les systèmes historiques aux modules et tests concrets, en séparant preuves domaine, E2E Chromium, déploiement, navigateur public et appareils physiques.
+- Cinématique engrenages/pivots/transmission : tests de régression automatisés PASS (attachement, rotation, remplacement, ratio 12:24). À préserver ; la preuve automatisée ne remplace pas la confirmation de gameplay physique.
+- Diagnostic déterministe, interventions et certification : tests de domaine couvrant six cas PASS. Les E2E UI sont partiels : compass friction, pocket-watch transmission (diagnostic/plan), astrolabe ring friction. Le parcours montre jusqu'au banc de test et le parcours complet de restauration jusqu'à certification ne sont pas encore tous démontrés en UI.
+- Sauvegardes : tests v2 round-trip, migration v1, corrupt/future schema, storage failures PASS.
+- FR/EN/AR RTL et responsive : smoke E2E Chromium PASS dans le run PR #31 #50642053473. Emulation mobile uniquement ; aucun appareil physique validé.
+- Anomalie CI identifiée sur la branche documentaire : run push #50642048857, tentative 1, build PASS mais browser-smoke FAIL (13 pass / 1 fail) sur compass repair mobile. La cause est un point de clic d'inspection réutilisé après que l'armement de la réparation recentre la caméra. PR corrective #32 ouverte : [stabilize mobile compass repair target projection](https://github.com/HakimDev-tech/chronoforge-game/pull/32). Elle expose un point de réparation reprojeté uniquement en DEV et met à jour les tests sans contourner le raycaster ni retirer d'assertions.
+- Le rerun du job browser-smoke du run #50642048857 (attempt 2) est en cours ; son job build est PASS. Le CI push de la branche PR #32 (#50642818428) est également en cours ; son job build est PASS. Ne pas annoncer le correctif validé avant la conclusion browser-smoke.
+- Le workflow PR #31 #50642053473 est PASS ; il ne remplace pas le rerun push ni le CI de PR #32.
 
-**Gate P0 : NON CLÔTURÉ** tant que l'entrée publique n'a pas été vérifiée directement et que la baseline historique complète n'a pas été réconciliée avec les critères du Blueprint/roadmap.
+**Gate P0 : NON CLÔTURÉ.** La réconciliation source/tests est effectuée, mais le public browser smoke reste non vérifié, le parcours complet desktop vers certification n'est pas démontré, la vérification physique Android/iOS est absente et le parcours UI complet du banc de montre reste à couvrir. P1 demeure bloquée.
 
 ## 4. Risques ouverts
 
-- Vérification directe du chargement public après déploiement non effectuée ; l'environnement de contrôle ne résout pas le domaine public.
-- Régression mobile compass signalée après PR #29 : le parcours mobile compass passe dans les 14 tests browser smoke du commit intégré, mais une vérification sur appareil physique reste requise avant toute promesse de support mobile.
+- Vérification directe du chargement public après déploiement non effectuée ; l'environnement de contrôle et l'outil navigateur ne peuvent pas ouvrir l'URL publique.
+- CI mobile compass repair : échec de la tentative 1 du workflow documentaire, correctif isolé dans PR #32 ; reruns en attente à la date de ce statut.
+- Les tests mobiles sont de l'émulation Chromium, pas une validation Android/iOS physique.
 - L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
 - Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
 
 ## 5. Prochaine tâche exacte
 
-**P0/M0.2 — Terminer le smoke test public et réconcilier la baseline historique.** Ouvrir l'URL GitHub Pages dans un navigateur réel, confirmer le chargement des assets et le premier écran interactif ; puis vérifier les systèmes historiques listés au Blueprint (cinématique engrenages/pivots, diagnostic, réparations, banc de test/certification, sauvegardes, localisation et input). Ne pas passer en P1 avant le gate P0.
+**P0/M0.2 — Fermer les preuves restantes, pas démarrer P1.** Obtenir un browser-smoke vert sur PR #32 ; vérifier l'URL GitHub Pages dans un navigateur réel ; exécuter et consigner une restauration desktop complète jusqu'à certification ; compléter le E2E UI du banc de montre ; effectuer les vérifications Android/iOS physiques requises ou obtenir une décision explicite du propriétaire sur la limitation de support. Ne pas passer en P1 avant le gate P0.
