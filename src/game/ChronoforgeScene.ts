@@ -1926,8 +1926,11 @@ export class ChronoforgeScene {
           }
         }
       }
-      if (this.regulatorLever && !this.calibrated) {
-        const hits = this.raycaster.intersectObject(this.regulatorLever);
+      const activeRegulator = this.blueprint.kind === 'pocket_watch'
+        ? this.requirePocketWatchComponent('regulator-fork')
+        : this.regulatorLever;
+      if (activeRegulator && this.regulatorLever && !this.calibrated) {
+        const hits = this.raycaster.intersectObject(activeRegulator, true);
         if (hits.length > 0) {
           const step = Number(this.regulatorLever.userData.calibrationStep ?? 0) + 1;
           this.regulatorLever.userData.calibrationStep = step;
