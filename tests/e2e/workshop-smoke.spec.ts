@@ -80,7 +80,7 @@ test('pocket watch binds its real gear train, mainspring, central pivot and bala
   const canvas = page.locator('#canvas-container canvas');
   await expect(canvas).toHaveAttribute(
     'data-instrument-component-ids',
-    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,mainspring,pivot-01,pivot-02,pivot-03,plate,regulator-fork,root,watch-hands',
+    'balance-pivot,balance-wheel,case,gear-01,gear-02,gear-03,hand-pivot,mainspring,pivot-01,pivot-02,pivot-03,plate,regulator-fork,root,watch-hands',
   );
   await expect(page.locator('#runtime-error')).toBeHidden();
 });
