@@ -1374,6 +1374,11 @@ export class ChronoforgeScene {
     // another foreground component and guarantees the normal player raycast
     // can actually reach the evidence surface.
     for (const point of projected) {
+      // The canvas can be partially covered by responsive HUD layers (notably
+      // the mobile header). A valid 3D ray is not enough: the point must also
+      // be reachable by the user's pointer in the actual DOM stacking order.
+      if (document.elementFromPoint(point.x, point.y) !== this.renderer.domElement) continue;
+
       this.pointer.set(
         ((point.x - rect.left) / rect.width) * 2 - 1,
         -((point.y - rect.top) / rect.height) * 2 + 1,
