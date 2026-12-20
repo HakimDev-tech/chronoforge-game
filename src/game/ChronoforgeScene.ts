@@ -708,6 +708,28 @@ export class ChronoforgeScene {
     this.renderer.domElement.dataset.instrumentComponentIds = this.instrumentComponentRegistry.getBoundIds().join(',');
   }
 
+  private getCompassComponent(componentId: string): THREE.Object3D | null {
+    if (this.blueprint.kind !== 'compass') return null;
+    return this.instrumentComponentRegistry.get(COMPASS_COMPONENT_IDS, componentId);
+  }
+
+  private requireCompassComponent(componentId: string): THREE.Object3D {
+    const object = this.getCompassComponent(componentId);
+    if (!object) throw new Error(`Compass scene component "${componentId}" is not bound.`);
+    return object;
+  }
+
+  private getCompassPivotTargets(): THREE.Object3D[] {
+    return ['pivot-01', 'pivot-02', 'needle-pivot'].map((componentId) => this.requireCompassComponent(componentId));
+  }
+
+  private getCompassBearingPivotItem(): PivotItem {
+    const object = this.requireCompassComponent('needle-pivot');
+    const pivot = this.pivots.find((item) => item.mesh === object);
+    if (!pivot) throw new Error('Compass needle pivot is not registered in the active pivot lifecycle.');
+    return pivot;
+  }
+
   private rebuildArtifact(kind: ArtifactKind): void {
     this.clearDynamicParts();
     this.blueprint = ARTIFACT_BLUEPRINTS[kind];
@@ -984,9 +1006,11 @@ export class ChronoforgeScene {
     const misalignedCompass = caseId === 'compass-axis-alignment';
     this.needleGroup.position.x = misalignedCompass ? 0.035 : 0;
     const contaminatedBearing = caseId === 'compass-bearing-friction';
-    const contaminatedPivot = this.pivots[this.pivots.length - 1];
+    const contaminatedPivot = contaminatedBearing && this.blueprint.kind === 'compass'
+      ? this.getCompassBearingPivotItem()
+      : null;
     this.pivots.forEach((pivot) => {
-      const isContaminated = contaminatedBearing && pivot === contaminatedPivot;
+      const isContaminated = contaminatedBearing && (contaminatedPivot ? pivot === contaminatedPivot : false);
       const material = pivot.mesh.material as THREE.MeshStandardMaterial;
       material.color.set(isContaminated ? '#76505a' : '#a82834');
       material.roughness = isContaminated ? 0.72 : 0.22;
@@ -1058,7 +1082,7 @@ export class ChronoforgeScene {
     };
 
     if (state.bearingContamination > 5) {
-      const affectedPivots = state.caseId === 'compass-bearing-friction' ? this.pivots.slice(-1) : this.pivots;
+      const affectedPivots = state.caseId === 'compass-bearing-friction' ? [this.getCompassBearingPivotItem()] : this.pivots;
       this.dynamicGroup.updateWorldMatrix(true, false);
       for (const pivot of affectedPivots) {
         const position = pivot.mesh.getWorldPosition(new THREE.Vector3());
@@ -1089,12 +1113,15 @@ export class ChronoforgeScene {
     ]);
     if (!supported.has(interventionId) || this.pendingDiagnosticRepair) return false;
     const pivotTargets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
-      ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
-      : this.pivots.map((pivot) => pivot.mesh);
+      ? [this.getCompassBearingPivotItem().mesh]
+      : this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh);
+    const axisTargets = this.blueprint.kind === 'compass'
+      ? [this.requireCompassComponent('needle'), ...this.getCompassPivotTargets()]
+      : [...this.needleGroup.children, ...this.pivots.map((pivot) => pivot.mesh)];
     const targetsByIntervention: Record<string, THREE.Object3D[]> = {
       'clean-bearing': pivotTargets,
       'lubricate-bearing': pivotTargets,
-      'realign-axis': [...this.needleGroup.children, ...this.pivots.map((pivot) => pivot.mesh)],
+      'realign-axis': axisTargets,
       'replace-worn-gear': [this.brokenGearMesh, this.spareGearHitArea],
       'verify-mesh': this.replacementGear ? [this.replacementGear] : [],
       'adjust-regulator': this.regulatorLever ? [this.regulatorLever] : [],
@@ -1192,7 +1219,7 @@ export class ChronoforgeScene {
       const visible = targets.filter((target) => target && target.visible);
       return this.raycaster.intersectObjects(visible, true)[0] ?? null;
     };
-    const pivotTargets = this.pivots.map((pivot) => pivot.mesh);
+    const pivotTargets = this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh);
     const ringTargets = this.alignmentRings;
     const finish = (): void => {
       this.toolCursor.triggerAction();
@@ -1203,7 +1230,7 @@ export class ChronoforgeScene {
 
     switch (pending.interventionId) {
       case 'clean-bearing': {
-        const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? pivotTargets.slice(-1) : pivotTargets;
+        const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? [this.getCompassBearingPivotItem().mesh] : pivotTargets;
         const target = hit(targets) ?? this.getDiagnosticBrushContact(targets);
         if (!target) return true;
         pending.brushSamples += 1;
@@ -1219,11 +1246,10 @@ export class ChronoforgeScene {
         return true;
       }
       case 'lubricate-bearing': {
-        const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? pivotTargets.slice(-1) : pivotTargets;
+        const targets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction' ? [this.getCompassBearingPivotItem().mesh] : pivotTargets;
         const target = hit(targets);
         if (!target) return true;
-        const index = Number(target.object.userData.index);
-        const pivot = this.pivots[index];
+        const pivot = this.pivots.find((item) => item.mesh === target.object);
         if (!pivot) return true;
         pivot.oiled = true;
         this.foley.playOilDrop();
@@ -1231,8 +1257,8 @@ export class ChronoforgeScene {
         return true;
       }
       case 'realign-axis': {
-        const needleTargets = this.needleGroup.children;
-        const target = hit([...needleTargets, ...pivotTargets]);
+        const needleTarget = this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup;
+        const target = hit([needleTarget, ...pivotTargets]);
         if (!target) return true;
         this.needleGroup.position.x = 0;
         this.needleGroup.rotation.z = 0;
@@ -1370,14 +1396,14 @@ export class ChronoforgeScene {
   private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
-      'needle-resistance': [this.needleGroup],
-      'needle-wobble': [this.needleGroup],
-      'rate-drift': [this.needleGroup],
+      'needle-resistance': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
+      'needle-wobble': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
+      'rate-drift': [this.blueprint.kind === 'compass' ? this.requireCompassComponent('needle') : this.needleGroup],
       'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
-        ? this.pivots.slice(-1).map((pivot) => pivot.mesh)
-        : this.pivots.map((pivot) => pivot.mesh),
-      'pivot-offset': this.pivots.map((pivot) => pivot.mesh),
-      'central-axis-offset': this.pivots.map((pivot) => pivot.mesh),
+        ? [this.getCompassBearingPivotItem().mesh]
+        : this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
+      'pivot-offset': this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
+      'central-axis-offset': this.blueprint.kind === 'compass' ? this.getCompassPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
       'tooth-wear': [this.brokenGearMesh],
       'train-interruption': this.gearAssemblies.map((assembly) => assembly.gear),
       'spring-contact': [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
