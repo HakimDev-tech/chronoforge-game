@@ -9,6 +9,7 @@ export interface ArtifactBlueprint {
   screwRadius: number;
   gearCount: number;
   pivotPositions: [number, number, number][];
+  balancePivotPosition?: [number, number, number];
   hasMainspring: boolean;
   hasCalibration: boolean;
   tickInterval: number;
@@ -24,8 +25,10 @@ export const ARTIFACT_BLUEPRINTS: Record<ArtifactKind, ArtifactBlueprint> = {
   },
   pocket_watch: {
     kind: 'pocket_watch', nameKey: 'artifactPocketWatch', baseReward: 260, screwCount: 4, screwRadius: 1.88, gearCount: 3,
-    // Match drive, replacement and third gear axes exactly; retain the central needle pivot.
+    // Three gear bearings plus the independent central hand pivot.
     pivotPositions: [[-0.78, 0.64, 0.38], [0.18, 0.64, 0.42], [0.84, 0.64, -0.34], [0, 0.69, 0]],
+    // The balance staff is offset from the hand arbor, as on a real pocket-watch movement.
+    balancePivotPosition: [0.92, 0.69, 0.78],
     hasMainspring: true, hasCalibration: false, tickInterval: 0.36,
   },
   chronograph: {
