@@ -58,16 +58,18 @@
 - Diagnostic déterministe, interventions et certification : tests de domaine couvrant six cas PASS. Les E2E UI sont partiels : compass friction, pocket-watch transmission (diagnostic/plan), astrolabe ring friction. Le parcours montre jusqu'au banc de test et le parcours complet de restauration jusqu'à certification ne sont pas encore tous démontrés en UI.
 - Sauvegardes : tests v2 round-trip, migration v1, corrupt/future schema, storage failures PASS.
 - FR/EN/AR RTL et responsive : smoke E2E Chromium PASS dans le run PR #31 #50642053473. Emulation mobile uniquement ; aucun appareil physique validé.
-- Anomalie CI identifiée sur la branche documentaire : run push #50642048857, tentative 1, build PASS mais browser-smoke FAIL (13 pass / 1 fail) sur compass repair mobile. La cause est un point de clic d'inspection réutilisé après que l'armement de la réparation recentre la caméra. PR corrective #32 ouverte : [stabilize mobile compass repair target projection](https://github.com/HakimDev-tech/chronoforge-game/pull/32). Elle expose un point de réparation reprojeté uniquement en DEV et met à jour les tests sans contourner le raycaster ni retirer d'assertions.
-- Le rerun du job browser-smoke du run #50642048857 (attempt 2) est en cours ; son job build est PASS. Le CI push de la branche PR #32 (#50642818428) est également en cours ; son job build est PASS. Ne pas annoncer le correctif validé avant la conclusion browser-smoke.
-- Le workflow PR #31 #50642053473 est PASS ; il ne remplace pas le rerun push ni le CI de PR #32.
+- Anomalie CI identifiée sur la branche documentaire : run push #50642048857, tentatives 1 et 2, build PASS mais browser-smoke FAIL (13 pass / 1 fail) sur compass repair mobile. La cause était un point d'inspection réutilisé après recentrage caméra.
+- PR corrective #32 [stabilize mobile compass repair target projection](https://github.com/HakimDev-tech/chronoforge-game/pull/32) **fusionnée** sur main à `8f9aaf5e42e2a50e3a8abd23c6e0844f1ad77463`. Le test utilise désormais une cible reprojetée après armement, sans contourner le raycaster ni retirer d'assertions.
+- CI push PR #32 `50642818428` et CI pull-request PR #32 `50642830405` : **success**, browser-smoke **14/14**, build et régressions PASS.
+- CI post-merge main `50643125338` : queued/in progress au moment de cette mise à jour ; attendre sa conclusion avant de déclarer l'intégration validée.
+- Le workflow PR #31 #50642053473 est PASS sur un commit documentaire antérieur ; les runs associés au dernier commit documentaire sont à reconsulter séparément.
 
 **Gate P0 : NON CLÔTURÉ.** La réconciliation source/tests est effectuée, mais le public browser smoke reste non vérifié, le parcours complet desktop vers certification n'est pas démontré, la vérification physique Android/iOS est absente et le parcours UI complet du banc de montre reste à couvrir. P1 demeure bloquée.
 
 ## 4. Risques ouverts
 
 - Vérification directe du chargement public après déploiement non effectuée ; l'environnement de contrôle et l'outil navigateur ne peuvent pas ouvrir l'URL publique.
-- CI mobile compass repair : échec de la tentative 1 du workflow documentaire, correctif isolé dans PR #32 ; reruns en attente à la date de ce statut.
+- CI mobile compass repair : anomalie corrigée et PR #32 fusionnée ; CI pré-merge 14/14 PASS, CI post-merge main encore en attente à la date de ce statut.
 - Les tests mobiles sont de l'émulation Chromium, pas une validation Android/iOS physique.
 - L'environnement a été inspecté sur capture mobile : composition lisible et établi dégagé ; réserve non bloquante, décor sombre et géométrie encore procédurale.
 - Aucun modèle héroïque Blender/glTF final confirmé ; c'est un chantier de production ultérieur, pas un bloqueur de P0.
