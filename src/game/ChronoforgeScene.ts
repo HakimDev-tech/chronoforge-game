@@ -1400,7 +1400,9 @@ export class ChronoforgeScene {
       ? this.getCompassPivotTargets()
       : this.blueprint.kind === 'pocket_watch'
         ? this.getPocketWatchPivotTargets()
-        : this.pivots.map((pivot) => pivot.mesh);
+        : this.blueprint.kind === 'astrolabe'
+          ? this.getAstrolabePivotTargets()
+          : this.pivots.map((pivot) => pivot.mesh);
     const ringTargets = this.blueprint.kind === 'astrolabe' ? this.getAstrolabeRingTargets() : this.alignmentRings;
     const finish = (): void => {
       this.toolCursor.triggerAction();
