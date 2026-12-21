@@ -1577,11 +1577,6 @@ export class ChronoforgeScene {
   private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
     const ringTargets = this.blueprint.kind === 'astrolabe' ? this.getAstrolabeRingTargets() : this.alignmentRings;
-    const pivotTargets = this.blueprint.kind === 'compass'
-      ? this.getCompassPivotTargets()
-      : this.blueprint.kind === 'pocket_watch'
-        ? this.getPocketWatchPivotTargets()
-        : this.blueprint.kind === 'astrolabe' ? this.getAstrolabePivotTargets() : this.pivots.map((pivot) => pivot.mesh);
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
       'needle-resistance': [this.blueprint.kind === 'compass'
         ? this.requireCompassComponent('needle')
