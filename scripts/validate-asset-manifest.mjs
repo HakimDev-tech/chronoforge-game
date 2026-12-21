@@ -21,6 +21,10 @@ for (const [index, asset] of (manifest.assets ?? []).entries()) {
     && new Set(values).size === values.length;
   if (!validStableIds(asset.expectedComponentIds)) errors.push(`${label}: expectedComponentIds must contain unique canonical stable IDs.`);
   if (!validStableIds(asset.expectedPivotIds)) errors.push(`${label}: expectedPivotIds must contain unique canonical stable IDs.`);
+  if (validStableIds(asset.expectedComponentIds) && validStableIds(asset.expectedPivotIds)
+    && !asset.expectedPivotIds.every((pivotId) => asset.expectedComponentIds.includes(pivotId))) {
+    errors.push(`${label}: every expected pivot id must also be declared as a component id.`);
+  }
   if (asset.provenance?.source !== 'original-authored' || !asset.provenance?.creator) errors.push(`${label}: provenance must identify original authorship and creator.`);
 
   if (asset.status === 'planned') {
@@ -53,6 +57,10 @@ for (const [index, asset] of (manifest.assets ?? []).entries()) {
     if (!Number.isInteger(metadata.textureBytes) || metadata.textureBytes > manifest.defaultBudget.maxTextureBytes) errors.push(`${label}: texture byte budget exceeded or missing.`);
     if (!validStableIds(metadata.componentIds)) errors.push(`${label}: metadata must contain unique canonical componentIds.`);
     if (!validStableIds(metadata.pivotIds)) errors.push(`${label}: metadata must contain unique canonical pivotIds.`);
+    if (validStableIds(metadata.componentIds) && validStableIds(metadata.pivotIds)
+      && !metadata.pivotIds.every((pivotId) => metadata.componentIds.includes(pivotId))) {
+      errors.push(`${label}: every exported pivot id must also be included in componentIds.`);
+    }
     const expectedComponents = [...asset.expectedComponentIds].sort();
     const exportedComponents = [...(metadata.componentIds ?? [])].sort();
     if (JSON.stringify(exportedComponents) !== JSON.stringify(expectedComponents)) errors.push(`${label}: exported component ids must exactly match the manifest contract.`);
