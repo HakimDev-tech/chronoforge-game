@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import { indexCompassHeroAsset } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
 
 function createValidCompassHierarchy() {
+  const scene = new THREE.Group();
   const root = new THREE.Group();
   root.name = 'CF_COMP__root';
   const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   caseMesh.name = 'CF_COMP__case';
   const plate = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   plate.name = 'CF_COMP__plate';
+  scene.add(root);
   root.add(caseMesh);
   caseMesh.add(plate);
 
@@ -21,7 +23,7 @@ function createValidCompassHierarchy() {
     plate.add(pivot);
     pivot.add(component);
   }
-  return root;
+  return scene;
 }
 
 test('authored compass hierarchy indexes every stable component and pivot ID', () => {
