@@ -726,7 +726,7 @@ export class ChronoforgeScene {
   }
 
   private instrumentRingTargets(): THREE.Object3D[] {
-    return this.instrumentRingTargets();
+    return this.blueprint.kind === 'astrolabe' ? this.astrolabeRingTargets() : this.alignmentRings;
   }
 
   private astrolabePivotTargets(): THREE.Object3D[] {
