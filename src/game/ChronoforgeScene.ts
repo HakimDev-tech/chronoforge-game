@@ -795,6 +795,11 @@ export class ChronoforgeScene {
       );
       this.dynamicGroup.add(assembly.root);
       this.gearAssemblies.push(assembly);
+      if (kind === 'astrolabe') {
+        const suffix = `0${this.gearAssemblies.length}`;
+        this.bindAstrolabe(`gear-${suffix}`, assembly.root);
+        this.bindAstrolabe(`pivot-${suffix}`, assembly.bearing);
+      }
       this.extraGears.push(mesh);
       assembly.bearing.userData.index = this.pivots.length;
       this.pivots.push({ mesh: assembly.bearing, dropMesh: assembly.oilDrop, oiled: false });
@@ -846,14 +851,6 @@ export class ChronoforgeScene {
     if (this.blueprint.gearCount >= 6) {
       mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6', 8);
     }
-    if (kind === 'astrolabe') {
-      this.gearAssemblies.forEach((assembly, index) => {
-        const suffix = `0${index + 1}`;
-        this.bindAstrolabe(`gear-${suffix}`, assembly.root);
-        this.bindAstrolabe(`pivot-${suffix}`, assembly.bearing);
-      });
-    }
-
     this.gearTrain = new GearTrain(this.gearAssemblies);
 
     if (this.blueprint.specialMechanic === 'astrolabe_alignment') {
