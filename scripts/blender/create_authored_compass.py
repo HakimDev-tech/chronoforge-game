@@ -41,7 +41,6 @@ def add_cylinder(parts, name, radius, depth, location, mat, vertices=64, bevel=0
         modifier.segments = 3
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_apply(modifier=modifier.name)
-        obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     parts.append(obj)
     return obj
 
