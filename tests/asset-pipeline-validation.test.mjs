@@ -12,7 +12,12 @@ function createFixture(overrides = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'chronoforge-assets-'));
   const assetsDir = path.join(root, 'assets');
   mkdirSync(assetsDir, { recursive: true });
-  const glb = Buffer.from('glTF-fixture');
+  const glb = overrides.glb ?? Buffer.alloc(12);
+  if (!overrides.glb) {
+    glb.write('glTF', 0, 'ascii');
+    glb.writeUInt32LE(2, 4);
+    glb.writeUInt32LE(glb.length, 8);
+  }
   writeFileSync(path.join(assetsDir, 'compass.glb'), glb);
 
   const metadata = {
@@ -70,6 +75,17 @@ test('asset validator accepts metadata matching the manifest contract', () => {
     const result = validate(fixture.root);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /1 exported/);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('asset validator rejects malformed GLB binary containers', () => {
+  const fixture = createFixture({ glb: Buffer.from('not-a-glb') });
+  try {
+    const result = validate(fixture.root);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /not a valid GLB 2.0 binary container/);
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
