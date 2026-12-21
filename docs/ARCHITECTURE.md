@@ -55,6 +55,9 @@ Hero asset collection naming: `CF_ASSET__<asset-id>`.
 - Use PBR metallic/roughness materials. Prefer a compact material set and packed textures.
 - Export a selected collection to binary glTF (.glb), Y-up, without animation unless an instrument-specific animation is explicitly required.
 - Generate a JSON sidecar with Blender version, provenance, component/pivot IDs, triangle/material/texture budgets and final file size.
+- `CF_ROOT` must be the top-level parent; every mesh component and pivot must be a descendant of it.
+- Object names must exactly encode their canonical kebab-case stable IDs (`CF_COMP__<id>` / `CF_PIVOT__<id>`); unregistered mesh objects are rejected.
+- The sidecar must contain unique canonical component/pivot IDs, exact pivot parity with the manifest, matching provenance/rights, and the actual GLB byte size.
 
 Default hero-asset budgets (desktop-first; validate before approval):
 - GLB file: 24 MiB maximum.
