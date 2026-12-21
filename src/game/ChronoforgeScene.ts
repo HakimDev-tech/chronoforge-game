@@ -722,7 +722,7 @@ export class ChronoforgeScene {
   }
 
   private astrolabeRingTargets(): THREE.Object3D[] {
-    return ['ring-01', 'ring-02', 'ring-03'].map((componentId) => this.astrolabeComponent(componentId));
+    return ['ring-01', 'ring-02', 'ring-03'].map(this.astrolabeComponent, this);
   }
 
   private instrumentRingTargets(): THREE.Object3D[] {
@@ -731,7 +731,7 @@ export class ChronoforgeScene {
 
   private astrolabePivotTargets(): THREE.Object3D[] {
     return ASTROLABE_COMPONENT_IDS.filter((componentId) => componentId.includes('pivot'))
-      .map((componentId) => this.astrolabeComponent(componentId));
+      .map(this.astrolabeComponent, this);
   }
 
   private instrumentPivotTargets(): THREE.Object3D[] {
