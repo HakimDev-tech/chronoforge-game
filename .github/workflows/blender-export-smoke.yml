@@ -90,14 +90,13 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           AUTHORED_COMPASS_ROOT: ${{ runner.temp }}/authored-compass
         run: |
-          mkdir -p "$AUTHORED_COMPASS_ROOT/assets/compass" "$AUTHORED_COMPASS_ROOT/public/assets/compass"
+          mkdir -p "$AUTHORED_COMPASS_ROOT/assets/compass"
           blender --background --factory-startup --python scripts/blender/author_compass_hero.py
           blender --background compass-authored-source.blend \
             --python scripts/blender/export_chronoforge_asset.py -- \
             --asset-id compass \
             --output "$AUTHORED_COMPASS_ROOT/assets/compass/compass.glb" \
             --metadata "$AUTHORED_COMPASS_ROOT/assets/compass/compass.asset.json"
-          cp "$AUTHORED_COMPASS_ROOT/assets/compass/compass.glb" "$AUTHORED_COMPASS_ROOT/public/assets/compass/compass.glb"
           cp assets/manifest.json "$AUTHORED_COMPASS_ROOT/assets/manifest.json"
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
@@ -108,14 +107,14 @@ jobs:
           const compass = manifest.assets.find((asset) => asset.assetId === 'compass');
           if (!compass) throw new Error('Compass contract is missing from the asset manifest.');
           compass.status = 'authored';
-          compass.glb = 'public/assets/compass/compass.glb';
+          compass.glb = 'assets/compass/compass.glb';
           compass.metadataFile = 'assets/compass/compass.asset.json';
           compass.provenance.rightsStatus = 'project-owned';
           await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
           NODE
           cd "$AUTHORED_COMPASS_ROOT"
           node "$GITHUB_WORKSPACE/scripts/validate-asset-manifest.mjs"
-          test -s public/assets/compass/compass.glb
+          test -s assets/compass/compass.glb
           test -s assets/compass/compass.asset.json
       - name: Upload Blender smoke artifacts
         uses: actions/upload-artifact@v4
@@ -124,7 +123,6 @@ jobs:
           path: |
             ${{ runner.temp }}/asset-validation/assets/
             ${{ runner.temp }}/authored-compass/assets/
-            ${{ runner.temp }}/authored-compass/public/assets/
             compass-hero-preview.png
           if-no-files-found: error
           retention-days: 14
