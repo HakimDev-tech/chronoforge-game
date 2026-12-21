@@ -761,9 +761,10 @@ export class ChronoforgeScene {
     this.clearDynamicParts();
     this.blueprint = ARTIFACT_BLUEPRINTS[kind];
     const componentIds = kind === 'compass' ? COMPASS_COMPONENT_IDS
-      : kind === 'pocket_watch' ? POCKET_WATCH_COMPONENT_IDS : ASTROLABE_COMPONENT_IDS;
-    const bindComponent = (id: string, object: THREE.Object3D): void => this.instrumentComponentRegistry.bind(componentIds, id, object);
-    if (kind === 'compass' || kind === 'pocket_watch' || kind === 'astrolabe') {
+      : kind === 'pocket_watch' ? POCKET_WATCH_COMPONENT_IDS
+        : kind === 'astrolabe' ? ASTROLABE_COMPONENT_IDS : null;
+    const bindComponent = (id: string, object: THREE.Object3D): void => this.instrumentComponentRegistry.bind(componentIds!, id, object);
+    if (componentIds) {
       bindComponent('root', this.artifactGroup);
       bindComponent('case', this.instrumentCaseMesh);
       bindComponent('plate', this.dynamicGroup);
