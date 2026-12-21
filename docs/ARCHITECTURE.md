@@ -5,9 +5,9 @@
 
 ## 1. Runtime boundaries
 
-- **Domain contracts** (`src/domain`): instrument identity, stable component IDs, hierarchy, pivots, mechanical constraints, allowed operations and test protocols. No Three.js imports.
+- **Domain contracts and pure mechanics** (`src/domain`): instrument identity, stable component IDs, hierarchy, pivots, mechanical constraints, allowed operations, test protocols and renderer-independent gear-train kinematics. No Three.js imports.
 - **Game orchestration** (`src/game`): scenario selection, player progression, repair sessions and adapters from legacy data into domain contracts.
-- **Rendering** (`src/render`): Three.js scene objects, materials, geometry, camera, lighting and resource lifecycle.
+- **Rendering** (`src/render`): Three.js scene objects, materials, geometry, camera, lighting, gear assemblies, gear-train animation adapter and resource lifecycle.
 - **Core runtime** (`src/core`): input sessions, frame timing, audio Foley, persistence and other cross-cutting runtime primitives.
 - **Application shell** (`src/main.ts`): UI, localization, progression orchestration and wiring. It must not become the home of mechanical simulation rules.
 
@@ -30,10 +30,10 @@ The contract validator rejects duplicate IDs, broken references, hierarchy cycle
 
 ## 3. Separation of simulation and rendering
 
-- Deterministic mechanical state and measurements remain in `src/game/diagnostics` and are imported by tests without a renderer.
-- Rendering may consume a domain state/profile, but must not invent or silently override test readings.
+- Deterministic mechanical state and measurements remain in `src/game/diagnostics`; gear-train speed propagation is isolated in `src/domain/mechanics/GearTrainKinematics.ts`. Both are imported by tests without a renderer.
+- `src/render/mechanics/GearAssembly.ts` owns the Three.js gear/pivot frame; `GearTrainAnimator.ts` applies speeds calculated by the pure domain function. Rendering may consume a domain state/profile, but must not invent or silently override test readings.
 - Any new simulation rule belongs in a renderer-independent module under `src/domain` or a pure `src/game` domain module.
-- Three.js meshes are projections of state; they are not the source of truth for diagnosis or certification.
+- Three.js meshes are projections of state; they are not the source of truth for diagnosis, certification or gear-train speed ratios.
 
 ## 4. Stable scene identity and lifecycle
 
