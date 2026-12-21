@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49 et #50 intégrées ; cycle de vie InstancedMesh corrigé**  
-**Référence courante : main = e30676b359cf290c0a150c9e3f3045f3fbb2b80c. CI PR et push réussies ; déploiement Pages post-fusion réussi. Vérification navigateur public non effectuée.**  
+**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49, #50 et #51 intégrées.**  
+**Référence courante : main = 83784c6cab1e19556b344be4c3594cc9fdaa9281. CI post-merge (build + browser-smoke) et déploiement GitHub Pages réussis. Vérification manuelle du site public non effectuée.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -21,7 +21,7 @@
 ## 2. Références Git vérifiées
 
 - Branche principale : `main`
-- HEAD : `9144011b689db490b790ec3b9aee1db94e7c2a8d`
+- HEAD : `83784c6cab1e19556b344be4c3594cc9fdaa9281`
 - PR #30 fusionnée le 20 décembre 2026 par squash : `5bf134a411fb2b8341be152e4494c5611862378b`.
 - Commit parent précédent : `902886caef028792550102165db7e96138cad354`.
 - PR #30 : [Rebuild the workshop environment](https://github.com/HakimDev-tech/chronoforge-game/pull/30), **fusionnée** ; branche candidate `rebuild/workshop-environment-foundation`, HEAD validé `f58fc561a9045b7540dc33b144cf0b8268d7d382`.
@@ -176,3 +176,18 @@ L'inspection de ChronoforgeScene.dispose() confirme la libération des géométr
 - CI post-fusion #50882367142 : build PASS ; browser-smoke toujours en cours lors de cette mise à jour documentaire. Le browser-smoke push du commit PR est vert ; le run post-merge reste suivi séparément.
 - GitHub Pages #50882367133 : build et déploiement PASS.
 - Bundle : 708 535 raw / 184 309 gzip / 153 127 Brotli. Marges : 11 octets gzip et 473 octets Brotli. Aucune augmentation du plafond n'est acceptable ; le prochain changement runtime doit être une optimisation nette ou rester sous les plafonds avec marge de sécurité.
+
+
+## 10. Réconciliation de la branche principale — PR #50 et #51
+
+**HEAD main vérifié :** `83784c6cab1e19556b344be4c3594cc9fdaa9281`.
+
+- **PR #50 — libération GPU des InstancedMesh : fusionnée** à `e30676b359cf290c0a150c9e3f3045f3fbb2b80c`. Le parcours de destruction appelle maintenant `InstancedMesh.dispose()` avant la libération des ressources partagées. La régression est couverte structurellement ; aucun profilage GPU dédié n'est revendiqué.
+- **PR #51 — réconciliation documentaire : fusionnée** à `83784c6cab1e19556b344be4c3594cc9fdaa9281`. Cette PR documente le correctif, les preuves CI et les budgets mesurés.
+- **CI main après PR #51** : run [#50883290892](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50883290892), jobs build et browser-smoke **PASS**.
+- **Déploiement Pages après PR #51** : run [#50883290906](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50883290906), build et deploy **PASS**. Cela confirme le workflow de publication, pas une inspection manuelle du site dans un navigateur utilisateur.
+- **Budget JS + CSS** : 708 535 octets raw, 184 309 gzip et 153 127 Brotli. Plafonds inchangés : 184 320 gzip et 153 600 Brotli ; marges de seulement 11 et 473 octets. Toute évolution runtime doit donc être optimisée et mesurée, sans relever les plafonds.
+- **Assets héros** : les trois entrées du manifeste restent `planned`, avec `glb` et `metadataFile` à `null`. Le workflow Blender valide le vrai exporteur sur des fixtures synthétiques, mais aucun modèle authored n'est livré.
+- **P1 reste ouverte** : les assets authored, leur intégration réelle, la revue visuelle de l'atelier et la validation des ressources doivent encore être réalisés. Le commit, la CI et le déploiement verts ne satisfont pas seuls le gate P1.
+
+**Prochaine priorité technique :** produire et valider un premier asset héroïque authored de boussole, avec géométrie réellement composée, matériaux, hiérarchie, pivots et IDs canoniques ; inspecter son rendu dans la scène avant d'étendre la production à la montre et à l'astrolabe. Ne pas convertir les fixtures de test en assets de production.
