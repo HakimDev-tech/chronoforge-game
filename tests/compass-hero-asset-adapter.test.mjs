@@ -50,7 +50,8 @@ test('authored compass hierarchy rejects duplicate stable IDs', () => {
 
 test('authored compass hierarchy rejects a gear detached from its stable pivot', () => {
   const root = createValidCompassHierarchy();
-  const gear = root.getObjectByName('CF_COMP__gear-01')!;
+  const gear = root.getObjectByName('CF_COMP__gear-01');
+  assert.ok(gear);
   root.add(gear);
   assert.throws(() => indexCompassHeroAsset(root), /must be parented to "pivot-01"/);
 });
@@ -63,7 +64,8 @@ test('authored compass hierarchy rejects unknown prefixed IDs and wrong pivot pr
   assert.throws(() => indexCompassHeroAsset(unknownRoot), /Unknown compass hero node ID "gear-99"/);
 
   const wrongPrefixRoot = createValidCompassHierarchy();
-  const pivot = wrongPrefixRoot.getObjectByName('CF_PIVOT__pivot-01')!;
+  const pivot = wrongPrefixRoot.getObjectByName('CF_PIVOT__pivot-01');
+  assert.ok(pivot);
   pivot.name = 'CF_COMP__pivot-01';
   assert.throws(() => indexCompassHeroAsset(wrongPrefixRoot), /uses the wrong node prefix/);
 });
