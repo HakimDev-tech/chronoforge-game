@@ -15,8 +15,12 @@ for (const [index, asset] of (manifest.assets ?? []).entries()) {
   if (ids.has(asset.assetId)) errors.push(`${label}: duplicate assetId "${asset.assetId}".`);
   ids.add(asset.assetId);
   if (!['planned', 'authored', 'approved'].includes(asset.status)) errors.push(`${label}: invalid status.`);
-  if (!Array.isArray(asset.expectedPivotIds) || asset.expectedPivotIds.length === 0) errors.push(`${label}: at least one expected pivot id is required.`);
-  if (new Set(asset.expectedPivotIds ?? []).size !== (asset.expectedPivotIds ?? []).length) errors.push(`${label}: duplicate expected pivot id.`);
+  const validStableIds = (values) => Array.isArray(values)
+    && values.length > 0
+    && values.every((id) => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id))
+    && new Set(values).size === values.length;
+  if (!validStableIds(asset.expectedComponentIds)) errors.push(`${label}: expectedComponentIds must contain unique canonical stable IDs.`);
+  if (!validStableIds(asset.expectedPivotIds)) errors.push(`${label}: expectedPivotIds must contain unique canonical stable IDs.`);
   if (asset.provenance?.source !== 'original-authored' || !asset.provenance?.creator) errors.push(`${label}: provenance must identify original authorship and creator.`);
 
   if (asset.status === 'planned') {
@@ -47,12 +51,11 @@ for (const [index, asset] of (manifest.assets ?? []).entries()) {
     if (!Number.isInteger(metadata.materialCount) || metadata.materialCount > manifest.defaultBudget.maxMaterials) errors.push(`${label}: material budget exceeded or missing.`);
     if (!Number.isInteger(metadata.textureMaxDimension) || metadata.textureMaxDimension > manifest.defaultBudget.maxTextureDimension) errors.push(`${label}: texture dimension budget exceeded or missing.`);
     if (!Number.isInteger(metadata.textureBytes) || metadata.textureBytes > manifest.defaultBudget.maxTextureBytes) errors.push(`${label}: texture byte budget exceeded or missing.`);
-    const validStableIds = (values) => Array.isArray(values)
-      && values.length > 0
-      && values.every((id) => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id))
-      && new Set(values).size === values.length;
     if (!validStableIds(metadata.componentIds)) errors.push(`${label}: metadata must contain unique canonical componentIds.`);
     if (!validStableIds(metadata.pivotIds)) errors.push(`${label}: metadata must contain unique canonical pivotIds.`);
+    const expectedComponents = [...asset.expectedComponentIds].sort();
+    const exportedComponents = [...(metadata.componentIds ?? [])].sort();
+    if (JSON.stringify(exportedComponents) !== JSON.stringify(expectedComponents)) errors.push(`${label}: exported component ids must exactly match the manifest contract.`);
     const expectedPivots = [...asset.expectedPivotIds].sort();
     const exportedPivots = [...(metadata.pivotIds ?? [])].sort();
     if (JSON.stringify(exportedPivots) !== JSON.stringify(expectedPivots)) errors.push(`${label}: exported pivot ids must exactly match the manifest contract.`);
