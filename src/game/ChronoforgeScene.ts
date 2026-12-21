@@ -716,9 +716,8 @@ export class ChronoforgeScene {
   }
 
   private requireAstrolabeComponent(componentId: string): THREE.Object3D {
-    if (this.blueprint.kind !== 'astrolabe') throw new Error('Astrolabe component requested for another instrument.');
     const object = this.instrumentComponentRegistry.get(ASTROLABE_COMPONENT_IDS, componentId);
-    if (!object) throw new Error(`Astrolabe scene component "${componentId}" is not bound.`);
+    if (!object) throw new Error(`Missing astrolabe component: ${componentId}`);
     return object;
   }
 
@@ -1069,7 +1068,7 @@ export class ChronoforgeScene {
       this.syncInstrumentComponentDebugData();
     } else if (kind === 'astrolabe') {
       const missing = this.instrumentComponentRegistry.getMissingComponentIds(ASTROLABE_COMPONENT_IDS);
-      if (missing.length > 0) throw new Error(`Astrolabe scene is missing stable component bindings: ${missing.join(', ')}`);
+      if (missing.length > 0) throw new Error(`Missing astrolabe bindings: ${missing.join(', ')}`);
       this.syncInstrumentComponentDebugData();
     }
 
