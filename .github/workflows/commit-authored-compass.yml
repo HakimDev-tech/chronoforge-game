@@ -38,19 +38,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          GLB="$(find generated-artifact -type f -path '*/authored-compass/assets/compass/compass.glb' -print -quit)"
+          GLB="$(find generated-artifact -type f -path '*/authored-compass/public/assets/compass/compass.glb' -print -quit)"
           META="$(find generated-artifact -type f -path '*/authored-compass/assets/compass/compass.asset.json' -print -quit)"
           MANIFEST="$(find generated-artifact -type f -path '*/authored-compass/assets/manifest.json' -print -quit)"
           test -n "$GLB"
           test -n "$META"
           test -n "$MANIFEST"
-          mkdir -p assets/compass
-          cp "$GLB" assets/compass/compass.glb
+          mkdir -p assets/compass public/assets/compass
+          cp "$GLB" public/assets/compass/compass.glb
           cp "$META" assets/compass/compass.asset.json
           cp "$MANIFEST" assets/manifest.json
           test -s assets/compass/compass.glb
           test -s assets/compass/compass.asset.json
-          node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('assets/manifest.json','utf8')); const a=m.assets.find(x=>x.assetId==='compass'); if (!a || a.status!=='authored' || a.glb!=='assets/compass/compass.glb') process.exit(1);"
+          node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('assets/manifest.json','utf8')); const a=m.assets.find(x=>x.assetId==='compass'); if (!a || a.status!=='authored' || a.glb!=='public/assets/compass/compass.glb') process.exit(1);"
           echo "branch=assets/compass-hero-${SOURCE_SHA:0:8}" >> "$GITHUB_OUTPUT"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
       - name: Create asset pull request
@@ -67,7 +67,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$ASSET_BRANCH"
-          git add assets/manifest.json assets/compass/compass.glb assets/compass/compass.asset.json
+          git add assets/manifest.json assets/compass/compass.asset.json public/assets/compass/compass.glb
           git diff --cached --quiet && { echo "No asset changes to publish."; exit 0; }
           git commit -m "assets(compass): add authored mechanical compass hero model"
           git push origin "$ASSET_BRANCH"
