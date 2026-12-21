@@ -12,6 +12,8 @@ test('authored compass scene preserves the exact production component and pivot 
   assert.match(source, /join_component\(f"gear-0\{index\}"/);
   assert.match(source, /create_pivot\(pivot_id,/);
   assert.match(source, /create_pivot\("needle-pivot"/);
+  assert.match(source, /range\(60\)/);
+  assert.match(source, /add_text_marker\(plate_parts, label/);
   assert.match(source, /cf_source.*original-authored/);
   assert.match(source, /cf_rights.*project-owned/);
 });
