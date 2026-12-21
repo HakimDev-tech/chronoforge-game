@@ -6,6 +6,7 @@ component/pivot IDs matching assets/manifest.json. Run with:
 The resulting scene is consumed by export_chronoforge_asset.py.
 """
 import math
+import os
 import bpy
 from mathutils import Vector
 
@@ -162,8 +163,8 @@ for i, a in enumerate((0, math.pi / 2, math.pi, 3 * math.pi / 2)):
 plate = component("plate", case, parts)
 
 # Two distinct gear trains with stable physical pivot frames.
-p1 = pivot("pivot-01", plate, (-0.39, 0.02, 0.12))
-p2 = pivot("pivot-02", plate, (0.39, 0.02, 0.12))
+p1 = pivot("pivot-01", plate, (-0.26, 0.02, 0.12))
+p2 = pivot("pivot-02", plate, (0.26, 0.02, 0.12))
 needle_pivot = pivot("needle-pivot", plate, (0, 0, 0.145))
 
 g1_mesh = gear_mesh("gear-01-mesh", 0.30, 24, 0.075, BRASS)
@@ -172,7 +173,9 @@ g1["cf_component_id"] = "gear-01"
 g2_mesh = gear_mesh("gear-02-mesh", 0.22, 18, 0.065, STEEL)
 g2 = link_mesh_object("CF_COMP__gear-02", g2_mesh, None, p2)
 g2["cf_component_id"] = "gear-02"
-for gear, radius, mat, pivot_location in ((g1, 0.095, GOLD, (-0.39, 0.02, 0.12)), (g2, 0.075, GOLD, (0.39, 0.02, 0.12))):
+g1["cf_pitch_radius"] = 0.30
+g2["cf_pitch_radius"] = 0.22
+for gear, radius, mat, pivot_location in ((g1, 0.095, GOLD, (-0.26, 0.02, 0.12)), (g2, 0.075, GOLD, (0.26, 0.02, 0.12))):
     hub_location = (pivot_location[0], pivot_location[1], pivot_location[2] + 0.045)
     hub = primitive("cylinder", "gear-hub", hub_location, (radius, radius, 0.04), mat, vertices=32)
     bpy.ops.object.select_all(action="DESELECT")
@@ -237,7 +240,20 @@ for name, location, power, size in (
     light.location = location
     light.rotation_euler = (Vector((0, 0, 0)) - light.location).to_track_quat("-Z", "Y").to_euler()
 bpy.context.scene.render.image_settings.file_format = "PNG"
-bpy.context.scene.render.filepath = "//compass-hero-preview.png"
-bpy.ops.wm.save_as_mainfile(filepath="//compass-authored-source.blend")
+bpy.context.scene.render.filepath = os.path.join(os.getcwd(), "compass-hero-preview.png")
+# Structural and kinematic assertions run inside Blender before export.
+expected_mesh_components = {"case", "plate", "gear-01", "gear-02", "needle"}
+actual_mesh_components = {obj.get("cf_component_id") for obj in COLLECTION.all_objects if obj.type == "MESH"}
+assert actual_mesh_components == expected_mesh_components, (actual_mesh_components, expected_mesh_components)
+assert g1.parent is p1 and g2.parent is p2 and needle.parent is needle_pivot
+assert p1.parent is plate and p2.parent is plate and needle_pivot.parent is plate
+assert plate.parent is case and case.parent is root
+pivot_spacing = (Vector(p1.location) - Vector(p2.location)).length
+assert abs(pivot_spacing - (g1["cf_pitch_radius"] + g2["cf_pitch_radius"])) < 0.005, pivot_spacing
+triangle_count = sum(len(poly.vertices) - 2 for obj in COLLECTION.all_objects if obj.type == "MESH" for poly in obj.data.polygons)
+assert triangle_count > 500, triangle_count
+assert len([mat for mat in bpy.data.materials if mat.name.startswith("CF |")]) >= 5
+source_path = os.path.join(os.getcwd(), "compass-authored-source.blend")
+bpy.ops.wm.save_as_mainfile(filepath=source_path)
 bpy.ops.render.render(write_still=True)
 print("Authored CHRONOFORGE compass hero scene with stable component and pivot IDs.")
