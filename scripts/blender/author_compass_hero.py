@@ -50,6 +50,9 @@ def primitive(kind, name, location, scale, mat, rotation=(0, 0, 0), vertices=64)
     else:
         raise ValueError(kind)
     obj = bpy.context.object
+    for owner in list(obj.users_collection):
+        owner.objects.unlink(obj)
+    COLLECTION.objects.link(obj)
     obj.name = name
     obj.scale = scale
     obj.data.materials.append(mat)
@@ -221,4 +224,28 @@ bpy.context.scene.render.engine = "BLENDER_EEVEE_NEXT"
 bpy.context.scene.render.resolution_x = 1200
 bpy.context.scene.render.resolution_y = 1200
 bpy.context.scene.render.resolution_percentage = 100
+# Neutral studio preview for visual review; camera/lights are outside the exported asset collection.
+camera_data = bpy.data.cameras.new("CF_Compass_Preview_Camera")
+camera = bpy.data.objects.new("CF_Compass_Preview_Camera", camera_data)
+bpy.context.scene.collection.objects.link(camera)
+camera.location = (0, -0.08, 4.2)
+camera.rotation_euler = (0, 0, 0)
+camera_data.type = "ORTHO"
+camera_data.ortho_scale = 3.0
+bpy.context.scene.camera = camera
+for name, location, power, size in (
+    ("CF_Key", (2.8, -2.4, 4.0), 520, 3.0),
+    ("CF_Fill", (-3.0, -0.5, 2.6), 260, 2.5),
+    ("CF_Rim", (0.2, 3.0, 3.2), 380, 2.0),
+):
+    light_data = bpy.data.lights.new(name, "AREA")
+    light_data.energy = power
+    light_data.shape = "DISK"
+    light_data.size = size
+    light = bpy.data.objects.new(name, light_data)
+    bpy.context.scene.collection.objects.link(light)
+    light.location = location
+    light.rotation_euler = (Vector((0, 0, 0)) - light.location).to_track_quat("-Z", "Y").to_euler()
+bpy.context.scene.render.image_settings.file_format = "PNG"
+bpy.context.scene.render.filepath = "//compass-hero-preview.png"
 print("Authored CHRONOFORGE compass hero scene with stable component and pivot IDs.")
