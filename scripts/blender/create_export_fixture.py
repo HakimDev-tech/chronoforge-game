@@ -75,6 +75,7 @@ def main():
     for pivot_id in pivot_ids:
         pivot = bpy.data.objects.new(f"CF_PIVOT__{pivot_id}", None)
         pivot.empty_display_type = "CIRCLE"
+        pivot["cf_pivot_id"] = pivot_id
         pivot.parent = root
         collection.objects.link(pivot)
         pivots[pivot_id] = pivot
