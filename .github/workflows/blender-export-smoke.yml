@@ -34,9 +34,12 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender
+          sudo apt-get install --no-install-recommends -y blender python3-numpy
           blender --version
+          blender --background --python-expr "import sys, numpy; print('Blender Python:', sys.version); print('NumPy:', numpy.__version__)"
       - name: Generate and export all three instrument fixtures
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
         run: |
           for asset_id in compass pocket-watch astrolabe; do
             blender --background --factory-startup \
