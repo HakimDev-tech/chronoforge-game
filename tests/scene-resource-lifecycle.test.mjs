@@ -11,7 +11,7 @@ test('scene disposal releases InstancedMesh instance buffers before shared geome
   assert.match(disposeBody, /if \(this\.isDisposed\) return;/);
   assert.match(disposeBody, /this\.scene\.traverse\(/);
   assert.match(disposeBody, /if \(!mesh\.isMesh\) return;/);
-  assert.match(disposeBody, /if \((mesh as THREE\.InstancedMesh)\.isInstancedMesh\) \(mesh as THREE\.InstancedMesh\)\.dispose\(\);/);
+  assert.match(disposeBody, /if \(\(mesh as THREE\.InstancedMesh\)\.isInstancedMesh\) \(mesh as THREE\.InstancedMesh\)\.dispose\(\);/);
   assert.match(disposeBody, /geometries\.forEach\(\(geometry\) => geometry\.dispose\(\)\);/);
   assert.match(disposeBody, /materials\.forEach\(\(material\) => material\.dispose\(\)\);/);
   assert.match(disposeBody, /textures\.forEach\(\(texture\) => texture\.dispose\(\)\);/);
