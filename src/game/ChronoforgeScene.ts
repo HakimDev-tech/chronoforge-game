@@ -715,6 +715,12 @@ export class ChronoforgeScene {
     this.instrumentComponentRegistry.bind(ASTROLABE_COMPONENT_IDS, componentId, object);
   }
 
+  private bindInstrumentBaseComponents(componentIds: readonly string[]): void {
+    this.instrumentComponentRegistry.bind(componentIds, 'root', this.artifactGroup);
+    this.instrumentComponentRegistry.bind(componentIds, 'case', this.instrumentCaseMesh);
+    this.instrumentComponentRegistry.bind(componentIds, 'plate', this.dynamicGroup);
+  }
+
   private assertInstrumentBindings(componentIds: readonly string[]): void {
     const missing = this.instrumentComponentRegistry.getMissingComponentIds(componentIds);
     if (missing.length) throw Error(missing.join());
@@ -772,20 +778,9 @@ export class ChronoforgeScene {
   private rebuildArtifact(kind: ArtifactKind): void {
     this.clearDynamicParts();
     this.blueprint = ARTIFACT_BLUEPRINTS[kind];
-    if (kind === 'compass') {
-      this.bindCompassComponent('root', this.artifactGroup);
-      this.bindCompassComponent('case', this.instrumentCaseMesh);
-      // The dynamic group is the stable logical plate frame for the current procedural scene.
-      this.bindCompassComponent('plate', this.dynamicGroup);
-    } else if (kind === 'pocket_watch') {
-      this.bindPocketWatchComponent('root', this.artifactGroup);
-      this.bindPocketWatchComponent('case', this.instrumentCaseMesh);
-      this.bindPocketWatchComponent('plate', this.dynamicGroup);
-    } else if (kind === 'astrolabe') {
-      this.bindAstrolabe('root', this.artifactGroup);
-      this.bindAstrolabe('case', this.instrumentCaseMesh);
-      this.bindAstrolabe('plate', this.dynamicGroup);
-    }
+    if (kind === 'compass') this.bindInstrumentBaseComponents(COMPASS_COMPONENT_IDS);
+    else if (kind === 'pocket_watch') this.bindInstrumentBaseComponents(POCKET_WATCH_COMPONENT_IDS);
+    else if (kind === 'astrolabe') this.bindInstrumentBaseComponents(ASTROLABE_COMPONENT_IDS);
 
     (this.dialMesh.material as THREE.MeshStandardMaterial).map = this.dialTextures[kind];
     (this.dialMesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
