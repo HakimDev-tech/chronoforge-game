@@ -2279,6 +2279,7 @@ export class ChronoforgeScene {
     if (this.isDisposed) return;
     this.cancelRestorationMeasurement();
     this.isDisposed = true;
+    this.foley.dispose();
     if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
     this.rafId = 0;
     const pointerId = this.pointerSession.activePointerId;
