@@ -1,0 +1,93 @@
+name: Blender hero-asset export smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "assets/manifest.json"
+      - "scripts/blender/**"
+      - "scripts/validate-asset-manifest.mjs"
+      - ".github/workflows/blender-export-smoke.yml"
+  pull_request:
+    paths:
+      - "assets/manifest.json"
+      - "scripts/blender/**"
+      - "scripts/validate-asset-manifest.mjs"
+      - ".github/workflows/blender-export-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  blender-export-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Blender
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender python3-numpy
+          blender --version
+          blender --background --python-expr "import sys, numpy; print('Blender Python:', sys.version); print('NumPy:', numpy.__version__)"
+      - name: Generate and export all three instrument fixtures
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          for asset_id in compass pocket-watch astrolabe; do
+            blender --background --factory-startup \
+              --python scripts/blender/create_export_fixture.py -- \
+              --manifest "$GITHUB_WORKSPACE/assets/manifest.json" \
+              --asset-id "$asset_id" \
+              --output "$RUNNER_TEMP/$asset_id-source.blend"
+            blender --background "$RUNNER_TEMP/$asset_id-source.blend" \
+              --python scripts/blender/export_chronoforge_asset.py -- \
+              --asset-id "$asset_id" \
+              --output "$RUNNER_TEMP/asset-validation/assets/$asset_id/$asset_id.glb" \
+              --metadata "$RUNNER_TEMP/asset-validation/assets/$asset_id/$asset_id.asset.json"
+          done
+      - name: Validate the actual Blender export against the release contract
+        env:
+          ASSET_FIXTURE_ROOT: ${{ runner.temp }}/asset-validation
+        run: |
+          mkdir -p "$ASSET_FIXTURE_ROOT/assets"
+          cp assets/manifest.json "$ASSET_FIXTURE_ROOT/assets/manifest.json"
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          import path from 'node:path';
+
+          const manifestPath = path.join(process.env.ASSET_FIXTURE_ROOT, 'assets', 'manifest.json');
+          const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+          for (const assetId of ['compass', 'pocket-watch', 'astrolabe']) {
+            const asset = manifest.assets.find((entry) => entry.assetId === assetId);
+            if (!asset) throw new Error(`Asset contract is missing: ${assetId}`);
+            asset.status = 'authored';
+            asset.glb = `assets/${assetId}/${assetId}.glb`;
+            asset.metadataFile = `assets/${assetId}/${assetId}.asset.json`;
+            asset.provenance.rightsStatus = 'project-owned';
+          }
+          await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+          cd "$ASSET_FIXTURE_ROOT"
+          node "$GITHUB_WORKSPACE/scripts/validate-asset-manifest.mjs"
+          for asset_id in compass pocket-watch astrolabe; do
+            test -s "assets/$asset_id/$asset_id.glb"
+            test -s "assets/$asset_id/$asset_id.asset.json"
+          done
+      - name: Upload Blender smoke artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronoforge-blender-export-smoke
+          path: |
+            ${{ runner.temp }}/asset-validation/assets/
+          if-no-files-found: error
+          retention-days: 14
