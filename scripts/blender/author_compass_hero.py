@@ -209,7 +209,8 @@ for obj in list(COLLECTION.all_objects):
         obj.select_set(False)
 
 bpy.context.scene.unit_settings.system = "METRIC"
-bpy.context.scene.render.engine = "BLENDER_EEVEE_NEXT"
+available_engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
+bpy.context.scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 bpy.context.scene.render.resolution_x = 1200
 bpy.context.scene.render.resolution_y = 1200
 bpy.context.scene.render.resolution_percentage = 100
