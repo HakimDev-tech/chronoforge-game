@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; contrats des trois instruments intégrés ; parité stricte des assets en candidate**  
-**Référence : main inclut PR #41 (`e62060a9b6e5d49588aa818a0a9d1e417482e7cb`) après PR #40–#43 ; candidate : PR #44 `feat/p1-asset-component-contract-parity`**  
+**Dernière vérification : 21 décembre 2026 — P1 en cours ; contrats/manifestes intégrés ; export Blender réel vérifié sur fixtures**  
+**Référence : main inclut PR #45 (`1831e1828cd32e12532bf6b71f1d1e1bd528b7c8`) après PR #44 ; candidate : PR #46 `test/p1-blender-export-smoke`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -124,3 +124,16 @@ Ces deux points ont été corrigés sur la branche candidate. Des tests vérifie
 La PR #44 ne prétend pas livrer des modèles 3D : les trois entrées du manifeste restent `planned`, aucun GLB héroïque n'est encore produit et le script n'a pas encore été exécuté dans Blender. Gate : CI complète verte, y compris tests de manifeste, contrat, TypeScript/build, budgets, packaging et browser-smoke. Aucun seuil ni assertion n'est abaissé.
 
 **État P1 global :** PR #36–#44 ont posé les contrats, les IDs stables et les premières intégrations de scène ; cela ne ferme pas P1. Le gate P1 exige encore un pipeline Blender reproductible réellement exécuté, des assets héros authored, une revue de scène/ressources et l'absence de régression mécanique. La boucle complète de restauration des trois instruments et la validation physique mobile restent des gates ultérieurs de P2/P3 et P6 respectivement.
+
+
+## 7. Vérification P1 — PR #44 à #46
+
+**PR #44 — parité stricte contrat/manifest/export : FUSIONNÉE** sur main par squash à `7a4c9cf644d17f0def77c57f6605499a33c6cf6d`. Le manifeste déclare les IDs complets des composants et pivots pour les trois instruments. Le validateur exige des IDs canoniques uniques, l'inclusion de chaque pivot dans l'ensemble des composants, l'égalité exacte entre IDs attendus et exportés, ainsi qu'un conteneur GLB 2.0 dont le premier chunk JSON contient `asset.version = "2.0"`. CI candidate [#50871027418](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50871027418) : 82/82 tests Node, manifeste valide, TypeScript/build, budget, packaging et browser-smoke PASS. CI post-merge [#50871554016](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50871554016) : build et browser-smoke PASS. Déploiement GitHub Pages [#50871554021](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50871554021) : build et deploy PASS.
+
+**PR #45 — marge du bundle : FUSIONNÉE** sur main par squash à `1831e1828cd32e12532bf6b71f1d1e1bd528b7c8`. Vite cible désormais ES2022, comme le `tsconfig.json` existant ; le split cacheable Three.js est conservé. Sans changer les budgets, le bundle est passé de 184 318 à 183 424 octets gzip et de 153 315 à 152 637 octets Brotli, soit 894 octets gzip et 678 octets Brotli économisés. Marge restante : 896 octets gzip et 963 octets Brotli. CI candidate [#50871412094](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50871412094) et CI post-merge [#50872312508](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50872312508) : build et browser-smoke PASS. Déploiement Pages [#50872312467](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50872312467) : succès. ES2022 est cohérent avec le target TypeScript existant ; le smoke navigateur reste Chromium, pas une validation complète Safari/Firefox ni appareil physique.
+
+**PR #46 — exécution réelle Blender → GLB : CANDIDATE, NON FUSIONNÉE.** Un workflow ciblé installe Blender 4.0.2 et exécute le véritable exporteur sur des scènes synthétiques générées à partir du manifeste. Le run push [#50872955259](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50872955259) et le run pull-request [#50873185706](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50873185706) du workflow Blender sont PASS. Environnement : Blender 4.0.2, Python 3.12.3, NumPy 1.26.4. Résultats exportés puis validés :
+- Boussole : 9 composants, 3 pivots, 60 triangles, 5 928 octets.
+- Montre : 15 composants, 5 pivots, 108 triangles, 10 160 octets.
+- Astrolabe : 19 composants, 8 pivots, 120 triangles, 11 292 octets.
+Le validateur a accepté les trois GLB 2.0 et sidecars avec parité exacte des composants/pivots. Les fichiers sont des fixtures de cubes synthétiques générées dans le runner, téléversées comme artifacts de test ; ils ne sont ni des modèles héroïques authored ni des assets ajoutés au jeu. Les trois entrées du manifeste du dépôt restent `planned`. Le CI général de PR #46 (build et browser-smoke) doit encore être vert avant fusion.
