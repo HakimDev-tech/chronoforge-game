@@ -171,8 +171,9 @@ g1["cf_component_id"] = "gear-01"
 g2_mesh = gear_mesh("gear-02-mesh", 0.22, 18, 0.065, STEEL)
 g2 = link_mesh_object("CF_COMP__gear-02", g2_mesh, None, p2)
 g2["cf_component_id"] = "gear-02"
-for gear, radius, mat in ((g1, 0.095, GOLD), (g2, 0.075, GOLD)):
-    hub = primitive("cylinder", "gear-hub", (0, 0, 0.045), (radius, radius, 0.04), mat, vertices=32)
+for gear, radius, mat, pivot_location in ((g1, 0.095, GOLD, (-0.39, 0.02, 0.12)), (g2, 0.075, GOLD, (0.39, 0.02, 0.12))):
+    hub_location = (pivot_location[0], pivot_location[1], pivot_location[2] + 0.045)
+    hub = primitive("cylinder", "gear-hub", hub_location, (radius, radius, 0.04), mat, vertices=32)
     bpy.ops.object.select_all(action="DESELECT")
     gear.select_set(True); hub.select_set(True)
     bpy.context.view_layer.objects.active = gear
@@ -183,7 +184,7 @@ needle = link_mesh_object("CF_COMP__needle", needle_mesh("needle-mesh", 1.38, 0.
 needle["cf_component_id"] = "needle"
 needle.rotation_euler[2] = math.radians(8)
 # Contrasting counterweight and jewel are geometry islands within the needle component.
-counter = primitive("uv", "needle-counterweight", (0, -0.48, 0.035), (0.095, 0.095, 0.045), GOLD)
+counter = primitive("uv", "needle-counterweight", (0, -0.48, 0.18), (0.095, 0.095, 0.045), GOLD)
 bpy.ops.object.select_all(action="DESELECT")
 needle.select_set(True); counter.select_set(True)
 bpy.context.view_layer.objects.active = needle
@@ -248,4 +249,6 @@ for name, location, power, size in (
     light.rotation_euler = (Vector((0, 0, 0)) - light.location).to_track_quat("-Z", "Y").to_euler()
 bpy.context.scene.render.image_settings.file_format = "PNG"
 bpy.context.scene.render.filepath = "//compass-hero-preview.png"
+bpy.ops.wm.save_as_mainfile(filepath="//compass-authored-source.blend")
+bpy.ops.render.render(write_still=True)
 print("Authored CHRONOFORGE compass hero scene with stable component and pivot IDs.")
