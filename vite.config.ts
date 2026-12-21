@@ -5,8 +5,17 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'dist',
+    target: 'es2022',
     assetsInlineLimit: 2048,
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Keep Three.js isolated for browser cache reuse.
+        manualChunks: {
+          'three-vendor': ['three'],
+        },
+      },
+    },
   },
   server: {
     port: 5173,
