@@ -114,7 +114,7 @@ jobs:
           compass.glb = 'assets/compass/compass.glb';
           compass.metadataFile = 'assets/compass/compass.asset.json';
           compass.provenance.rightsStatus = 'project-owned';
-          await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+          await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
           NODE
           cd "$AUTHORED_COMPASS_ROOT"
           node "$GITHUB_WORKSPACE/scripts/validate-asset-manifest.mjs"
