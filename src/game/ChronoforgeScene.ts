@@ -882,7 +882,7 @@ export class ChronoforgeScene {
         ringPivot.position.y = 0.84 + index * 0.012;
         const pivotJewel = new THREE.Mesh(
           new THREE.CylinderGeometry(0.052, 0.052, 0.035, 16),
-          new THREE.MeshStandardMaterial({ color: '#a82834', roughness: 0.22, metalness: 0.45 }),
+          (this.gearAssemblies[0].bearing.material as THREE.Material).clone(),
         );
         pivotJewel.userData = { role: 'astrolabeRingPivot', index };
         ringPivot.add(pivotJewel, ring);
