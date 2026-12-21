@@ -50,7 +50,7 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     size: [number, number, number],
     material: THREE.Material,
     transforms: readonly InstanceTransform[],
-    castShadow = !constrainedDevice,
+    castShadow?: boolean,
   ): void => addInstances(new THREE.BoxGeometry(...size), material, transforms, castShadow);
 
   const addBox = (
