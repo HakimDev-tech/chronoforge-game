@@ -69,7 +69,8 @@ def main():
     if not source or not rights:
         raise RuntimeError("CF_ROOT must declare cf_source and cf_rights provenance")
 
-    components = []
+    # The domain contract treats the root and pivot empties as components too.
+    components = ['root']
     pivots = []
     for obj in objects:
         if obj.name.startswith("CF_COMP__"):
@@ -86,6 +87,7 @@ def main():
             if not is_descendant_of_root(obj, root):
                 raise RuntimeError(f"Pivot {obj.name} must be parented under CF_ROOT")
             pivots.append(pivot_id)
+            components.append(pivot_id)
 
     if not components or len(components) != len(set(components)):
         raise RuntimeError("At least one mesh component with unique cf_component_id values is required")
