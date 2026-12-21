@@ -703,24 +703,6 @@ export class ChronoforgeScene {
     this.needleGroup = new THREE.Group();
   }
 
-  private bindCompassComponent(componentId: string, object: THREE.Object3D): void {
-    this.instrumentComponentRegistry.bind(COMPASS_COMPONENT_IDS, componentId, object);
-  }
-
-  private bindPocketWatchComponent(componentId: string, object: THREE.Object3D): void {
-    this.instrumentComponentRegistry.bind(POCKET_WATCH_COMPONENT_IDS, componentId, object);
-  }
-
-  private bindAstrolabe(componentId: string, object: THREE.Object3D): void {
-    this.instrumentComponentRegistry.bind(ASTROLABE_COMPONENT_IDS, componentId, object);
-  }
-
-  private bindInstrumentBaseComponents(componentIds: readonly string[]): void {
-    this.instrumentComponentRegistry.bind(componentIds, 'root', this.artifactGroup);
-    this.instrumentComponentRegistry.bind(componentIds, 'case', this.instrumentCaseMesh);
-    this.instrumentComponentRegistry.bind(componentIds, 'plate', this.dynamicGroup);
-  }
-
   private assertInstrumentBindings(componentIds: readonly string[]): void {
     const missing = this.instrumentComponentRegistry.getMissingComponentIds(componentIds);
     if (missing.length) throw Error(missing.join());
@@ -778,9 +760,14 @@ export class ChronoforgeScene {
   private rebuildArtifact(kind: ArtifactKind): void {
     this.clearDynamicParts();
     this.blueprint = ARTIFACT_BLUEPRINTS[kind];
-    if (kind === 'compass') this.bindInstrumentBaseComponents(COMPASS_COMPONENT_IDS);
-    else if (kind === 'pocket_watch') this.bindInstrumentBaseComponents(POCKET_WATCH_COMPONENT_IDS);
-    else if (kind === 'astrolabe') this.bindInstrumentBaseComponents(ASTROLABE_COMPONENT_IDS);
+    const componentIds = kind === 'compass' ? COMPASS_COMPONENT_IDS
+      : kind === 'pocket_watch' ? POCKET_WATCH_COMPONENT_IDS : ASTROLABE_COMPONENT_IDS;
+    const bindComponent = (id: string, object: THREE.Object3D): void => this.instrumentComponentRegistry.bind(componentIds, id, object);
+    if (kind === 'compass' || kind === 'pocket_watch' || kind === 'astrolabe') {
+      bindComponent('root', this.artifactGroup);
+      bindComponent('case', this.instrumentCaseMesh);
+      bindComponent('plate', this.dynamicGroup);
+    }
 
     (this.dialMesh.material as THREE.MeshStandardMaterial).map = this.dialTextures[kind];
     (this.dialMesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
@@ -798,8 +785,8 @@ export class ChronoforgeScene {
       this.gearAssemblies.push(assembly);
       if (kind === 'astrolabe') {
         const suffix = `0${this.gearAssemblies.length}`;
-        this.bindAstrolabe(`gear-${suffix}`, assembly.root);
-        this.bindAstrolabe(`pivot-${suffix}`, assembly.bearing);
+        bindComponent(`gear-${suffix}`, assembly.root);
+        bindComponent(`pivot-${suffix}`, assembly.bearing);
       }
       this.extraGears.push(mesh);
       assembly.bearing.userData.index = this.pivots.length;
@@ -811,11 +798,11 @@ export class ChronoforgeScene {
     const driveX = kind === 'compass' ? -0.66 : -0.78;
     const driveAssembly = mountGear(new THREE.Mesh(createGearGeometry(0.56, 0.14, 14, 0.09), this.brassMat), driveX, 0.38, 'drive', 14);
     if (kind === 'compass') {
-      this.bindCompassComponent('gear-01', driveAssembly.root);
-      this.bindCompassComponent('pivot-01', driveAssembly.bearing);
+      bindComponent('gear-01', driveAssembly.root);
+      bindComponent('pivot-01', driveAssembly.bearing);
     } else if (kind === 'pocket_watch') {
-      this.bindPocketWatchComponent('gear-01', driveAssembly.root);
-      this.bindPocketWatchComponent('pivot-01', driveAssembly.bearing);
+      bindComponent('gear-01', driveAssembly.root);
+      bindComponent('pivot-01', driveAssembly.bearing);
     }
 
     const brokenX = kind === 'compass' ? 0.32 : 0.18;
@@ -829,18 +816,18 @@ export class ChronoforgeScene {
     this.brokenGearMesh = brokenAssembly.gear;
     if (kind === 'compass') {
       // Bind the persistent assembly frame so the ID survives mesh replacement.
-      this.bindCompassComponent('gear-02', brokenAssembly.root);
-      this.bindCompassComponent('pivot-02', brokenAssembly.bearing);
+      bindComponent('gear-02', brokenAssembly.root);
+      bindComponent('pivot-02', brokenAssembly.bearing);
     } else if (kind === 'pocket_watch') {
-      this.bindPocketWatchComponent('gear-02', brokenAssembly.root);
-      this.bindPocketWatchComponent('pivot-02', brokenAssembly.bearing);
+      bindComponent('gear-02', brokenAssembly.root);
+      bindComponent('pivot-02', brokenAssembly.bearing);
     }
 
     if (this.blueprint.gearCount >= 3) {
       const thirdAssembly = mountGear(new THREE.Mesh(createGearGeometry(0.42, 0.1, 10, 0.08), this.steelMat), 0.84, -0.34, 'train-3', 10);
       if (kind === 'pocket_watch') {
-        this.bindPocketWatchComponent('gear-03', thirdAssembly.root);
-        this.bindPocketWatchComponent('pivot-03', thirdAssembly.bearing);
+        bindComponent('gear-03', thirdAssembly.root);
+        bindComponent('pivot-03', thirdAssembly.bearing);
       }
     }
     if (this.blueprint.gearCount >= 4) {
@@ -872,8 +859,8 @@ export class ChronoforgeScene {
         this.pivots.push({ mesh: pivotJewel, dropMesh: pivotJewel, oiled: false });
         this.alignmentRings.push(ring);
         const suffix = `0${index + 1}`;
-        this.bindAstrolabe(`ring-pivot-${suffix}`, ringPivot);
-        this.bindAstrolabe(`ring-${suffix}`, ring);
+        bindComponent(`ring-pivot-${suffix}`, ringPivot);
+        bindComponent(`ring-${suffix}`, ring);
       });
     }
 
@@ -914,7 +901,7 @@ export class ChronoforgeScene {
       this.mainspringMesh = createMainspringMesh(this.darkBrassMat);
       this.mainspringMesh.position.set(0.05, 0.62, -0.65);
       this.dynamicGroup.add(this.mainspringMesh);
-      if (kind === 'pocket_watch') this.bindPocketWatchComponent('mainspring', this.mainspringMesh);
+      if (kind === 'pocket_watch') bindComponent('mainspring', this.mainspringMesh);
     }
 
     if (this.blueprint.hasCalibration && !this.blueprint.specialMechanic) {
@@ -947,8 +934,8 @@ export class ChronoforgeScene {
       drop.scale.setScalar(0.01);
       this.dynamicGroup.add(drop);
       this.pivots.push({ mesh: jewel, dropMesh: drop, oiled: false });
-      if (kind === 'compass') this.bindCompassComponent('needle-pivot', jewel);
-      if (kind === 'pocket_watch') this.bindPocketWatchComponent('hand-pivot', jewel);
+      if (kind === 'compass') bindComponent('needle-pivot', jewel);
+      if (kind === 'pocket_watch') bindComponent('hand-pivot', jewel);
     }
 
     if (kind === 'pocket_watch') {
@@ -970,7 +957,7 @@ export class ChronoforgeScene {
       balanceOilDrop.scale.setScalar(0.01);
       this.dynamicGroup.add(balanceOilDrop);
       this.pivots.push({ mesh: balancePivot, dropMesh: balanceOilDrop, oiled: false });
-      this.bindPocketWatchComponent('balance-pivot', balancePivot);
+      bindComponent('balance-pivot', balancePivot);
       // A real balance assembly replaces the former contract-only placeholder.
       // Its rim and spokes oscillate around the central jewel; the regulator fork
       // remains a child of the stable balance-wheel component frame.
@@ -991,7 +978,7 @@ export class ChronoforgeScene {
       balanceHub.castShadow = true;
       this.balanceWheelGroup.add(balanceRim, balanceSpokeA, balanceSpokeB, balanceHub);
       this.dynamicGroup.add(this.balanceWheelGroup);
-      this.bindPocketWatchComponent('balance-wheel', this.balanceWheelGroup);
+      bindComponent('balance-wheel', this.balanceWheelGroup);
 
       // The regulator fork is anchored to the plate, not parented to the
       // oscillating balance wheel. Its own stable ID keeps repair interaction
@@ -1014,7 +1001,7 @@ export class ChronoforgeScene {
       this.regulatorLever.userData = { role: 'regulator', calibrationStep: 0 };
       this.regulatorLever.castShadow = true;
       this.dynamicGroup.add(this.regulatorLever);
-      this.bindPocketWatchComponent('regulator-fork', this.regulatorLever);
+      bindComponent('regulator-fork', this.regulatorLever);
     }
 
     this.needleGroup.position.set(0, 0.72, 0);
@@ -1036,10 +1023,10 @@ export class ChronoforgeScene {
     }
     this.dynamicGroup.add(this.needleGroup);
     if (kind === 'compass') {
-      this.bindCompassComponent('needle', this.needleGroup);
+      bindComponent('needle', this.needleGroup);
       this.assertInstrumentBindings(COMPASS_COMPONENT_IDS);
     } else if (kind === 'pocket_watch') {
-      this.bindPocketWatchComponent('watch-hands', this.needleGroup);
+      bindComponent('watch-hands', this.needleGroup);
       this.assertInstrumentBindings(POCKET_WATCH_COMPONENT_IDS);
     } else if (kind === 'astrolabe') {
       this.assertInstrumentBindings(ASTROLABE_COMPONENT_IDS);
