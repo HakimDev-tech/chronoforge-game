@@ -75,11 +75,24 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
   }
 
   if (kind === 'astrolabe') {
-    components.push(
-      { id: 'inner-ring', kind: 'ring', parentId: 'plate', pivotId: 'pivot-01', removable: true },
-      { id: 'outer-ring', kind: 'ring', parentId: 'plate', pivotId: 'pivot-02', removable: true },
+    const ringIds: string[] = [];
+    for (let index = 1; index <= 3; index += 1) {
+      const suffix = `0${index}`;
+      const pivotId = `ring-pivot-${suffix}`;
+      const ringId = `ring-${suffix}`;
+      ringIds.push(ringId);
+      components.push(
+        { id: pivotId, kind: 'pivot', parentId: 'plate', removable: false },
+        { id: ringId, kind: 'ring', parentId: pivotId, pivotId, removable: true },
+      );
+      constraints.push({ id: `ring-axis-${suffix}`, kind: 'coaxial', componentIds: [ringId, pivotId], axis: AXIS_Y });
+    }
+    operations.push(
+      { id: 'astrolabe-realign-concentric-axis', kind: 'calibrate', targetComponentIds: ringIds },
+      { id: 'astrolabe-calibrate-rings', kind: 'calibrate', targetComponentIds: ringIds },
+      { id: 'astrolabe-clean-ring-track', kind: 'clean', targetComponentIds: ringIds, toolId: 'brush' },
+      { id: 'astrolabe-lubricate-ring-bearing', kind: 'lubricate', targetComponentIds: ringIds, toolId: 'oil' },
     );
-    constraints.push({ id: 'concentric-rings', kind: 'coaxial', componentIds: ['inner-ring', 'outer-ring'], axis: AXIS_Y });
   }
 
   const pivotIds = components.filter((component) => component.kind === 'pivot').map((component) => component.id);

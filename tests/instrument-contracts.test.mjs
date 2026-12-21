@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { validateInstrumentDefinition, assertValidInstrumentDefinition } from '../src/domain/instruments/InstrumentContracts.ts';
 import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitions.ts';
 import { POCKET_WATCH_COMPONENT_IDS } from '../src/game/instruments/PocketWatchComponentIds.ts';
+import { ASTROLABE_COMPONENT_IDS } from '../src/game/instruments/AstrolabeComponentIds.ts';
 
 const assetManifest = JSON.parse(await readFile(new URL('../assets/manifest.json', import.meta.url), 'utf8'));
 
@@ -37,8 +38,8 @@ test('bearing operations include every instrument pivot, including specialized p
       .filter((component) => component.kind === 'pivot')
       .map((component) => component.id)
       .sort();
-    const clean = definition.operations.find((operation) => operation.kind === 'clean');
-    const lubricate = definition.operations.find((operation) => operation.kind === 'lubricate');
+    const clean = definition.operations.find((operation) => operation.id === `${definition.id}-clean-bearings`);
+    const lubricate = definition.operations.find((operation) => operation.id === `${definition.id}-lubricate-bearings`);
     assert.deepEqual([...clean.targetComponentIds].sort(), pivotIds);
     assert.deepEqual([...lubricate.targetComponentIds].sort(), pivotIds);
   }
@@ -63,6 +64,26 @@ test('pocket-watch contract and stable scene registry agree on every mechanical 
   assert.equal(watchHands?.pivotId, 'hand-pivot');
   assert.ok(definition.components.some((component) => component.id === 'hand-pivot' && component.kind === 'pivot'));
   assert.ok(definition.constraints.some((constraint) => constraint.id === 'watch-hands-axis'));
+});
+
+
+test('astrolabe contract and stable scene registry cover all five gears and three concentric rings', () => {
+  const definition = RELEASE_INSTRUMENTS.astrolabe;
+  const contractIds = definition.components.map((component) => component.id).sort();
+  assert.deepEqual([...ASTROLABE_COMPONENT_IDS].sort(), contractIds);
+  for (let index = 1; index <= 3; index += 1) {
+    const suffix = String(index).padStart(2, '0');
+    const ring = definition.components.find((component) => component.id === `ring-${suffix}`);
+    const pivot = definition.components.find((component) => component.id === `ring-pivot-${suffix}`);
+    assert.equal(ring?.kind, 'ring');
+    assert.equal(ring?.pivotId, `ring-pivot-${suffix}`);
+    assert.equal(pivot?.kind, 'pivot');
+    assert.ok(definition.constraints.some((constraint) => constraint.id === `ring-axis-${suffix}` && constraint.kind === 'coaxial'));
+  }
+  for (const operationId of ['astrolabe-realign-concentric-axis', 'astrolabe-calibrate-rings', 'astrolabe-clean-ring-track', 'astrolabe-lubricate-ring-bearing']) {
+    const operation = definition.operations.find((item) => item.id === operationId);
+    assert.deepEqual(operation?.targetComponentIds, ['ring-01', 'ring-02', 'ring-03']);
+  }
 });
 
 test('instrument contracts preserve distinct mechanical identities', () => {
