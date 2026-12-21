@@ -731,6 +731,15 @@ export class ChronoforgeScene {
       .map((componentId) => this.requireAstrolabeComponent(componentId));
   }
 
+  private getInstrumentPivotTargets(): THREE.Object3D[] {
+    switch (this.blueprint.kind) {
+      case 'compass': return this.getCompassPivotTargets();
+      case 'pocket_watch': return this.getPocketWatchPivotTargets();
+      case 'astrolabe': return this.getAstrolabePivotTargets();
+      default: return this.pivots.map((pivot) => pivot.mesh);
+    }
+  }
+
   private getPocketWatchComponent(componentId: string): THREE.Object3D | null {
     if (this.blueprint.kind !== 'pocket_watch') return null;
     return this.instrumentComponentRegistry.get(POCKET_WATCH_COMPONENT_IDS, componentId);
@@ -1271,11 +1280,7 @@ export class ChronoforgeScene {
     if (!supported.has(interventionId) || this.pendingDiagnosticRepair) return false;
     const pivotTargets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
       ? [this.getCompassBearingPivotItem().mesh]
-      : this.blueprint.kind === 'compass'
-        ? this.getCompassPivotTargets()
-        : this.blueprint.kind === 'pocket_watch'
-          ? this.getPocketWatchPivotTargets()
-          : this.blueprint.kind === 'astrolabe' ? this.getAstrolabePivotTargets() : this.pivots.map((pivot) => pivot.mesh);
+      : this.getInstrumentPivotTargets();
     const ringTargets = this.blueprint.kind === 'astrolabe' ? this.getAstrolabeRingTargets() : this.alignmentRings;
     const axisTargets = this.blueprint.kind === 'compass'
       ? [this.requireCompassComponent('needle'), ...this.getCompassPivotTargets()]
@@ -1387,13 +1392,7 @@ export class ChronoforgeScene {
       const visible = targets.filter((target) => target && target.visible);
       return this.raycaster.intersectObjects(visible, true)[0] ?? null;
     };
-    const pivotTargets = this.blueprint.kind === 'compass'
-      ? this.getCompassPivotTargets()
-      : this.blueprint.kind === 'pocket_watch'
-        ? this.getPocketWatchPivotTargets()
-        : this.blueprint.kind === 'astrolabe'
-          ? this.getAstrolabePivotTargets()
-          : this.pivots.map((pivot) => pivot.mesh);
+    const pivotTargets = this.getInstrumentPivotTargets();
     const ringTargets = this.blueprint.kind === 'astrolabe' ? this.getAstrolabeRingTargets() : this.alignmentRings;
     const finish = (): void => {
       this.toolCursor.triggerAction();
@@ -1589,15 +1588,9 @@ export class ChronoforgeScene {
         : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
       'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
         ? [this.getCompassBearingPivotItem().mesh]
-        : this.blueprint.kind === 'compass'
-          ? this.getCompassPivotTargets()
-          : this.blueprint.kind === 'pocket_watch' ? this.getPocketWatchPivotTargets() : this.blueprint.kind === 'astrolabe' ? this.getAstrolabePivotTargets() : this.pivots.map((pivot) => pivot.mesh),
-      'pivot-offset': this.blueprint.kind === 'compass'
-        ? this.getCompassPivotTargets()
-        : this.blueprint.kind === 'pocket_watch' ? this.getPocketWatchPivotTargets() : this.blueprint.kind === 'astrolabe' ? this.getAstrolabePivotTargets() : this.pivots.map((pivot) => pivot.mesh),
-      'central-axis-offset': this.blueprint.kind === 'compass'
-        ? this.getCompassPivotTargets()
-        : this.blueprint.kind === 'pocket_watch' ? this.getPocketWatchPivotTargets() : this.pivots.map((pivot) => pivot.mesh),
+        : this.getInstrumentPivotTargets(),
+      'pivot-offset': this.getInstrumentPivotTargets(),
+      'central-axis-offset': this.getInstrumentPivotTargets(),
       'tooth-wear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.blueprint.kind === 'astrolabe' ? this.requireAstrolabeComponent('gear-02') : this.brokenGearMesh],
       'train-interruption': this.blueprint.kind === 'pocket_watch'
         ? ['gear-01', 'gear-02', 'gear-03'].map((id) => this.requirePocketWatchComponent(id))
@@ -1999,11 +1992,7 @@ export class ChronoforgeScene {
     }
 
     if (this.currentTool === 'oil' && !isDrag && snap.screwsRemoved === snap.screwsTotal) {
-      const targets = this.blueprint.kind === 'compass'
-        ? this.getCompassPivotTargets()
-        : this.blueprint.kind === 'pocket_watch'
-          ? this.getPocketWatchPivotTargets()
-          : this.pivots.map((pivot) => pivot.mesh);
+      const targets = this.getInstrumentPivotTargets();
       const hit = this.raycaster.intersectObjects(targets)[0];
       const pivot = hit ? this.pivots.find((item) => item.mesh === hit.object) : null;
       if (pivot && !pivot.oiled) {
