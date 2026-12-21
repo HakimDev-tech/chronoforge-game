@@ -142,6 +142,14 @@ def join_component(component_id, parts, parent, collection):
     obj = bpy.context.object
     obj.name = f"CF_COMP__{component_id}"
     obj["cf_component_id"] = component_id
+    # Normalize every component origin to the asset origin before parenting.
+    # This keeps the pivot's local coordinates independent from the first
+    # primitive used to build/join a component.
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     obj.parent = parent
     for current_collection in list(obj.users_collection):
         current_collection.objects.unlink(obj)
