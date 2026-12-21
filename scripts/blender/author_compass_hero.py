@@ -57,6 +57,13 @@ def primitive(kind, name, location, scale, mat, rotation=(0, 0, 0), vertices=64)
     obj.name = name
     obj.scale = scale
     obj.data.materials.append(mat)
+    # Bake each primitive's full transform before joining. Resetting an un-applied
+    # scale on the active object would otherwise turn the dial into a thick slab
+    # and bury the moving parts beneath it.
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.select_set(False)
     return obj
 
 def gear_mesh(name, radius, teeth, thickness, mat):
