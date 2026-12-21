@@ -36,20 +36,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y blender
           blender --version
-      - name: Generate deterministic compass authoring fixture
+      - name: Generate and export all three instrument fixtures
         run: |
-          blender --background --factory-startup \
-            --python scripts/blender/create_export_fixture.py -- \
-            --manifest "$GITHUB_WORKSPACE/assets/manifest.json" \
-            --asset-id compass \
-            --output "$RUNNER_TEMP/compass-source.blend"
-      - name: Export GLB and metadata through the production helper
-        run: |
-          blender --background "$RUNNER_TEMP/compass-source.blend" \
-            --python scripts/blender/export_chronoforge_asset.py -- \
-            --asset-id compass \
-            --output "$RUNNER_TEMP/asset-validation/assets/compass/compass.glb" \
-            --metadata "$RUNNER_TEMP/asset-validation/assets/compass/compass.asset.json"
+          for asset_id in compass pocket-watch astrolabe; do
+            blender --background --factory-startup \
+              --python scripts/blender/create_export_fixture.py -- \
+              --manifest "$GITHUB_WORKSPACE/assets/manifest.json" \
+              --asset-id "$asset_id" \
+              --output "$RUNNER_TEMP/$asset_id-source.blend"
+            blender --background "$RUNNER_TEMP/$asset_id-source.blend" \
+              --python scripts/blender/export_chronoforge_asset.py -- \
+              --asset-id "$asset_id" \
+              --output "$RUNNER_TEMP/asset-validation/assets/$asset_id/$asset_id.glb" \
+              --metadata "$RUNNER_TEMP/asset-validation/assets/$asset_id/$asset_id.asset.json"
+          done
       - name: Validate the actual Blender export against the release contract
         env:
           ASSET_FIXTURE_ROOT: ${{ runner.temp }}/asset-validation
@@ -62,24 +62,27 @@ jobs:
 
           const manifestPath = path.join(process.env.ASSET_FIXTURE_ROOT, 'assets', 'manifest.json');
           const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-          const compass = manifest.assets.find((asset) => asset.assetId === 'compass');
-          if (!compass) throw new Error('Compass asset contract is missing.');
-          compass.status = 'authored';
-          compass.glb = 'assets/compass/compass.glb';
-          compass.metadataFile = 'assets/compass/compass.asset.json';
-          compass.provenance.rightsStatus = 'project-owned';
+          for (const assetId of ['compass', 'pocket-watch', 'astrolabe']) {
+            const asset = manifest.assets.find((entry) => entry.assetId === assetId);
+            if (!asset) throw new Error(`Asset contract is missing: ${assetId}`);
+            asset.status = 'authored';
+            asset.glb = `assets/${assetId}/${assetId}.glb`;
+            asset.metadataFile = `assets/${assetId}/${assetId}.asset.json`;
+            asset.provenance.rightsStatus = 'project-owned';
+          }
           await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
           NODE
           cd "$ASSET_FIXTURE_ROOT"
           node "$GITHUB_WORKSPACE/scripts/validate-asset-manifest.mjs"
-          test -s assets/compass/compass.glb
-          test -s assets/compass/compass.asset.json
+          for asset_id in compass pocket-watch astrolabe; do
+            test -s "assets/$asset_id/$asset_id.glb"
+            test -s "assets/$asset_id/$asset_id.asset.json"
+          done
       - name: Upload Blender smoke artifacts
         uses: actions/upload-artifact@v4
         with:
           name: chronoforge-blender-export-smoke
           path: |
-            ${{ runner.temp }}/asset-validation/assets/compass/compass.glb
-            ${{ runner.temp }}/asset-validation/assets/compass/compass.asset.json
+            ${{ runner.temp }}/asset-validation/assets/
           if-no-files-found: error
           retention-days: 14
