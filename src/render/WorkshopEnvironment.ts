@@ -21,7 +21,7 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   const glass = new THREE.MeshPhysicalMaterial({ color: '#9fb9b2', roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.2, depthWrite: false });
   const warmGlass = new THREE.MeshStandardMaterial({ color: '#d8b879', emissive: '#6c4318', emissiveIntensity: 0.42, roughness: 0.32 });
 
-  type InstanceTransform = readonly [number, number, number, number?, number?, number?];
+  type InstanceTransform = readonly [number, number, number, number?];
 
   const addInstances = (
     name: string,
@@ -37,7 +37,7 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     for (let index = 0; index < transforms.length; index++) {
       const entry = transforms[index];
       transform.position.set(entry[0], entry[1], entry[2]);
-      transform.rotation.set(entry[3] ?? 0, entry[4] ?? 0, entry[5] ?? 0);
+      transform.rotation.set(0, 0, entry[3] ?? 0);
       transform.updateMatrix();
       instances.setMatrixAt(index, transform.matrix);
     }
@@ -151,9 +151,9 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   addBox('tool-board-face', [2.82, 1.28, 0.055], [0, 5.38, -5.31], walnutLight, false);
   const toolXs = Array.from({ length: 7 }, (_, index) => -1.12 + index * 0.37);
   const brassToolTransforms = toolXs.filter((_, index) => index % 2 === 0)
-    .map((x) => ([x, 5.43, -5.19, 0, 0, 0.08] as const));
+    .map((x) => ([x, 5.43, -5.19, 0.08] as const));
   const steelToolTransforms = toolXs.filter((_, index) => index % 2 === 1)
-    .map((x) => ([x, 5.43, -5.19, 0, 0, -0.08] as const));
+    .map((x) => ([x, 5.43, -5.19, -0.08] as const));
   addInstances('tool-board-brass-shafts', new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), brass, brassToolTransforms, false);
   addInstances('tool-board-steel-shafts', new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), darkSteel, steelToolTransforms, false);
   addInstances('tool-board-handles', new THREE.CylinderGeometry(0.065, 0.052, 0.25, 10), walnutDark,
@@ -164,11 +164,13 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   // Twin inspection lamps with articulated-looking stems and warm diffusers.
   const lampXs = [-3.65, 3.65];
   addInstances('inspection-lamp-stems', new THREE.CylinderGeometry(0.045, 0.055, 1.0, 12), darkSteel,
-    lampXs.map((x) => [x, 4.75, -2.25, 0, 0, x < 0 ? -0.12 : 0.12] as const));
+    lampXs.map((x) => [x, 4.75, -2.25, x < 0 ? -0.12 : 0.12] as const));
   addInstances('inspection-lamp-shades', new THREE.CylinderGeometry(0.48, 0.29, 0.2, 32, 1, true), brass,
     lampXs.map((x) => [x, 4.22, -2.25] as const));
-  addInstances('inspection-lamp-diffusers', new THREE.CircleGeometry(0.29, 24), warmGlass,
-    lampXs.map((x) => [x, 4.115, -2.25, -Math.PI / 2] as const), false);
+  const diffuserGeometry = new THREE.CircleGeometry(0.29, 24);
+  diffuserGeometry.rotateX(-Math.PI / 2);
+  addInstances('inspection-lamp-diffusers', diffuserGeometry, warmGlass,
+    lampXs.map((x) => [x, 4.115, -2.25] as const), false);
   for (const x of lampXs) {
     const lamp = new THREE.PointLight('#e8bd78', constrainedDevice ? 0.38 : 0.58, 5.5, 2);
     lamp.name = `inspection-lamp-light-${x < 0 ? -1 : 1}`;
