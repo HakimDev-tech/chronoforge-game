@@ -12,7 +12,7 @@ export function calculateGearTrainAngularSpeeds(
   members: readonly GearTrainMemberState[],
   driverSpeed: number,
 ): Array<number | undefined> {
-  const speeds: Array<number | undefined> = new Array(members.length);
+  const speeds: Array<number | undefined> = Array.from({ length: members.length }, () => undefined);
   if (members.length === 0) return speeds;
   speeds[0] = driverSpeed;
 
