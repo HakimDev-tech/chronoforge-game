@@ -28,7 +28,7 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     geometry: THREE.BufferGeometry,
     material: THREE.Material,
     transforms: readonly InstanceTransform[],
-    castShadow = true,
+    castShadow = !constrainedDevice,
   ): THREE.InstancedMesh => {
     const instances = new THREE.InstancedMesh(geometry, material, transforms.length);
     instances.name = name;
@@ -42,7 +42,7 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
       instances.setMatrixAt(index, transform.matrix);
     }
     instances.instanceMatrix.needsUpdate = true;
-    instances.castShadow = castShadow && !constrainedDevice;
+    instances.castShadow = castShadow;
     instances.receiveShadow = !constrainedDevice;
     root.add(instances);
     return instances;
@@ -53,7 +53,7 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     size: [number, number, number],
     material: THREE.Material,
     transforms: readonly InstanceTransform[],
-    castShadow = true,
+    castShadow = !constrainedDevice,
   ): THREE.InstancedMesh => addInstances(name, new THREE.BoxGeometry(...size), material, transforms, castShadow);
 
   const addBox = (
@@ -61,12 +61,12 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     size: [number, number, number],
     position: [number, number, number],
     material: THREE.Material,
-    castShadow = true,
+    castShadow = !constrainedDevice,
   ): THREE.Mesh => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
     mesh.name = name;
     mesh.position.set(...position);
-    mesh.castShadow = castShadow && !constrainedDevice;
+    mesh.castShadow = castShadow;
     mesh.receiveShadow = !constrainedDevice;
     root.add(mesh);
     return mesh;
@@ -86,11 +86,11 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
 
   // Recessed wall panels provide scale and a clear visual frame for the bench.
   const panelXs = [-5.45, -3.65, 3.65, 5.45];
-  addInstancedBoxes('wall-panel-shadows', [1.38, 2.65, 0.055], walnutDark,
+  addInstancedBoxes('panel-shadows', [1.38, 2.65, 0.055], walnutDark,
     panelXs.map((x) => [x, 3.75, -5.43] as const), false);
-  addInstancedBoxes('wall-panel-insets', [1.24, 2.48, 0.035], walnutLight,
+  addInstancedBoxes('panel-insets', [1.24, 2.48, 0.035], walnutLight,
     panelXs.map((x) => [x, 3.75, -5.385] as const), false);
-  addInstancedBoxes('wall-panel-rails', [1.42, 0.065, 0.08], brass,
+  addInstancedBoxes('panel-rails', [1.42, 0.065, 0.08], brass,
     panelXs.flatMap((x) => [
       [x, 5.04, -5.32] as const,
       [x, 2.46, -5.32] as const,
@@ -101,11 +101,11 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   addBox('central-cabinet-back', [3.1, 2.25, 0.16], [0, 3.55, -5.31], walnutDark, false);
   addBox('central-cabinet-top', [3.28, 0.13, 0.62], [0, 4.72, -5.02], walnutLight);
   addBox('central-cabinet-bottom', [3.28, 0.13, 0.62], [0, 2.38, -5.02], walnutLight);
-  addInstancedBoxes('cabinet-uprights', [0.12, 2.42, 0.62], walnutLight,
+  addInstancedBoxes('uprights', [0.12, 2.42, 0.62], walnutLight,
     [-1.58, 0, 1.58].map((x) => [x, 3.55, -5.02] as const));
-  addInstancedBoxes('cabinet-shelves', [3.18, 0.11, 0.64], walnutLight,
+  addInstancedBoxes('shelves', [3.18, 0.11, 0.64], walnutLight,
     [3.12, 3.88].map((y) => [0, y, -5.0] as const));
-  addInstancedBoxes('cabinet-shelf-lips', [3.18, 0.055, 0.055], brass,
+  addInstancedBoxes('shelf-lips', [3.18, 0.055, 0.055], brass,
     [3.12, 3.88].map((y) => [0, y - 0.015, -4.67] as const), false);
 
   // Storage boxes and archival drawers, with restrained brass hardware.
@@ -118,11 +118,11 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     }
   }
   addInstancedBoxes('archive-cases', [0.78, 0.46, 0.38], walnutDark, archivePositions);
-  addInstancedBoxes('archive-case-faces', [0.68, 0.34, 0.025], walnutLight,
+  addInstancedBoxes('archive-faces', [0.68, 0.34, 0.025], walnutLight,
     archivePositions.map(([x, y]) => [x, y, -4.615] as const), false);
   addInstancedBoxes('archive-labels', [0.23, 0.075, 0.018], brass,
     archivePositions.map(([x, y]) => [x, y + 0.04, -4.594] as const), false);
-  addInstances('archive-pulls', new THREE.SphereGeometry(0.035, 10, 8), brassHighlight,
+  addInstances('archive-knobs', new THREE.SphereGeometry(0.035, 10, 8), brassHighlight,
     archivePositions.map(([x, y]) => [x, y - 0.1, -4.57] as const));
 
   // Side cabinets create the impression of a working specialist's atelier.
@@ -140,10 +140,10 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
       sideDrawerPositions.push([x, y, -4.44]);
     }
   }
-  addInstancedBoxes('side-cabinet-drawers', [1.35, 0.48, 0.08], walnutLight, sideDrawerPositions);
-  addInstancedBoxes('side-cabinet-drawer-plates', [0.34, 0.12, 0.025], brass,
+  addInstancedBoxes('drawers', [1.35, 0.48, 0.08], walnutLight, sideDrawerPositions);
+  addInstancedBoxes('drawer-plates', [0.34, 0.12, 0.025], brass,
     sideDrawerPositions.map(([x, y]) => [x, y + 0.04, -4.39] as const), false);
-  addInstances('side-cabinet-drawer-knobs', new THREE.SphereGeometry(0.055, 12, 8), brassHighlight,
+  addInstances('drawer-knobs', new THREE.SphereGeometry(0.055, 12, 8), brassHighlight,
     sideDrawerPositions.map(([x, y]) => [x, y - 0.09, -4.35] as const));
 
   // Precision tool board, mounted above the central work area.
@@ -154,22 +154,22 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     .map((x) => ([x, 5.43, -5.19, 0.08] as const));
   const steelToolTransforms = toolXs.filter((_, index) => index % 2 === 1)
     .map((x) => ([x, 5.43, -5.19, -0.08] as const));
-  addInstances('tool-board-brass-shafts', new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), brass, brassToolTransforms, false);
-  addInstances('tool-board-steel-shafts', new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), darkSteel, steelToolTransforms, false);
-  addInstances('tool-board-handles', new THREE.CylinderGeometry(0.065, 0.052, 0.25, 10), walnutDark,
+  addInstances('brass-tools', new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), brass, brassToolTransforms, false);
+  addInstances('steel-tools', new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), darkSteel, steelToolTransforms, false);
+  addInstances('tool-handles', new THREE.CylinderGeometry(0.065, 0.052, 0.25, 10), walnutDark,
     toolXs.map((x) => [x, 5.91, -5.18] as const), false);
-  addInstances('tool-board-hooks', new THREE.TorusGeometry(0.07, 0.012, 6, 12, Math.PI), brass,
+  addInstances('tool-hooks', new THREE.TorusGeometry(0.07, 0.012, 6, 12, Math.PI), brass,
     toolXs.map((x) => [x, 5.0, -5.18] as const), false);
 
   // Twin inspection lamps with articulated-looking stems and warm diffusers.
   const lampXs = [-3.65, 3.65];
-  addInstances('inspection-lamp-stems', new THREE.CylinderGeometry(0.045, 0.055, 1.0, 12), darkSteel,
+  addInstances('lamp-stems', new THREE.CylinderGeometry(0.045, 0.055, 1.0, 12), darkSteel,
     lampXs.map((x) => [x, 4.75, -2.25, x < 0 ? -0.12 : 0.12] as const));
-  addInstances('inspection-lamp-shades', new THREE.CylinderGeometry(0.48, 0.29, 0.2, 32, 1, true), brass,
+  addInstances('lamp-shades', new THREE.CylinderGeometry(0.48, 0.29, 0.2, 32, 1, true), brass,
     lampXs.map((x) => [x, 4.22, -2.25] as const));
   const diffuserGeometry = new THREE.CircleGeometry(0.29, 24);
   diffuserGeometry.rotateX(-Math.PI / 2);
-  addInstances('inspection-lamp-diffusers', diffuserGeometry, warmGlass,
+  addInstances('lamp-diffusers', diffuserGeometry, warmGlass,
     lampXs.map((x) => [x, 4.115, -2.25] as const), false);
   for (const x of lampXs) {
     const lamp = new THREE.PointLight('#e8bd78', constrainedDevice ? 0.38 : 0.58, 5.5, 2);
@@ -186,9 +186,9 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   addBox('left-window-sill', [0.42, 0.12, 2.7], [-6.94, 2.37, -2.9], walnutLight);
 
   // Small framed architectural details; no animation or per-frame allocations.
-  addInstancedBoxes('corner-pilasters', [0.2, 6.25, 0.22], walnutDark,
+  addInstancedBoxes('pilasters', [0.2, 6.25, 0.22], walnutDark,
     [-6.7, 6.7].map((x) => [x, 3.2, -5.34] as const), false);
-  addInstancedBoxes('corner-capitals', [0.34, 0.16, 0.3], brass,
+  addInstancedBoxes('capitals', [0.34, 0.16, 0.3], brass,
     [-6.7, 6.7].map((x) => [x, 6.18, -5.3] as const), false);
 
   return root;
