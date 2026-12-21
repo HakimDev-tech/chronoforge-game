@@ -46,9 +46,17 @@ for (const [index, asset] of (manifest.assets ?? []).entries()) {
   }
 
   try {
-    const [glbStat, metadataStat] = await Promise.all([stat(glbPath), stat(metadataPath)]);
+    const [glbStat, metadataStat, glbBuffer] = await Promise.all([
+      stat(glbPath),
+      stat(metadataPath),
+      readFile(glbPath),
+    ]);
     if (glbStat.size <= 0 || glbStat.size > manifest.defaultBudget.maxFileBytes) errors.push(`${label}: GLB file size exceeds budget or is empty.`);
     if (metadataStat.size <= 0) errors.push(`${label}: metadata sidecar is empty.`);
+    if (glbBuffer.length < 12 || glbBuffer.toString('ascii', 0, 4) !== 'glTF'
+      || glbBuffer.readUInt32LE(4) !== 2 || glbBuffer.readUInt32LE(8) !== glbBuffer.length) {
+      errors.push(`${label}: exported file is not a valid GLB 2.0 binary container.`);
+    }
     const metadata = JSON.parse(await readFile(metadataPath, 'utf8'));
     if (metadata.assetId !== asset.assetId) errors.push(`${label}: metadata assetId mismatch.`);
     if (!Number.isInteger(metadata.triangleCount) || metadata.triangleCount > manifest.defaultBudget.maxTriangles) errors.push(`${label}: triangle budget exceeded or missing.`);
