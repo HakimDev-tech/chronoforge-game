@@ -46,6 +46,7 @@ function createFixture(overrides = {}) {
       status: 'authored',
       glb: 'assets/compass.glb',
       metadataFile: 'assets/compass.asset.json',
+      expectedComponentIds: ['case', 'gear-01'],
       expectedPivotIds: ['pivot-01'],
       provenance: {
         source: 'original-authored',
@@ -84,6 +85,28 @@ test('asset validator rejects duplicate or malformed component IDs', () => {
     } finally {
       rmSync(fixture.root, { recursive: true, force: true });
     }
+  }
+});
+
+test('asset validator requires exact component parity with the manifest', () => {
+  const fixture = createFixture({ metadata: { componentIds: ['case', 'gear-01', 'unregistered-wheel'] } });
+  try {
+    const result = validate(fixture.root);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /exported component ids must exactly match the manifest contract/);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('asset validator rejects malformed expected component contracts', () => {
+  const fixture = createFixture({ asset: { expectedComponentIds: ['Case', 'Case'] } });
+  try {
+    const result = validate(fixture.root);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /expectedComponentIds must contain unique canonical stable IDs/);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
   }
 });
 
