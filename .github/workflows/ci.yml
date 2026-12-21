@@ -75,6 +75,8 @@ jobs:
           if (gzipTotal > budgets.totalGzip) violations.push('Total gzip exceeds 180 KiB');
           if (brotliTotal > budgets.totalBrotli) violations.push('Total Brotli exceeds 150 KiB');
           if (vendor.gzip > budgets.vendorGzip) violations.push('Three.js vendor gzip exceeds 145 KiB');
+          if (violations.length) throw new Error('Bundle budget exceeded: ' + violations.join('; '));
+
           const kib = (value) => (value / 1024).toFixed(1) + ' KiB';
           const lines = [
             '# CHRONOFORGE — Production bundle report',
@@ -92,7 +94,6 @@ jobs:
           await writeFile('bundle-report.md', report);
           await writeFile(process.env.GITHUB_STEP_SUMMARY, report, { flag: 'a' });
           console.log(report);
-          if (violations.length) throw new Error('Bundle budget exceeded: ' + violations.join('; '));
           NODE
       - name: Upload bundle report
         uses: actions/upload-artifact@v4
