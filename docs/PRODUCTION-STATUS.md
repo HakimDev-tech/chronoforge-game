@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49 intégrée ; audit des ressources InstancedMesh en correction**  
-**Référence courante : main = 0ff95feef910ec75441cbd433b8b851342e416d7. CI post-fusion et déploiement Pages réussis ; vérification navigateur public non effectuée.**  
+**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49 et #50 intégrées ; cycle de vie InstancedMesh corrigé**  
+**Référence courante : main = e30676b359cf290c0a150c9e3f3045f3fbb2b80c. CI PR et push réussies ; déploiement Pages post-fusion réussi. Vérification navigateur public non effectuée.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -154,7 +154,7 @@ Le validateur a accepté les trois GLB 2.0 et sidecars avec parité exacte des c
 - **PR #49 — batching de l'atelier : FUSIONNÉE** à 0ff95feef910ec75441cbd433b8b851342e416d7. L'environnement procédural utilise 26 groupes instanciés et 14 meshes individuels, soit 40 objets rendus au lieu d'environ 135 avant regroupement. Les tests imposent au moins 20 groupes instanciés, au plus 45 objets rendus et au moins 110 instances. Cela réduit les objets/draw submissions attendus ; aucune mesure GPU frame-time dédiée n'est revendiquée.
 - **CI post-fusion PR #49** : run #50879979309, jobs build et browser-smoke PASS.
 - **Déploiement Pages** : run #50879979217, build et deploy PASS. Cela prouve le succès du workflow GitHub Pages, pas une ouverture manuelle du site en navigateur réel.
-- **Bundle JS + CSS mesuré sur main** : 708 504 octets raw, 184 293 octets gzip, 153 058 octets Brotli. Plafonds inchangés : 184 320 octets gzip et 153 600 octets Brotli ; marges respectives 27 et 542 octets. Toute modification runtime doit être mesurée et optimisée, sans relever les plafonds.
+- **Bundle JS + CSS mesuré sur main** : 708 535 octets raw, 184 309 octets gzip, 153 127 octets Brotli (rapport CI post-fusion PR #50). Plafonds inchangés : 184 320 octets gzip et 153 600 octets Brotli ; marges respectives 11 et 473 octets. Toute modification runtime doit être mesurée et optimisée, sans relever les plafonds.
 
 ### Audit de libération des ressources
 
@@ -162,8 +162,17 @@ L'inspection de ChronoforgeScene.dispose() confirme la libération des géométr
 
 **Défaut supplémentaire identifié :** le parcours de destruction traversait bien les InstancedMesh comme des meshes et libérait leurs géométries/matériaux, mais n'appelait pas InstancedMesh.dispose(). Dans Three.js r170, cet événement déclenche notamment le retrait du buffer GPU instanceMatrix via WebGLObjects. La libération de la géométrie ne remplace pas cet événement.
 
-**Correction candidate PR #50 :** appeler dispose() sur chaque InstancedMesh pendant le parcours de scène, avant la libération commune de géométries et matériaux. Un test de non-régression vérifie ce contrat ainsi que les principaux éléments du cycle de vie de la scène. Ce test est un garde-fou structurel sur la méthode de destruction ; il ne remplace pas un profilage GPU ni un test répété de montage/démontage dans un navigateur réel.
+**Correction PR #50 FUSIONNÉE** à `e30676b359cf290c0a150c9e3f3045f3fbb2b80c` : `dispose()` est appelé sur chaque `InstancedMesh` pendant le parcours de scène, avant la libération commune des géométries et matériaux. Le test structurel de non-régression couvre ce contrat ainsi que les principaux éléments du cycle de vie. Il ne remplace pas un profilage GPU ni un test répété de montage/démontage dans un navigateur réel.
 
 **État des assets :** le workflow Blender de PR #46 a prouvé l'export technique sur des fixtures synthétiques. Les trois modèles héroïques authored restent non livrés ; aucune fixture n'est présentée comme asset final.
 
 **Décision de phase :** P1 reste ouverte. Le pipeline d'export testé, les contrats et les optimisations ne suffisent pas à satisfaire le gate P1 tant que la correction du cycle de vie, la revue visuelle de l'atelier et la production des assets héroïques ne sont pas validées.
+
+
+### Validation post-fusion PR #50
+
+- CI PR sur le commit exact `3614419bd05e8fcd0f9abb7bae88c61bdba1bcc5` : build et browser-smoke PASS (run #50881729199).
+- CI push sur le commit de merge `e30676b359cf290c0a150c9e3f3045f3fbb2b80c` : le workflow #50881715790 s'est terminé avec succès.
+- CI post-fusion #50882367142 : build PASS ; browser-smoke toujours en cours lors de cette mise à jour documentaire. Le browser-smoke push du commit PR est vert ; le run post-merge reste suivi séparément.
+- GitHub Pages #50882367133 : build et déploiement PASS.
+- Bundle : 708 535 raw / 184 309 gzip / 153 127 Brotli. Marges : 11 octets gzip et 473 octets Brotli. Aucune augmentation du plafond n'est acceptable ; le prochain changement runtime doit être une optimisation nette ou rester sous les plafonds avec marge de sécurité.
