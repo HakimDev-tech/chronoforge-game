@@ -870,8 +870,9 @@ export class ChronoforgeScene {
         this.dynamicGroup.add(ringPivot);
         this.pivots.push({ mesh: pivotJewel, dropMesh: pivotJewel, oiled: false });
         this.alignmentRings.push(ring);
-        this.bindAstrolabe(`ring-pivot-0${index + 1}`, ringPivot);
-        this.bindAstrolabe(`ring-0${index + 1}`, ring);
+        const suffix = `0${index + 1}`;
+        this.bindAstrolabe(`ring-pivot-${suffix}`, ringPivot);
+        this.bindAstrolabe(`ring-${suffix}`, ring);
       });
     }
 
