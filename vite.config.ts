@@ -5,12 +5,12 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'dist',
+    target: 'es2022',
     assetsInlineLimit: 2048,
     sourcemap: false,
     rollupOptions: {
       output: {
-        // Isolate the Three.js runtime so portal browsers can cache it independently
-        // from the frequently updated game code.
+        // Keep Three.js isolated for browser cache reuse.
         manualChunks: {
           'three-vendor': ['three'],
         },
