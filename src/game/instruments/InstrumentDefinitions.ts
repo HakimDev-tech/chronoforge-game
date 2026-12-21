@@ -75,24 +75,23 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
   }
 
   if (kind === 'astrolabe') {
-    components.push(
-      { id: 'ring-pivot-01', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'ring-01', kind: 'ring', parentId: 'ring-pivot-01', pivotId: 'ring-pivot-01', removable: true },
-      { id: 'ring-pivot-02', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'ring-02', kind: 'ring', parentId: 'ring-pivot-02', pivotId: 'ring-pivot-02', removable: true },
-      { id: 'ring-pivot-03', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'ring-03', kind: 'ring', parentId: 'ring-pivot-03', pivotId: 'ring-pivot-03', removable: true },
-    );
-    constraints.push(
-      { id: 'ring-axis-01', kind: 'coaxial', componentIds: ['ring-01', 'ring-pivot-01'], axis: AXIS_Y },
-      { id: 'ring-axis-02', kind: 'coaxial', componentIds: ['ring-02', 'ring-pivot-02'], axis: AXIS_Y },
-      { id: 'ring-axis-03', kind: 'coaxial', componentIds: ['ring-03', 'ring-pivot-03'], axis: AXIS_Y },
-    );
+    const ringIds: string[] = [];
+    for (let index = 1; index <= 3; index += 1) {
+      const suffix = `0${index}`;
+      const pivotId = `ring-pivot-${suffix}`;
+      const ringId = `ring-${suffix}`;
+      ringIds.push(ringId);
+      components.push(
+        { id: pivotId, kind: 'pivot', parentId: 'plate', removable: false },
+        { id: ringId, kind: 'ring', parentId: pivotId, pivotId, removable: true },
+      );
+      constraints.push({ id: `ring-axis-${suffix}`, kind: 'coaxial', componentIds: [ringId, pivotId], axis: AXIS_Y });
+    }
     operations.push(
-      { id: 'astrolabe-realign-concentric-axis', kind: 'calibrate', targetComponentIds: ['ring-01', 'ring-02', 'ring-03'] },
-      { id: 'astrolabe-calibrate-rings', kind: 'calibrate', targetComponentIds: ['ring-01', 'ring-02', 'ring-03'] },
-      { id: 'astrolabe-clean-ring-track', kind: 'clean', targetComponentIds: ['ring-01', 'ring-02', 'ring-03'], toolId: 'brush' },
-      { id: 'astrolabe-lubricate-ring-bearing', kind: 'lubricate', targetComponentIds: ['ring-01', 'ring-02', 'ring-03'], toolId: 'oil' },
+      { id: 'astrolabe-realign-concentric-axis', kind: 'calibrate', targetComponentIds: ringIds },
+      { id: 'astrolabe-calibrate-rings', kind: 'calibrate', targetComponentIds: ringIds },
+      { id: 'astrolabe-clean-ring-track', kind: 'clean', targetComponentIds: ringIds, toolId: 'brush' },
+      { id: 'astrolabe-lubricate-ring-bearing', kind: 'lubricate', targetComponentIds: ringIds, toolId: 'oil' },
     );
   }
 
