@@ -9,9 +9,10 @@ export class AudioFoley {
   private muted = false;
   private lastScrubTime = 0;
   private unavailable = false;
+  private disposed = false;
 
   public unlock(): void {
-    if (this.unavailable) return;
+    if (this.unavailable || this.disposed) return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext
         ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -34,6 +35,19 @@ export class AudioFoley {
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch((error: unknown) => {
         console.warn('CHRONOFORGE audio context could not resume; gameplay will continue.', error);
+      });
+    }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    const context = this.ctx;
+    this.ctx = null;
+    this.noiseBuffer = null;
+    if (context && context.state !== 'closed') {
+      void context.close().catch((error: unknown) => {
+        console.warn('CHRONOFORGE audio context could not close cleanly.', error);
       });
     }
   }
