@@ -114,7 +114,7 @@ def main():
         objects[pivot_id] = pivot
 
     for component_id in component_ids:
-        if component_id in {"root", "case", "plate"} or component_id in pivots:
+        if component_id in {"root", "case", "plate"} or component_id in pivot_ids:
             continue
         create_component(component_id)
 
