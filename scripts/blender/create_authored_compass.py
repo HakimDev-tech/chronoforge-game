@@ -74,6 +74,22 @@ def add_box(parts, name, dimensions, location, mat, bevel=0.0):
     return obj
 
 
+def add_text_marker(parts, label, size, location, mat):
+    bpy.ops.object.text_add(location=location)
+    obj = bpy.context.object
+    obj.data.body = label
+    obj.data.align_x = "CENTER"
+    obj.data.align_y = "CENTER"
+    obj.data.size = size
+    obj.data.extrude = 0.0015
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.object
+    obj.name = f"Cardinal {label}"
+    obj.data.materials.append(mat)
+    parts.append(obj)
+    return obj
+
+
 def add_gear(parts, name, teeth, outer_radius, inner_radius, thickness, mat):
     # Closed annular gear profile: tooth tips/roots on the outer contour,
     # a clean central bore, and proper side walls.
@@ -188,11 +204,24 @@ def main():
     add_cylinder(plate_parts, "Movement plate", 0.91, 0.085, (0, 0, 0.405), dark, bevel=0.018)
     add_cylinder(plate_parts, "Enamel dial bed", 0.865, 0.025, (0, 0, 0.46), enamel, bevel=0.01)
     add_torus(plate_parts, "Inner chapter ring", 0.79, 0.012, (0, 0, 0.48), brass)
-    for index in range(12):
-        angle = math.tau * index / 12
-        x, y = math.cos(angle) * 0.72, math.sin(angle) * 0.72
-        add_cylinder(plate_parts, f"Dial index {index:02d}", 0.022, 0.018,
-                     (x, y, 0.49), bright_brass, vertices=12)
+    # Fine minute track with stronger five-minute divisions.
+    for index in range(60):
+        angle = math.tau * index / 60
+        major = index % 5 == 0
+        radius = 0.735
+        length = 0.052 if major else 0.026
+        x, y = math.cos(angle) * radius, math.sin(angle) * radius
+        tick = add_box(plate_parts, f"Dial graduation {index:02d}",
+                       (length, 0.009 if major else 0.006, 0.012),
+                       (x, y, 0.49), bright_brass if major else brass, bevel=0.002)
+        tick.rotation_euler[2] = angle
+    for label, location, mat in [
+        ("N", (0, 0.615, 0.505), ruby),
+        ("E", (0.615, 0, 0.505), steel),
+        ("S", (0, -0.615, 0.505), steel),
+        ("W", (-0.615, 0, 0.505), steel),
+    ]:
+        add_text_marker(plate_parts, label, 0.105, location, mat)
     for index in range(6):
         angle = math.tau * index / 6
         x, y = math.cos(angle) * 0.83, math.sin(angle) * 0.83
@@ -229,25 +258,6 @@ def main():
     add_cylinder(needle_parts, "Jewel cap", 0.035, 0.02, (0, 0, 0.06), ruby, vertices=32, bevel=0.004)
     needle = join_component("needle", needle_parts, needle_pivot, collection)
     needle.location = (0, 0, 0)
-
-    # A restrained engraved cardinal rose, built as physical brass markers.
-    rose_parts = []
-    for index in range(8):
-        angle = math.tau * index / 8
-        length = 0.105 if index % 2 == 0 else 0.07
-        x, y = math.cos(angle) * 0.58, math.sin(angle) * 0.58
-        marker = add_box(rose_parts, f"Rose marker {index}", (0.018, length, 0.012),
-                         (x, y, 0.505), bright_brass, bevel=0.003)
-        marker.rotation_euler[2] = angle
-    # The rose belongs to the plate and is merged into its registered mesh.
-    bpy.ops.object.select_all(action="DESELECT")
-    plate.select_set(True)
-    for obj in rose_parts:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = plate
-    bpy.ops.object.join()
-    plate.name = "CF_COMP__plate"
-    plate["cf_component_id"] = "plate"
 
     # Parent transforms remain explicit and inspectable in the Outliner.
     bpy.context.scene.unit_settings.system = "METRIC"
