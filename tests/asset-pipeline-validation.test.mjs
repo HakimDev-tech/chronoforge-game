@@ -20,7 +20,7 @@ function createFixture(overrides = {}) {
     blenderVersion: '4.3.0',
     source: 'original-authored',
     rights: 'project-owned',
-    componentIds: ['case', 'gear-01'],
+    componentIds: ['root', 'case', 'pivot-01', 'gear-01'],
     pivotIds: ['pivot-01'],
     triangleCount: 1200,
     materialCount: 3,
@@ -46,7 +46,7 @@ function createFixture(overrides = {}) {
       status: 'authored',
       glb: 'assets/compass.glb',
       metadataFile: 'assets/compass.asset.json',
-      expectedComponentIds: ['case', 'gear-01'],
+      expectedComponentIds: ['root', 'case', 'pivot-01', 'gear-01'],
       expectedPivotIds: ['pivot-01'],
       provenance: {
         source: 'original-authored',
@@ -94,6 +94,17 @@ test('asset validator requires exact component parity with the manifest', () => 
     const result = validate(fixture.root);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /exported component ids must exactly match the manifest contract/);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('asset validator requires expected pivots to be components', () => {
+  const fixture = createFixture({ asset: { expectedComponentIds: ['root', 'case', 'gear-01'] } });
+  try {
+    const result = validate(fixture.root);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /every expected pivot id must also be declared as a component id/);
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
