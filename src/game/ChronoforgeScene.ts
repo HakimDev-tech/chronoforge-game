@@ -1045,7 +1045,7 @@ export class ChronoforgeScene {
       this.syncInstrumentComponentDebugData();
     } else if (kind === 'astrolabe') {
       const missing = this.instrumentComponentRegistry.getMissingComponentIds(ASTROLABE_COMPONENT_IDS);
-      if (missing.length > 0) throw new Error(`Astrolabe bindings missing: ${missing.join(', ')}`);
+      if (missing.length > 0) throw new Error(missing.join(', '));
       this.syncInstrumentComponentDebugData();
     }
 
