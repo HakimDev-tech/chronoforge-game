@@ -36,7 +36,7 @@ jobs:
           PYTHONPATH: /usr/lib/python3/dist-packages
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender python3-numpy
+          sudo apt-get install --no-install-recommends -y blender python3-numpy libegl1 libegl-mesa0 libgl1 libgbm1
           blender --version
           blender --background --python-expr "import sys, numpy; print('Blender Python:', sys.version); print('NumPy:', numpy.__version__)"
       - name: Generate and export all three instrument fixtures
@@ -86,6 +86,8 @@ jobs:
       - name: Author and export the original compass hero model
         env:
           PYTHONPATH: /usr/lib/python3/dist-packages
+          EGL_PLATFORM: surfaceless
+          LIBGL_ALWAYS_SOFTWARE: '1'
           AUTHORED_COMPASS_ROOT: ${{ runner.temp }}/authored-compass
         run: |
           mkdir -p "$AUTHORED_COMPASS_ROOT/assets/compass"
