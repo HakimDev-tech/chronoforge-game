@@ -15,6 +15,7 @@ Authoring contract:
 import argparse
 import json
 import os
+import re
 import sys
 
 import bpy
@@ -43,7 +44,7 @@ def is_descendant_of_root(obj, root):
 
 
 def require_stable_id(value, label):
-    if not isinstance(value, str) or not __import__("re").fullmatch(r"[a-z][a-z0-9-]*", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", value):
         raise RuntimeError(f"{label} must be a canonical kebab-case stable ID")
     return value
 
