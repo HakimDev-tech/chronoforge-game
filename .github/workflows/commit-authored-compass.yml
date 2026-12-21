@@ -48,7 +48,7 @@ jobs:
           cp "$GLB" public/assets/compass/compass.glb
           cp "$META" assets/compass/compass.asset.json
           cp "$MANIFEST" assets/manifest.json
-          test -s assets/compass/compass.glb
+          test -s public/assets/compass/compass.glb
           test -s assets/compass/compass.asset.json
           node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('assets/manifest.json','utf8')); const a=m.assets.find(x=>x.assetId==='compass'); if (!a || a.status!=='authored' || a.glb!=='public/assets/compass/compass.glb') process.exit(1);"
           echo "branch=assets/compass-hero-${SOURCE_SHA:0:8}" >> "$GITHUB_OUTPUT"
