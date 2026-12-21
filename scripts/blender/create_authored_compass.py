@@ -224,10 +224,10 @@ def main():
                        (x, y, 0.49), bright_brass if major else brass, bevel=0.002)
         tick.rotation_euler[2] = angle
     for label, location, mat in [
-        ("N", (0, 0.615, 0.505), ruby),
-        ("E", (0.615, 0, 0.505), steel),
-        ("S", (0, -0.615, 0.505), steel),
-        ("W", (-0.615, 0, 0.505), steel),
+        ("N", (0, -0.615, 0.505), ruby),
+        ("E", (-0.615, 0, 0.505), steel),
+        ("S", (0, 0.615, 0.505), steel),
+        ("W", (0.615, 0, 0.505), steel),
     ]:
         add_text_marker(plate_parts, label, 0.105, location, mat)
     for index in range(6):
@@ -260,8 +260,8 @@ def main():
     # Central needle: red north point and polished counterweight, sharing one pivot.
     needle_pivot = create_pivot("needle-pivot", (0, 0, 0.535), plate, collection)
     needle_parts = []
-    add_box(needle_parts, "North needle", (0.055, 0.56, 0.025), (0, 0.27, 0), ruby, bevel=0.018)
-    add_box(needle_parts, "South counterweight", (0.055, 0.43, 0.025), (0, -0.215, 0), steel, bevel=0.018)
+    add_box(needle_parts, "North needle", (0.055, 0.56, 0.025), (0, -0.27, 0), ruby, bevel=0.018)
+    add_box(needle_parts, "South counterweight", (0.055, 0.43, 0.025), (0, 0.215, 0), steel, bevel=0.018)
     add_cylinder(needle_parts, "Needle central collet", 0.075, 0.055, (0, 0, 0.025), bright_brass, vertices=40, bevel=0.008)
     add_cylinder(needle_parts, "Jewel cap", 0.035, 0.02, (0, 0, 0.06), ruby, vertices=32, bevel=0.004)
     needle = join_component("needle", needle_parts, needle_pivot, collection)
