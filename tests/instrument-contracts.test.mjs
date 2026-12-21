@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { validateInstrumentDefinition, assertValidInstrumentDefinition } from '../src/domain/instruments/InstrumentContracts.ts';
 import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitions.ts';
+import { COMPASS_COMPONENT_IDS } from '../src/game/instruments/CompassComponentIds.ts';
 import { POCKET_WATCH_COMPONENT_IDS } from '../src/game/instruments/PocketWatchComponentIds.ts';
 import { ASTROLABE_COMPONENT_IDS } from '../src/game/instruments/AstrolabeComponentIds.ts';
 
@@ -20,14 +21,16 @@ test('release instruments expose renderer-independent, valid contracts', () => {
   }
 });
 
-test('hero asset manifest pivot expectations match each instrument contract', () => {
+test('hero asset manifest component and pivot expectations match each instrument contract', () => {
   for (const [id, definition] of Object.entries(RELEASE_INSTRUMENTS)) {
     const asset = assetManifest.assets.find((entry) => entry.assetId === definition.id);
     assert.ok(asset, `Missing hero asset manifest entry for ${definition.id}`);
+    const contractComponentIds = definition.components.map((component) => component.id).sort();
     const contractPivotIds = definition.components
       .filter((component) => component.kind === 'pivot')
       .map((component) => component.id)
       .sort();
+    assert.deepEqual([...asset.expectedComponentIds].sort(), contractComponentIds, `${definition.id} component manifest drift`);
     assert.deepEqual([...asset.expectedPivotIds].sort(), contractPivotIds, `${definition.id} pivot manifest drift`);
   }
 });
@@ -43,6 +46,11 @@ test('bearing operations include every instrument pivot, including specialized p
     assert.deepEqual([...clean.targetComponentIds].sort(), pivotIds);
     assert.deepEqual([...lubricate.targetComponentIds].sort(), pivotIds);
   }
+});
+
+test('compass stable scene registry agrees with its renderer-independent contract', () => {
+  const contractIds = RELEASE_INSTRUMENTS.compass.components.map((component) => component.id).sort();
+  assert.deepEqual([...COMPASS_COMPONENT_IDS].sort(), contractIds);
 });
 
 test('pocket-watch contract and stable scene registry agree on every mechanical component', () => {
