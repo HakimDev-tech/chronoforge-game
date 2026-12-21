@@ -2305,7 +2305,7 @@ export class ChronoforgeScene {
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
-      if (mesh.isInstancedMesh) (mesh as THREE.InstancedMesh).dispose();
+      if ((mesh as THREE.InstancedMesh).isInstancedMesh) (mesh as THREE.InstancedMesh).dispose();
       geometries.add(mesh.geometry);
       const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const material of list) {
