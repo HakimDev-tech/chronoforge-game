@@ -5,8 +5,7 @@ const COMPONENT_PREFIX = 'CF_COMP__';
 const PIVOT_PREFIX = 'CF_PIVOT__';
 
 const EXPECTED_PARENT_BY_ID: Readonly<Record<string, string | null>> = {
-  root: null,
-  case: 'root',
+    case: 'root',
   plate: 'case',
   'pivot-01': 'plate',
   'gear-01': 'pivot-01',
@@ -68,9 +67,13 @@ export function indexCompassHeroAsset(sceneRoot: THREE.Object3D): CompassHeroAss
 
   for (const [id, expectedParentId] of Object.entries(EXPECTED_PARENT_BY_ID)) {
     const object = get(id);
-    const expectedParent = expectedParentId === null ? null : get(expectedParentId);
-    if (object.parent !== expectedParent) {
-      throw new Error(`Compass hero node "${id}" must be parented to "${expectedParentId ?? 'scene-root'}".`);
+    const expectedParent = expectedParentId === null ? sceneRoot : get(expectedParentId);
+    if (id === 'root') {
+      if (object !== sceneRoot && object.parent !== sceneRoot) {
+        throw new Error('Compass hero root must be the supplied scene root or its direct child.');
+      }
+    } else if (object.parent !== expectedParent) {
+      throw new Error(`Compass hero node "${id}" must be parented to "${expectedParentId}".`);
     }
     if (GEOMETRY_COMPONENT_IDS.has(id) && !(object instanceof THREE.Mesh)) {
       throw new Error(`Compass hero component "${id}" must be a mesh.`);
