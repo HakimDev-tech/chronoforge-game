@@ -90,6 +90,21 @@ def main():
         if child_id in component_ids:
             parent_by_id[child_id] = pivot_id
 
+    def create_component(component_id):
+        mesh = create_cube_mesh(f"CF_MESH__{component_id}")
+        obj = bpy.data.objects.new(f"CF_COMP__{component_id}", mesh)
+        obj["cf_component_id"] = component_id
+        obj.data.materials.append(material)
+        default_parent = "plate" if "plate" in objects else "root"
+        parent_id = parent_by_id.get(component_id, default_parent)
+        obj.parent = objects.get(parent_id, root)
+        collection.objects.link(obj)
+        objects[component_id] = obj
+
+    for component_id in ("case", "plate"):
+        if component_id in component_ids:
+            create_component(component_id)
+
     for pivot_id in pivot_ids:
         pivot = bpy.data.objects.new(f"CF_PIVOT__{pivot_id}", None)
         pivot.empty_display_type = "CIRCLE"
@@ -97,18 +112,11 @@ def main():
         pivot.parent = objects.get("plate", root)
         collection.objects.link(pivot)
         objects[pivot_id] = pivot
+
     for component_id in component_ids:
-        if component_id == "root" or component_id in pivots:
+        if component_id in {"root", "case", "plate"} or component_id in pivots:
             continue
-        mesh = create_cube_mesh(f"CF_MESH__{component_id}")
-        obj = bpy.data.objects.new(f"CF_COMP__{component_id}", mesh)
-        obj["cf_component_id"] = component_id
-        obj.data.materials.append(material)
-        parent_id = parent_by_id.get(component_id, "root")
-        parent = objects.get(parent_id, root)
-        obj.parent = parent
-        collection.objects.link(obj)
-        objects[component_id] = obj
+        create_component(component_id)
 
     output = os.path.abspath(args.output)
     os.makedirs(os.path.dirname(output), exist_ok=True)
