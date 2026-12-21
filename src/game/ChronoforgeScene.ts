@@ -715,6 +715,12 @@ export class ChronoforgeScene {
     this.instrumentComponentRegistry.bind(ASTROLABE_COMPONENT_IDS, componentId, object);
   }
 
+  private assertInstrumentBindings(componentIds: readonly string[]): void {
+    const missing = this.instrumentComponentRegistry.getMissingComponentIds(componentIds);
+    if (missing.length) throw new Error(missing.join(', '));
+    this.syncInstrumentComponentDebugData();
+  }
+
   private instrumentPivotTargets(): THREE.Object3D[] {
     if (this.blueprint.kind === 'compass') return this.getCompassPivotTargets();
     if (this.blueprint.kind === 'pocket_watch') return this.getPocketWatchPivotTargets();
@@ -1036,18 +1042,12 @@ export class ChronoforgeScene {
     this.dynamicGroup.add(this.needleGroup);
     if (kind === 'compass') {
       this.bindCompassComponent('needle', this.needleGroup);
-      const missing = this.instrumentComponentRegistry.getMissingComponentIds(COMPASS_COMPONENT_IDS);
-      if (missing.length > 0) throw new Error(`Compass scene is missing stable component bindings: ${missing.join(', ')}`);
-      this.syncInstrumentComponentDebugData();
+      this.assertInstrumentBindings(COMPASS_COMPONENT_IDS);
     } else if (kind === 'pocket_watch') {
       this.bindPocketWatchComponent('watch-hands', this.needleGroup);
-      const missing = this.instrumentComponentRegistry.getMissingComponentIds(POCKET_WATCH_COMPONENT_IDS);
-      if (missing.length > 0) throw new Error(`Pocket-watch scene is missing stable component bindings: ${missing.join(', ')}`);
-      this.syncInstrumentComponentDebugData();
+      this.assertInstrumentBindings(POCKET_WATCH_COMPONENT_IDS);
     } else if (kind === 'astrolabe') {
-      const missing = this.instrumentComponentRegistry.getMissingComponentIds(ASTROLABE_COMPONENT_IDS);
-      if (missing.length > 0) throw new Error(missing.join(', '));
-      this.syncInstrumentComponentDebugData();
+      this.assertInstrumentBindings(ASTROLABE_COMPONENT_IDS);
     }
 
     const count = this.blueprint.screwCount;
