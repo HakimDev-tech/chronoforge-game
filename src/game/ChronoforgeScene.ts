@@ -848,12 +848,10 @@ export class ChronoforgeScene {
       }
     }
     if (this.blueprint.gearCount >= 4) {
-      const fourthAssembly = mountGear(new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat), -0.58, -0.68, 'train-4', 10);
-      }
+      mountGear(new THREE.Mesh(createGearGeometry(0.38, 0.09, 10, 0.08), this.brassMat), -0.58, -0.68, 'train-4', 10);
     }
     if (this.blueprint.gearCount >= 5) {
-      const fifthAssembly = mountGear(new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat), 0.95, 0.78, 'train-5', 9);
-      }
+      mountGear(new THREE.Mesh(createGearGeometry(0.31, 0.075, 9, 0.07), this.steelMat), 0.95, 0.78, 'train-5', 9);
     }
     if (this.blueprint.gearCount >= 6) {
       mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6', 8);
