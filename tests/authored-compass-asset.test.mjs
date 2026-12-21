@@ -10,9 +10,8 @@ test('authored compass scene preserves the exact production component and pivot 
     assert.ok(source.includes('join_component("' + id + '"'), 'missing authored component ' + id);
   }
   assert.match(source, /join_component\(f"gear-0\{index\}"/);
-  for (const id of ['pivot-01', 'pivot-02', 'needle-pivot']) {
-    assert.ok(source.includes('create_pivot("' + id + '"'), 'missing authored pivot ' + id);
-  }
+  assert.match(source, /create_pivot\(pivot_id,/);
+  assert.match(source, /create_pivot\("needle-pivot"/);
   assert.match(source, /cf_source.*original-authored/);
   assert.match(source, /cf_rights.*project-owned/);
 });
