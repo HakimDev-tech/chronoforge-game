@@ -44,8 +44,8 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
       instances.setMatrixAt(index, transform.matrix);
     });
     instances.instanceMatrix.needsUpdate = true;
-    instances.castShadow = castShadow;
-    instances.receiveShadow = true;
+    instances.castShadow = castShadow && !constrainedDevice;
+    instances.receiveShadow = !constrainedDevice;
     root.add(instances);
     return instances;
   };
@@ -68,8 +68,8 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
     mesh.name = name;
     mesh.position.set(...position);
-    mesh.castShadow = castShadow;
-    mesh.receiveShadow = true;
+    mesh.castShadow = castShadow && !constrainedDevice;
+    mesh.receiveShadow = !constrainedDevice;
     root.add(mesh);
     return mesh;
   };
@@ -190,14 +190,6 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
     [-6.7, 6.7].map((x) => ({ position: [x, 3.2, -5.34] })), false);
   addInstancedBoxes('corner-capitals', [0.34, 0.16, 0.3], brass,
     [-6.7, 6.7].map((x) => ({ position: [x, 6.18, -5.3] })), false);
-
-  root.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) {
-      mesh.castShadow = mesh.castShadow && !constrainedDevice;
-      mesh.receiveShadow = !constrainedDevice;
-    }
-  });
 
   return root;
 }
