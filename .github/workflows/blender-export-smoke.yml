@@ -83,6 +83,49 @@ jobs:
             test -s "assets/$asset_id/$asset_id.glb"
             test -s "assets/$asset_id/$asset_id.asset.json"
           done
+      - name: Author and export the real compass hero asset
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+          CHRONOFORGE_ASSET_OUTPUT: ${{ runner.temp }}/authored-compass
+        run: |
+          blender --background --factory-startup \
+            --python scripts/blender/create_authored_compass.py
+          blender --background "$CHRONOFORGE_ASSET_OUTPUT/compass.blend" \
+            --python scripts/blender/export_chronoforge_asset.py -- \
+            --asset-id compass \
+            --output "$RUNNER_TEMP/authored-compass/compass.glb" \
+            --metadata "$RUNNER_TEMP/authored-compass/compass.asset.json"
+      - name: Validate authored compass against the production manifest
+        env:
+          AUTHORED_COMPASS_ROOT: ${{ runner.temp }}/authored-compass-validation
+        run: |
+          mkdir -p "$AUTHORED_COMPASS_ROOT/assets/compass"
+          cp assets/manifest.json "$AUTHORED_COMPASS_ROOT/assets/manifest.json"
+          cp "$RUNNER_TEMP/authored-compass/compass.glb" "$AUTHORED_COMPASS_ROOT/assets/compass/compass.glb"
+          cp "$RUNNER_TEMP/authored-compass/compass.asset.json" "$AUTHORED_COMPASS_ROOT/assets/compass/compass.asset.json"
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          import path from 'node:path';
+          const manifestPath = path.join(process.env.AUTHORED_COMPASS_ROOT, 'assets', 'manifest.json');
+          const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+          const compass = manifest.assets.find((entry) => entry.assetId === 'compass');
+          if (!compass) throw new Error('Compass contract is missing');
+          compass.status = 'authored';
+          compass.glb = 'assets/compass/compass.glb';
+          compass.metadataFile = 'assets/compass/compass.asset.json';
+          compass.provenance.rightsStatus = 'project-owned';
+          await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+          NODE
+          cd "$AUTHORED_COMPASS_ROOT"
+          node "$GITHUB_WORKSPACE/scripts/validate-asset-manifest.mjs"
+      - name: Upload authored compass validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronoforge-authored-compass-validation
+          path: |
+            ${{ runner.temp }}/authored-compass/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Blender smoke artifacts
         uses: actions/upload-artifact@v4
         with:
