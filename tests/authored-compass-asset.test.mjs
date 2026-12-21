@@ -15,6 +15,9 @@ test('authored compass scene preserves the exact production component and pivot 
   assert.match(source, /create_pivot\("needle-pivot"/);
   assert.match(source, /range\(60\)/);
   assert.match(source, /add_text_marker\(plate_parts, label/);
+  assert.match(source, /"N", \(0, -0\.615, 0\.505\)/);
+  assert.match(source, /"E", \(-0\.615, 0, 0\.505\)/);
+  assert.match(source, /"North needle".*\(0, -0\.27, 0\)/);
   assert.match(source, /cf_source.*original-authored/);
   assert.match(source, /cf_rights.*project-owned/);
 });
