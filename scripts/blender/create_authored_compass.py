@@ -70,7 +70,6 @@ def add_box(parts, name, dimensions, location, mat, bevel=0.0):
         modifier.segments = 3
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_apply(modifier=modifier.name)
-        obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     parts.append(obj)
     return obj
 
