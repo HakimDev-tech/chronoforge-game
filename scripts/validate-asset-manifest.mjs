@@ -47,7 +47,17 @@ for (const [index, asset] of (manifest.assets ?? []).entries()) {
     if (!Number.isInteger(metadata.materialCount) || metadata.materialCount > manifest.defaultBudget.maxMaterials) errors.push(`${label}: material budget exceeded or missing.`);
     if (!Number.isInteger(metadata.textureMaxDimension) || metadata.textureMaxDimension > manifest.defaultBudget.maxTextureDimension) errors.push(`${label}: texture dimension budget exceeded or missing.`);
     if (!Number.isInteger(metadata.textureBytes) || metadata.textureBytes > manifest.defaultBudget.maxTextureBytes) errors.push(`${label}: texture byte budget exceeded or missing.`);
-    if (!Array.isArray(metadata.pivotIds) || asset.expectedPivotIds.some((id) => !metadata.pivotIds.includes(id))) errors.push(`${label}: required pivot ids are missing from metadata.`);
+    const validStableIds = (values) => Array.isArray(values)
+      && values.length > 0
+      && values.every((id) => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id))
+      && new Set(values).size === values.length;
+    if (!validStableIds(metadata.componentIds)) errors.push(`${label}: metadata must contain unique canonical componentIds.`);
+    if (!validStableIds(metadata.pivotIds)) errors.push(`${label}: metadata must contain unique canonical pivotIds.`);
+    const expectedPivots = [...asset.expectedPivotIds].sort();
+    const exportedPivots = [...(metadata.pivotIds ?? [])].sort();
+    if (JSON.stringify(exportedPivots) !== JSON.stringify(expectedPivots)) errors.push(`${label}: exported pivot ids must exactly match the manifest contract.`);
+    if (metadata.source !== asset.provenance.source) errors.push(`${label}: metadata source does not match manifest provenance.`);
+    if (metadata.rights !== asset.provenance.rightsStatus) errors.push(`${label}: metadata rights do not match manifest rights status.`);
     if (metadata.fileBytes !== glbStat.size) errors.push(`${label}: metadata fileBytes does not match the exported GLB.`);
   } catch (error) {
     errors.push(`${label}: unable to read exported asset/metadata (${error.message}).`);

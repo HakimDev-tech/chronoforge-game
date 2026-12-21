@@ -15,6 +15,7 @@ Authoring contract:
 import argparse
 import json
 import os
+import re
 import sys
 
 import bpy
@@ -29,6 +30,25 @@ def parse_args():
     return parser.parse_args(argv)
 
 
+def is_descendant_of_root(obj, root):
+    current = obj.parent
+    visited = set()
+    while current is not None:
+        if current == root:
+            return True
+        if current in visited:
+            return False
+        visited.add(current)
+        current = current.parent
+    return False
+
+
+def require_stable_id(value, label):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", value):
+        raise RuntimeError(f"{label} must be a canonical kebab-case stable ID")
+    return value
+
+
 def main():
     args = parse_args()
     collection_name = f"CF_ASSET__{args.asset_id}"
@@ -41,6 +61,9 @@ def main():
     if root is None or root not in objects or root.type != 'EMPTY':
         raise RuntimeError("Collection must contain the CF_ROOT empty")
 
+    if root.parent is not None:
+        raise RuntimeError("CF_ROOT must be the top-level parent of the asset hierarchy")
+
     source = root.get("cf_source")
     rights = root.get("cf_rights")
     if not source or not rights:
@@ -50,20 +73,28 @@ def main():
     pivots = []
     for obj in objects:
         if obj.name.startswith("CF_COMP__"):
-            component_id = obj.get("cf_component_id")
-            if obj.type != 'MESH' or not component_id:
-                raise RuntimeError(f"Invalid component object {obj.name}")
+            component_id = require_stable_id(obj.get("cf_component_id"), obj.name)
+            if obj.type != 'MESH' or obj.name != f"CF_COMP__{component_id}":
+                raise RuntimeError(f"Component name/type must match its stable ID: {obj.name}")
+            if not is_descendant_of_root(obj, root):
+                raise RuntimeError(f"Component {obj.name} must be parented under CF_ROOT")
             components.append(component_id)
         if obj.name.startswith("CF_PIVOT__"):
-            pivot_id = obj.get("cf_pivot_id")
-            if obj.type != 'EMPTY' or not pivot_id:
-                raise RuntimeError(f"Invalid pivot object {obj.name}")
+            pivot_id = require_stable_id(obj.get("cf_pivot_id"), obj.name)
+            if obj.type != 'EMPTY' or obj.name != f"CF_PIVOT__{pivot_id}":
+                raise RuntimeError(f"Pivot name/type must match its stable ID: {obj.name}")
+            if not is_descendant_of_root(obj, root):
+                raise RuntimeError(f"Pivot {obj.name} must be parented under CF_ROOT")
             pivots.append(pivot_id)
 
     if not components or len(components) != len(set(components)):
         raise RuntimeError("At least one mesh component with unique cf_component_id values is required")
     if not pivots or len(pivots) != len(set(pivots)):
         raise RuntimeError("At least one pivot empty with unique cf_pivot_id values is required")
+
+    unregistered_meshes = [obj.name for obj in objects if obj.type == 'MESH' and not obj.name.startswith("CF_COMP__")]
+    if unregistered_meshes:
+        raise RuntimeError(f"Every mesh must have a stable component ID: {', '.join(unregistered_meshes)}")
 
     mesh_objects = [obj for obj in objects if obj.type == 'MESH']
     triangle_count = 0
@@ -114,8 +145,8 @@ def main():
         "blenderVersion": bpy.app.version_string,
         "source": source,
         "rights": rights,
-        "componentIds": sorted(set(components)),
-        "pivotIds": sorted(set(pivots)),
+        "componentIds": sorted(components),
+        "pivotIds": sorted(pivots),
         "triangleCount": triangle_count,
         "materialCount": len(material_names),
         "textureMaxDimension": texture_max_dimension,
