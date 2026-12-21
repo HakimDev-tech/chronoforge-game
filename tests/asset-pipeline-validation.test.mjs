@@ -8,16 +8,24 @@ import test from 'node:test';
 
 const validatorPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/validate-asset-manifest.mjs');
 
+function createGlb(jsonText = JSON.stringify({ asset: { version: '2.0' } })) {
+  const json = Buffer.from(jsonText, 'utf8');
+  const chunkLength = Math.ceil(json.length / 4) * 4;
+  const glb = Buffer.alloc(20 + chunkLength, 0x20);
+  glb.write('glTF', 0, 'ascii');
+  glb.writeUInt32LE(2, 4);
+  glb.writeUInt32LE(glb.length, 8);
+  glb.writeUInt32LE(chunkLength, 12);
+  glb.writeUInt32LE(0x4e4f534a, 16);
+  json.copy(glb, 20);
+  return glb;
+}
+
 function createFixture(overrides = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'chronoforge-assets-'));
   const assetsDir = path.join(root, 'assets');
   mkdirSync(assetsDir, { recursive: true });
-  const glb = overrides.glb ?? Buffer.alloc(12);
-  if (!overrides.glb) {
-    glb.write('glTF', 0, 'ascii');
-    glb.writeUInt32LE(2, 4);
-    glb.writeUInt32LE(glb.length, 8);
-  }
+  const glb = overrides.glb ?? createGlb();
   writeFileSync(path.join(assetsDir, 'compass.glb'), glb);
 
   const metadata = {
@@ -81,11 +89,11 @@ test('asset validator accepts metadata matching the manifest contract', () => {
 });
 
 test('asset validator rejects malformed GLB binary containers', () => {
-  const fixture = createFixture({ glb: Buffer.from('not-a-glb') });
+  const fixture = createFixture({ glb: createGlb('not valid JSON') });
   try {
     const result = validate(fixture.root);
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /not a valid GLB 2.0 binary container/);
+    assert.match(result.stderr, /not a valid GLB 2.0 container/);
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
