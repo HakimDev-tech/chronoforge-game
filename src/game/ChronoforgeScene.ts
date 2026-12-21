@@ -847,7 +847,7 @@ export class ChronoforgeScene {
       mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6', 8);
     }
     if (kind === 'astrolabe') {
-      this.gearAssemblies.slice(0, 5).forEach((assembly, index) => {
+      this.gearAssemblies.forEach((assembly, index) => {
         const suffix = `0${index + 1}`;
         this.bindAstrolabe(`gear-${suffix}`, assembly.root);
         this.bindAstrolabe(`pivot-${suffix}`, assembly.bearing);
