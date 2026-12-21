@@ -140,6 +140,7 @@ parts = [
     primitive("torus", "case-lower-lip", (0, 0, -0.02), (1.13, 1.13, 1), GOLD, vertices=96),
     primitive("torus", "case-bezel", (0, 0, 0.025), (1.12, 1.12, 1), GOLD, vertices=96),
     primitive("torus", "case-gasket", (0, 0, 0.055), (1.045, 1.045, 1), DARK, vertices=96),
+    primitive("cylinder", "crown", (0, 1.18, -0.03), (0.12, 0.12, 0.16), BRASS, rotation=(math.pi / 2, 0, 0), vertices=32),
 ]
 case = component("case", root, parts)
 
@@ -198,19 +199,6 @@ needle.select_set(True); jewel.select_set(True)
 bpy.context.view_layer.objects.active = needle
 bpy.ops.object.join()
 needle.name = "CF_COMP__needle"
-
-# A small knurled crown at twelve o'clock gives the silhouette a recognizable instrument profile.
-crown = primitive("cylinder", "crown", (0, 1.18, -0.03), (0.12, 0.12, 0.16), BRASS, rotation=(math.pi / 2, 0, 0), vertices=32)
-crown.parent = case
-crown.location = (0, 1.18, -0.03)
-crown.name = "CF_COMP__case-detail"
-# Keep crown as part of the case component, not an unregistered mesh.
-bpy.ops.object.select_all(action="DESELECT")
-case.select_set(True); crown.select_set(True)
-bpy.context.view_layer.objects.active = case
-bpy.ops.object.join()
-case.name = "CF_COMP__case"
-case["cf_component_id"] = "case"
 
 # Apply scale on authored meshes; stable component/pivot empties remain untouched.
 for obj in list(COLLECTION.all_objects):
