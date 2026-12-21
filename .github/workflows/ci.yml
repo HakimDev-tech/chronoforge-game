@@ -85,6 +85,7 @@ jobs:
             '|---|---:|---:|---:|',
             ...rows.map((row) => '| `' + row.file + '` | ' + kib(row.raw) + ' | ' + kib(row.gzip) + ' | ' + kib(row.brotli) + ' |'),
             '| **Total JS + CSS** | **' + kib(rawTotal) + '** | **' + kib(gzipTotal) + '** | **' + kib(brotliTotal) + '** |',
+            '| **Exact bytes** | **' + rawTotal + '** | **' + gzipTotal + '** | **' + brotliTotal + '** |',
             '',
             'Sizes cover emitted JavaScript and CSS assets only; images, fonts and other static assets are excluded.',
           ];
