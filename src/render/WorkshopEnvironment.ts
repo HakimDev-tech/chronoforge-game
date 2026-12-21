@@ -31,7 +31,6 @@ export function createWorkshopEnvironment(constrainedDevice: boolean): THREE.Gro
   ): void => {
     const instances = new THREE.InstancedMesh(geometry, material, transforms.length);
     instances.name = 'workshop-static';
-    instances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     const transform = new THREE.Object3D();
     for (let index = 0; index < transforms.length; index++) {
       const entry = transforms[index];
