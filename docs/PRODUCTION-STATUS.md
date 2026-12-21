@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; pipeline d'assets et cycle de vie audio intégrés ; astrolabe en candidate**  
-**Référence : main inclut PR #43 (`0474e3d7725393e4a249191430df93bd026162d7`) ; candidate : `feat/p1-astrolabe-stable-components`**  
+**Dernière vérification : 21 décembre 2026 — P1 en cours ; contrats des trois instruments intégrés ; parité stricte des assets en candidate**  
+**Référence : main inclut PR #41 (`e62060a9b6e5d49588aa818a0a9d1e417482e7cb`) après PR #40–#43 ; candidate : PR #44 `feat/p1-asset-component-contract-parity`**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -113,3 +113,14 @@ Ces deux points ont été corrigés sur la branche candidate. Des tests vérifie
 **Migration astrolabe — candidate `feat/p1-astrolabe-stable-components` :** le contrat initial ne décrivait que deux anneaux alors que la scène en rend trois. La candidate harmonise le contrat avec les trois anneaux concentriques réellement présents, ajoute un pivot de scène stable par anneau, lie les cinq assemblages d'engrenages et leurs cinq paliers, puis vérifie la parité exacte contrat/registre. Les opérations de réalignement, calibration, nettoyage et lubrification ciblent les trois anneaux par IDs stables. Les interactions 3D existantes sont conservées ; l'E2E astrolabe vérifie désormais les 19 bindings attendus. Les modèles Blender/glTF restent planifiés.
 
 **Gate avant fusion astrolabe :** tests de contrat/registre, validation manifeste, TypeScript/build, sous-chemin, packaging HTML5, E2E desktop/mobile, parcours de réparation astrolabe et budget bundle. La candidate ne sera fusionnée qu'après succès de la CI complète.
+
+
+## 6. Vérification et progression P1 — 21 décembre 2026
+
+**PR #41 — intégration astrolabe : FUSIONNÉE** sur main par squash à `e62060a9b6e5d49588aa818a0a9d1e417482e7cb`. La candidate finale `b63eff8db326635bb534b2fc8b3e99a5fd3320cb` a passé les deux jobs CI (build et browser-smoke). Le contrat, les bindings de scène et les cibles d'interaction décrivent maintenant les cinq assemblages d'engrenages et les trois anneaux concentriques ; l'E2E vérifie 19 IDs stables. Le déploiement GitHub Pages post-merge [#50869343234](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50869343234) est terminé avec succès. Le CI post-merge [#50869342791](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50869342791) avait son build PASS et son browser-smoke encore en cours au moment de cette mise à jour. Cela ne constitue pas une validation visuelle humaine ni une validation mobile sur appareil physique.
+
+**PR #44 — parité stricte contrats/manifest/export Blender : EN COURS.** La candidate `feat/p1-asset-component-contract-parity` ajoute pour chacun des trois instruments la liste complète `expectedComponentIds` au manifeste. Le validateur refuse désormais les IDs attendus absents, dupliqués ou non canoniques et compare exactement les IDs exportés aux IDs du contrat, en plus de la parité des pivots déjà contrôlée. Les tests comparent également les trois définitions de domaine, le manifeste et les IDs de scène de la boussole, de la montre et de l'astrolabe. Le script Blender inclut explicitement le composant logique `root` et les pivots (empties) dans `componentIds`, tout en conservant leur inventaire distinct dans `pivotIds` ; cela aligne les métadonnées GLB avec le modèle de domaine où les pivots sont aussi des composants.
+
+La PR #44 ne prétend pas livrer des modèles 3D : les trois entrées du manifeste restent `planned`, aucun GLB héroïque n'est encore produit et le script n'a pas encore été exécuté dans Blender. Gate : CI complète verte, y compris tests de manifeste, contrat, TypeScript/build, budgets, packaging et browser-smoke. Aucun seuil ni assertion n'est abaissé.
+
+**État P1 global :** PR #36–#44 ont posé les contrats, les IDs stables et les premières intégrations de scène ; cela ne ferme pas P1. Le gate P1 exige encore un pipeline Blender reproductible réellement exécuté, des assets héros authored, une revue de scène/ressources et l'absence de régression mécanique. La boucle complète de restauration des trois instruments et la validation physique mobile restent des gates ultérieurs de P2/P3 et P6 respectivement.

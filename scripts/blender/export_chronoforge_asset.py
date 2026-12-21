@@ -51,7 +51,8 @@ def require_stable_id(value, label):
 
 def main():
     args = parse_args()
-    collection_name = f"CF_ASSET__{args.asset_id}"
+    asset_id = require_stable_id(args.asset_id, "asset-id")
+    collection_name = f"CF_ASSET__{asset_id}"
     collection = bpy.data.collections.get(collection_name)
     if collection is None:
         raise RuntimeError(f"Missing collection {collection_name}")
@@ -66,10 +67,11 @@ def main():
 
     source = root.get("cf_source")
     rights = root.get("cf_rights")
-    if not source or not rights:
-        raise RuntimeError("CF_ROOT must declare cf_source and cf_rights provenance")
+    if source != "original-authored" or rights != "project-owned":
+        raise RuntimeError("CF_ROOT provenance must be original-authored and project-owned")
 
-    components = []
+    # The domain contract treats the root and pivot empties as components too.
+    components = ['root']
     pivots = []
     for obj in objects:
         if obj.name.startswith("CF_COMP__"):
@@ -86,6 +88,7 @@ def main():
             if not is_descendant_of_root(obj, root):
                 raise RuntimeError(f"Pivot {obj.name} must be parented under CF_ROOT")
             pivots.append(pivot_id)
+            components.append(pivot_id)
 
     if not components or len(components) != len(set(components)):
         raise RuntimeError("At least one mesh component with unique cf_component_id values is required")
@@ -141,7 +144,7 @@ def main():
     )
 
     metadata = {
-        "assetId": args.asset_id,
+        "assetId": asset_id,
         "blenderVersion": bpy.app.version_string,
         "source": source,
         "rights": rights,
@@ -156,7 +159,7 @@ def main():
     with open(metadata_path, 'w', encoding='utf-8') as handle:
         json.dump(metadata, handle, indent=2)
         handle.write('\n')
-    print(f"Exported {args.asset_id}: {triangle_count} triangles, {len(material_names)} materials, {metadata['fileBytes']} bytes")
+    print(f"Exported {asset_id}: {triangle_count} triangles, {len(material_names)} materials, {metadata['fileBytes']} bytes")
 
 
 if __name__ == '__main__':
