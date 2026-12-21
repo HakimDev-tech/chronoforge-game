@@ -252,7 +252,6 @@ def main():
 
     # Parent transforms remain explicit and inspectable in the Outliner.
     bpy.context.scene.unit_settings.system = "METRIC"
-    bpy.context.scene.render.engine = "BLENDER_EEVEE_NEXT"
     bpy.context.scene.render.resolution_x = 900
     bpy.context.scene.render.resolution_y = 900
     bpy.context.scene.render.resolution_percentage = 100
