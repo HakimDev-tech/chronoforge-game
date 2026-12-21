@@ -362,7 +362,7 @@ export class ChronoforgeScene {
   private screwTray!: THREE.Mesh;
   private extraGears: THREE.Mesh[] = [];
   private gearAssemblies: GearAssembly[] = [];
-  private gearTrain: GearTrain | null = null;
+  private gearTrain: GearTrainAnimator | null = null;
   private replacementGear: THREE.Mesh | null = null;
   private readonly replacementGearTarget = new THREE.Vector3(0, 0, 0);
   private replacementMounted = false;
