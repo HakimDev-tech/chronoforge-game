@@ -77,11 +77,11 @@ export function createInstrumentDefinition(kind: ReleaseInstrumentId): Instrumen
   if (kind === 'astrolabe') {
     components.push(
       { id: 'ring-pivot-01', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'ring-01', kind: 'ring', parentId: 'plate', pivotId: 'ring-pivot-01', removable: true },
+      { id: 'ring-01', kind: 'ring', parentId: 'ring-pivot-01', pivotId: 'ring-pivot-01', removable: true },
       { id: 'ring-pivot-02', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'ring-02', kind: 'ring', parentId: 'plate', pivotId: 'ring-pivot-02', removable: true },
+      { id: 'ring-02', kind: 'ring', parentId: 'ring-pivot-02', pivotId: 'ring-pivot-02', removable: true },
       { id: 'ring-pivot-03', kind: 'pivot', parentId: 'plate', removable: false },
-      { id: 'ring-03', kind: 'ring', parentId: 'plate', pivotId: 'ring-pivot-03', removable: true },
+      { id: 'ring-03', kind: 'ring', parentId: 'ring-pivot-03', pivotId: 'ring-pivot-03', removable: true },
     );
     constraints.push(
       { id: 'ring-axis-01', kind: 'coaxial', componentIds: ['ring-01', 'ring-pivot-01'], axis: AXIS_Y },
