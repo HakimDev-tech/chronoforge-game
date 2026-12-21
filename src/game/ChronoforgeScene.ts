@@ -1586,9 +1586,7 @@ export class ChronoforgeScene {
       'tooth-wear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.blueprint.kind === 'astrolabe' ? this.astrolabeComponent('gear-02') : this.brokenGearMesh],
       'train-interruption': this.blueprint.kind === 'pocket_watch'
         ? ['gear-01', 'gear-02', 'gear-03'].map((id) => this.requirePocketWatchComponent(id))
-        : this.blueprint.kind === 'astrolabe'
-          ? ['gear-01', 'gear-02', 'gear-03', 'gear-04', 'gear-05'].map((id) => this.astrolabeComponent(id))
-          : this.gearAssemblies.map((assembly) => assembly.gear),
+        : this.gearAssemblies.map((assembly) => assembly.gear),
       'spring-contact': this.blueprint.kind === 'pocket_watch'
         ? [this.requirePocketWatchComponent('mainspring'), this.requirePocketWatchComponent('balance-wheel'), this.requirePocketWatchComponent('regulator-fork')]
         : [this.mainspringMesh, this.regulatorLever].filter((item): item is THREE.Mesh => item !== null),
