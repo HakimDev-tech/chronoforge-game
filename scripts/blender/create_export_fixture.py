@@ -71,26 +71,32 @@ def main():
     root["cf_rights"] = "project-owned"
     collection.objects.link(root)
 
-    pivots = {}
+    objects = {"root": root}
+    material = bpy.data.materials.new("CF_Test_Brass")
+    material.diffuse_color = (0.55, 0.32, 0.08, 1.0)
+
+    parent_by_id = {"case": "root", "plate": "case"}
+    for pivot_id in pivot_ids:
+        if pivot_id.startswith("ring-pivot-"):
+            child_id = pivot_id.replace("ring-pivot-", "ring-", 1)
+        elif pivot_id.startswith("pivot-"):
+            child_id = pivot_id.replace("pivot-", "gear-", 1)
+        else:
+            child_id = {
+                "needle-pivot": "needle",
+                "hand-pivot": "watch-hands",
+                "balance-pivot": "balance-wheel",
+            }.get(pivot_id)
+        if child_id in component_ids:
+            parent_by_id[child_id] = pivot_id
+
     for pivot_id in pivot_ids:
         pivot = bpy.data.objects.new(f"CF_PIVOT__{pivot_id}", None)
         pivot.empty_display_type = "CIRCLE"
         pivot["cf_pivot_id"] = pivot_id
-        pivot.parent = root
+        pivot.parent = objects.get("plate", root)
         collection.objects.link(pivot)
-        pivots[pivot_id] = pivot
-
-    material = bpy.data.materials.new("CF_Test_Brass")
-    material.diffuse_color = (0.55, 0.32, 0.08, 1.0)
-
-    parent_by_id = {
-        "case": "root",
-        "plate": "case",
-        "gear-01": "pivot-01",
-        "gear-02": "pivot-02",
-        "needle": "needle-pivot",
-    }
-    objects = {"root": root, **pivots}
+        objects[pivot_id] = pivot
     for component_id in component_ids:
         if component_id == "root" or component_id in pivots:
             continue
