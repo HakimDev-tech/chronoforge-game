@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: 22
       - name: Install Blender
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y blender python3-numpy
