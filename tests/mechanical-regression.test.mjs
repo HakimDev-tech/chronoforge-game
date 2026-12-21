@@ -9,9 +9,30 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, include: [], entries: [] },
   appType: 'custom',
 });
-const { GearAssembly } = await vite.ssrLoadModule('/src/game/mechanics/GearAssembly.ts');
-const { GearTrain } = await vite.ssrLoadModule('/src/game/mechanics/GearTrain.ts');
+const { GearAssembly } = await vite.ssrLoadModule('/src/render/mechanics/GearAssembly.ts');
+const { GearTrainAnimator } = await vite.ssrLoadModule('/src/render/mechanics/GearTrainAnimator.ts');
+const { calculateGearTrainAngularSpeeds } = await vite.ssrLoadModule('/src/domain/mechanics/GearTrainKinematics.ts');
 after(async () => vite.close());
+
+test('gear-train kinematics are renderer-independent and preserve serial tooth ratios', () => {
+  assert.deepEqual(
+    calculateGearTrainAngularSpeeds([
+      { teeth: 12, visible: true },
+      { teeth: 24, visible: true },
+      { teeth: 8, visible: true },
+    ], 2),
+    [2, -1, 3],
+  );
+  assert.deepEqual(
+    calculateGearTrainAngularSpeeds([
+      { teeth: 12, visible: true },
+      { teeth: 24, visible: false },
+      { teeth: 8, visible: true },
+    ], 2),
+    [2, undefined, undefined],
+  );
+  assert.deepEqual(calculateGearTrainAngularSpeeds([], 2), []);
+});
 
 test('gear assemblies keep gears physically attached to their pivot frame', () => {
   const bearingMaterial = new THREE.MeshStandardMaterial({ color: '#aa3344' });
@@ -55,7 +76,7 @@ test('replacement gear remains mounted and transmits the expected tooth ratio', 
   assert.equal(driven.gear, replacement);
   assert.deepEqual(replacement.position.toArray(), original.position.toArray());
   assert.deepEqual(replacement.rotation.toArray(), original.rotation.toArray());
-  new GearTrain([driver, driven]).step(1, 2);
+  new GearTrainAnimator([driver, driven]).step(1, 2);
   assert.ok(Math.abs(driver.gear.rotation.y - 2) < 1e-9);
   assert.ok(Math.abs(driven.gear.rotation.y + 1) < 1e-9);
   assert.equal(replacement.parent, driven.root);
