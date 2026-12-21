@@ -49,6 +49,17 @@ def require_stable_id(value, label):
     return value
 
 
+def ensure_gltf_exporter():
+    if hasattr(bpy.ops.export_scene, "gltf"):
+        return
+    try:
+        bpy.ops.preferences.addon_enable(module="io_scene_gltf2")
+    except Exception as error:
+        raise RuntimeError("Blender's glTF 2.0 exporter add-on could not be enabled") from error
+    if not hasattr(bpy.ops.export_scene, "gltf"):
+        raise RuntimeError("Blender's glTF 2.0 export operator is unavailable")
+
+
 def main():
     args = parse_args()
     asset_id = require_stable_id(args.asset_id, "asset-id")
@@ -129,6 +140,7 @@ def main():
     os.makedirs(os.path.dirname(output), exist_ok=True)
     os.makedirs(os.path.dirname(metadata_path), exist_ok=True)
 
+    ensure_gltf_exporter()
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects:
         obj.select_set(True)
