@@ -6,6 +6,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     target: 'es2022',
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        passes: 2,
+      },
+      mangle: true,
+      format: {
+        comments: false,
+      },
+    },
     assetsInlineLimit: 2048,
     sourcemap: false,
     rollupOptions: {
