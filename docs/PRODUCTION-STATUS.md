@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49 et #50 intégrées ; cycle de vie InstancedMesh corrigé**  
-**Référence courante : main = e30676b359cf290c0a150c9e3f3045f3fbb2b80c. CI PR et push réussies ; déploiement Pages post-fusion réussi. Vérification navigateur public non effectuée.**  
+**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49, #50 et #51 intégrées ; premier modèle héroïque compass généré et validé en CI, intégration runtime encore ouverte**  
+**Référence courante : main = 83784c6cab1e19556b344be4c3594cc9fdaa9281. CI post-fusion #50883290892 et déploiement Pages #50883290906 réussis. Vérification navigateur public non effectuée.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -11,7 +11,7 @@
 | Systèmes mécaniques | Partiellement validés | Préserver engrenages/pivots/transmission et vérifier les parcours |
 | Diagnostic/restauration | Présents, profondeur à valider | Tests de bout en bout et variété joueur encore requis |
 | Atelier commercial | Non validé | PR #30 ajoute une première fondation procédurale, pas un environnement final |
-| Assets héroïques authored | Non validés | Pipeline Blender/glTF et trois modèles restent à produire |
+| Assets héroïques authored | Compass prototype généré en CI ; non intégré | Montre et astrolabe restent à produire ; le GLB compass attend sa PR d'asset et son intégration runtime |
 | Trois expériences distinctes | Non validées comme parcours complets | Boussole, montre, astrolabe doivent être testées séparément |
 | Campagne/progression commerciale | Non validée | 9–12 commandes cible roadmap |
 | Audio/présentation finale | Non validés | Inspection et revue réelle nécessaires |
@@ -176,3 +176,25 @@ L'inspection de ChronoforgeScene.dispose() confirme la libération des géométr
 - CI post-fusion #50882367142 : build PASS ; browser-smoke toujours en cours lors de cette mise à jour documentaire. Le browser-smoke push du commit PR est vert ; le run post-merge reste suivi séparément.
 - GitHub Pages #50882367133 : build et déploiement PASS.
 - Bundle : 708 535 raw / 184 309 gzip / 153 127 Brotli. Marges : 11 octets gzip et 473 octets Brotli. Aucune augmentation du plafond n'est acceptable ; le prochain changement runtime doit être une optimisation nette ou rester sous les plafonds avec marge de sécurité.
+
+
+## 10. Réconciliation PR #51 et premier asset héroïque authored
+
+**PR #51 — réconciliation du cycle de vie InstancedMesh : FUSIONNÉE** sur main à `83784c6cab1e19556b344be4c3594cc9fdaa9281`. La CI post-fusion [#50883290892](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50883290892) et le déploiement GitHub Pages [#50883290906](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50883290906) sont terminés avec succès. La documentation précédente n'avait pas correctement actualisé son en-tête ; cette section réconcilie l'état réel.
+
+**PR #53 — authoring du premier compass hero : candidate en cours.** La branche `feat/compass-authored-hero-model` ajoute :
+- `scripts/blender/author_compass_hero.py` : scène Blender originale et éditable, avec boîtier, lunette, cadran émaillé, 60 graduations, marqueurs cardinaux, deux engrenages, aiguille et pivot central.
+- IDs stables : 5 composants mesh (`case`, `plate`, `gear-01`, `gear-02`, `needle`) et 3 pivots (`pivot-01`, `pivot-02`, `needle-pivot`), plus le nœud racine.
+- Assertions exécutées dans Blender : hiérarchie des composants/pivots, présence des cinq meshes, au moins 500 triangles, cinq matériaux de projet et entraxe des engrenages égal à la somme des rayons primitifs (0,52).
+- Compatibilité Blender 4.0.2, rendu preview headless avec EGL logiciel et export GLB 2.0.
+- Workflow de publication prévu : après fusion du pipeline, `commit-authored-compass.yml` télécharge l'artifact validé et ouvre une PR distincte contenant le GLB et son sidecar. Le binaire ne doit pas être confondu avec le seul script source.
+
+**Preuve de génération réelle :** le workflow Blender [#50886268958](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50886268958) a terminé avec succès sur le code d'authoring corrigé. Le GLB généré mesure 465 440 octets, contient 15 160 triangles, 6 matériaux, 9 IDs de composants et 3 IDs de pivots ; le manifeste temporaire passe le validateur de budgets et de parité. Le rendu de contrôle a été inspecté : boîtier/lunette, cadran, engrenages engrenés et aiguille sont visibles. Un défaut initial de transformations non appliquées qui enfouissait les éléments mobiles dans le cadran a été corrigé avant cette génération.
+
+**Limites impératives :**
+- Le GLB validé est actuellement un artifact CI, pas encore un fichier versionné dans `main`. Le manifeste du dépôt reste donc inchangé jusqu'à la PR d'asset.
+- Le modèle n'est pas encore chargé par `ChronoforgeScene` ; aucune intégration au gameplay, interaction ou revue en jeu n'est revendiquée.
+- Les modèles authored de montre de poche et d'astrolabe restent à produire.
+- Le bundle JS/CSS reste très proche de ses plafonds (dernière mesure PR #50 : 184 309 octets gzip / 153 127 Brotli pour des limites de 184 320 / 153 600). Toute intégration runtime devra être une optimisation nette ; les budgets ne seront pas augmentés.
+- P1 reste ouverte : un seul modèle généré ne satisfait pas les gates d'assets, de scène et de vertical slice.
+
