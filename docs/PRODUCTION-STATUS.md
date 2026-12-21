@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; pipeline Blender exécuté sur fixtures ; cinématique engrenages séparée du rendu**  
-**Référence : `main` inclut PR #47 (`bad83481730d701af451be4d2a6fe90560cd791f`) ; CI post-fusion et déploiement à vérifier**  
+**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49 intégrée ; audit des ressources InstancedMesh en correction**  
+**Référence courante : main = 0ff95feef910ec75441cbd433b8b851342e416d7. CI post-fusion et déploiement Pages réussis ; vérification navigateur public non effectuée.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -144,3 +144,26 @@ Le validateur a accepté les trois GLB 2.0 et sidecars avec parité exacte des c
 **PR #47 — séparation cinématique/rendu : FUSIONNÉE** sur main par squash à `bad83481730d701af451be4d2a6fe90560cd791f`. Le module pur `src/domain/mechanics/GearTrainKinematics.ts` calcule la propagation des rapports de dents et du sens de rotation sans dépendance Three.js. Les classes d'assemblage et d'animation liées à Three.js résident désormais dans `src/render/mechanics`. La scène et les tests de régression consomment ces frontières explicites. Les assertions de transformation locale au remplacement, d'attachement au palier, de rotation du moteur et de transmission 12:24 sont conservées. Candidate PR [#50874575600](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50874575600) : build et browser-smoke PASS ; push [#50874406574](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50874406574) : PASS. Le CI post-fusion main [#50875269238](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50875269238) et le déploiement Pages [#50875270252](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/50875270252) ont été déclenchés ; leur conclusion doit être confirmée avant de déclarer la validation post-fusion complète.
 
 **Limites P1 inchangées :** les GLB Blender validés dans PR #46 sont des fixtures synthétiques de test, pas des assets héros authored. Les trois entrées d'assets restent planifiées. Aucune validation visuelle humaine, aucun appareil mobile physique et aucun vertical slice commercial complet ne sont déclarés par ces tests.
+
+
+## 9. État courant — PR #48/#49 et audit du cycle de vie Three.js
+
+**Référence Git courante vérifiée :** main à 0ff95feef910ec75441cbd433b8b851342e416d7.
+
+- **PR #48 — réconciliation documentaire : FUSIONNÉE** à 619a4b4a338c399551a128b73d993a39cf63c37e. Elle a actualisé le statut à travers PR #47 ; cette mise à jour la complète, car son en-tête et son inventaire de preuves étaient devenus obsolètes après les PR suivantes.
+- **PR #49 — batching de l'atelier : FUSIONNÉE** à 0ff95feef910ec75441cbd433b8b851342e416d7. L'environnement procédural utilise 26 groupes instanciés et 14 meshes individuels, soit 40 objets rendus au lieu d'environ 135 avant regroupement. Les tests imposent au moins 20 groupes instanciés, au plus 45 objets rendus et au moins 110 instances. Cela réduit les objets/draw submissions attendus ; aucune mesure GPU frame-time dédiée n'est revendiquée.
+- **CI post-fusion PR #49** : run #50879979309, jobs build et browser-smoke PASS.
+- **Déploiement Pages** : run #50879979217, build et deploy PASS. Cela prouve le succès du workflow GitHub Pages, pas une ouverture manuelle du site en navigateur réel.
+- **Bundle JS + CSS mesuré sur main** : 708 504 octets raw, 184 293 octets gzip, 153 058 octets Brotli. Plafonds inchangés : 184 320 octets gzip et 153 600 octets Brotli ; marges respectives 27 et 542 octets. Toute modification runtime doit être mesurée et optimisée, sans relever les plafonds.
+
+### Audit de libération des ressources
+
+L'inspection de ChronoforgeScene.dispose() confirme la libération des géométries, matériaux et textures par ensembles dédupliqués, la suppression des listeners, l'arrêt de la boucle RAF, la déconnexion du ResizeObserver, la destruction du renderer et le retrait du canvas. La fermeture du contexte audio et son idempotence ont déjà été corrigées dans PR #43.
+
+**Défaut supplémentaire identifié :** le parcours de destruction traversait bien les InstancedMesh comme des meshes et libérait leurs géométries/matériaux, mais n'appelait pas InstancedMesh.dispose(). Dans Three.js r170, cet événement déclenche notamment le retrait du buffer GPU instanceMatrix via WebGLObjects. La libération de la géométrie ne remplace pas cet événement.
+
+**Correction candidate PR #50 :** appeler dispose() sur chaque InstancedMesh pendant le parcours de scène, avant la libération commune de géométries et matériaux. Un test de non-régression vérifie ce contrat ainsi que les principaux éléments du cycle de vie de la scène. Ce test est un garde-fou structurel sur la méthode de destruction ; il ne remplace pas un profilage GPU ni un test répété de montage/démontage dans un navigateur réel.
+
+**État des assets :** le workflow Blender de PR #46 a prouvé l'export technique sur des fixtures synthétiques. Les trois modèles héroïques authored restent non livrés ; aucune fixture n'est présentée comme asset final.
+
+**Décision de phase :** P1 reste ouverte. Le pipeline d'export testé, les contrats et les optimisations ne suffisent pas à satisfaire le gate P1 tant que la correction du cycle de vie, la revue visuelle de l'atelier et la production des assets héroïques ne sont pas validées.
