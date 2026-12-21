@@ -1575,16 +1575,13 @@ export class ChronoforgeScene {
   private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
     const ringTargets = this.blueprint.kind === 'astrolabe' ? this.getAstrolabeRingTargets() : this.alignmentRings;
+    const needleTarget = this.blueprint.kind === 'compass'
+      ? this.requireCompassComponent('needle')
+      : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup;
     const targetsByEvidence: Record<string, THREE.Object3D[]> = {
-      'needle-resistance': [this.blueprint.kind === 'compass'
-        ? this.requireCompassComponent('needle')
-        : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
-      'needle-wobble': [this.blueprint.kind === 'compass'
-        ? this.requireCompassComponent('needle')
-        : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
-      'rate-drift': [this.blueprint.kind === 'compass'
-        ? this.requireCompassComponent('needle')
-        : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup],
+      'needle-resistance': [needleTarget],
+      'needle-wobble': [needleTarget],
+      'rate-drift': [needleTarget],
       'bearing-deposit': profile?.caseId === 'compass-bearing-friction'
         ? [this.getCompassBearingPivotItem().mesh]
         : this.getInstrumentPivotTargets(),
