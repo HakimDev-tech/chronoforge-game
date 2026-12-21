@@ -15,8 +15,8 @@ import {
 } from '../render/ProceduralTextures';
 import { ToolCursor3D } from '../render/ToolModels3D';
 import { createWorkshopEnvironment } from '../render/WorkshopEnvironment';
-import { GearAssembly } from './mechanics/GearAssembly';
-import { GearTrain } from './mechanics/GearTrain';
+import { GearAssembly } from '../render/mechanics/GearAssembly';
+import { GearTrainAnimator } from '../render/mechanics/GearTrainAnimator';
 import { InstrumentComponentRegistry } from './instruments/InstrumentComponentRegistry';
 import { COMPASS_COMPONENT_IDS } from './instruments/CompassComponentIds';
 import { POCKET_WATCH_COMPONENT_IDS } from './instruments/PocketWatchComponentIds';
@@ -840,7 +840,7 @@ export class ChronoforgeScene {
     if (this.blueprint.gearCount >= 6) {
       mountGear(new THREE.Mesh(createGearGeometry(0.28, 0.07, 8, 0.07), this.brassMat), -0.98, 0.78, 'train-6', 8);
     }
-    this.gearTrain = new GearTrain(this.gearAssemblies);
+    this.gearTrain = new GearTrainAnimator(this.gearAssemblies);
 
     if (this.blueprint.specialMechanic === 'astrolabe_alignment') {
       [1.02, 1.34, 1.62].forEach((radius, index) => {
