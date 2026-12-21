@@ -715,20 +715,6 @@ export class ChronoforgeScene {
     this.instrumentComponentRegistry.bind(ASTROLABE_COMPONENT_IDS, componentId, object);
   }
 
-  private astrolabeComponent(componentId: string): THREE.Object3D {
-    const object = this.instrumentComponentRegistry.get(ASTROLABE_COMPONENT_IDS, componentId);
-    if (!object) throw new Error(`Missing astrolabe component: ${componentId}`);
-    return object;
-  }
-
-  private astrolabeRingTargets(): THREE.Object3D[] {
-    return ['ring-01', 'ring-02', 'ring-03'].map(this.astrolabeComponent, this);
-  }
-
-  private instrumentRingTargets(): THREE.Object3D[] {
-    return this.blueprint.kind === 'astrolabe' ? this.astrolabeRingTargets() : this.alignmentRings;
-  }
-
   private instrumentPivotTargets(): THREE.Object3D[] {
     if (this.blueprint.kind === 'compass') return this.getCompassPivotTargets();
     if (this.blueprint.kind === 'pocket_watch') return this.getPocketWatchPivotTargets();
@@ -1276,7 +1262,7 @@ export class ChronoforgeScene {
     const pivotTargets = this.diagnosticMechanicalProfile?.caseId === 'compass-bearing-friction'
       ? [this.getCompassBearingPivotItem().mesh]
       : this.instrumentPivotTargets();
-    const ringTargets = this.instrumentRingTargets();
+    const ringTargets = this.alignmentRings;
     const axisTargets = this.blueprint.kind === 'compass'
       ? [this.requireCompassComponent('needle'), ...this.getCompassPivotTargets()]
       : this.blueprint.kind === 'pocket_watch'
@@ -1388,7 +1374,7 @@ export class ChronoforgeScene {
       return this.raycaster.intersectObjects(visible, true)[0] ?? null;
     };
     const pivotTargets = this.instrumentPivotTargets();
-    const ringTargets = this.instrumentRingTargets();
+    const ringTargets = this.alignmentRings;
     const finish = (): void => {
       this.toolCursor.triggerAction();
       this.foley.playGearSnap();
@@ -1570,7 +1556,7 @@ export class ChronoforgeScene {
    */
   private getDiagnosticInspectionTargets(evidenceId: string): THREE.Object3D[] {
     const profile = this.diagnosticMechanicalProfile;
-    const ringTargets = this.instrumentRingTargets();
+    const ringTargets = this.alignmentRings;
     const needleTarget = this.blueprint.kind === 'compass'
       ? this.requireCompassComponent('needle')
       : this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('watch-hands') : this.needleGroup;
@@ -1583,7 +1569,7 @@ export class ChronoforgeScene {
         : this.instrumentPivotTargets(),
       'pivot-offset': this.instrumentPivotTargets(),
       'central-axis-offset': this.instrumentPivotTargets(),
-      'tooth-wear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.blueprint.kind === 'astrolabe' ? this.astrolabeComponent('gear-02') : this.brokenGearMesh],
+      'tooth-wear': [this.blueprint.kind === 'pocket_watch' ? this.requirePocketWatchComponent('gear-02') : this.brokenGearMesh],
       'train-interruption': this.blueprint.kind === 'pocket_watch'
         ? ['gear-01', 'gear-02', 'gear-03'].map((id) => this.requirePocketWatchComponent(id))
         : this.gearAssemblies.map((assembly) => assembly.gear),
