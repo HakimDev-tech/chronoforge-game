@@ -33,7 +33,8 @@ test('authored compass hierarchy indexes every stable component and pivot ID', (
 
 test('authored compass hierarchy rejects missing stable components', () => {
   const root = createValidCompassHierarchy();
-  root.getObjectByName('CF_COMP__needle')?.parent?.remove(root.getObjectByName('CF_COMP__needle')!);
+  const needle = root.getObjectByName('CF_COMP__needle');
+  needle?.parent?.remove(needle);
   assert.throws(() => indexCompassHeroAsset(root), /Missing compass hero node "needle"/);
 });
 
