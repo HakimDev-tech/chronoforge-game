@@ -864,13 +864,11 @@ export class ChronoforgeScene {
         ring.userData = { role: 'alignmentRing', index };
         ring.castShadow = true;
         const ringPivot = new THREE.Group();
-        ringPivot.name = `astrolabe-ring-pivot-${index + 1}`;
         ringPivot.position.y = 0.84 + index * 0.012;
         const pivotJewel = new THREE.Mesh(
           new THREE.CylinderGeometry(0.052, 0.052, 0.035, 16),
           (this.gearAssemblies[0].bearing.material as THREE.Material).clone(),
         );
-        pivotJewel.userData = { role: 'astrolabeRingPivot', index };
         ringPivot.add(pivotJewel, ring);
         this.dynamicGroup.add(ringPivot);
         this.pivots.push({ mesh: pivotJewel, dropMesh: pivotJewel, oiled: false });
