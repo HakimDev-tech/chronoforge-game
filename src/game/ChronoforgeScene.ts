@@ -717,7 +717,7 @@ export class ChronoforgeScene {
 
   private assertInstrumentBindings(componentIds: readonly string[]): void {
     const missing = this.instrumentComponentRegistry.getMissingComponentIds(componentIds);
-    if (missing.length) throw new Error(missing.join(', '));
+    if (missing.length) throw Error(missing.join());
     this.syncInstrumentComponentDebugData();
   }
 
@@ -864,7 +864,7 @@ export class ChronoforgeScene {
         const ringMaterial = (index === 1 ? this.steelMat : this.brassMat).clone();
         const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, index === 1 ? 0.035 : 0.025, 10, 96), ringMaterial);
         ring.rotation.x = Math.PI / 2;
-        ring.userData = { role: 'alignmentRing', index };
+        ring.userData = { role: 'ring', index };
         ring.castShadow = true;
         const ringPivot = new THREE.Group();
         ringPivot.position.y = 0.84 + index * 0.012;
