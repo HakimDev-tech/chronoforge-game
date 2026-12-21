@@ -7,15 +7,6 @@ export default defineConfig({
     outDir: 'dist',
     assetsInlineLimit: 2048,
     sourcemap: false,
-    rollupOptions: {
-      output: {
-        // Isolate the Three.js runtime so portal browsers can cache it independently
-        // from the frequently updated game code.
-        manualChunks: {
-          'three-vendor': ['three'],
-        },
-      },
-    },
   },
   server: {
     port: 5173,
