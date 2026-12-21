@@ -727,7 +727,7 @@ export class ChronoforgeScene {
   }
 
   private getAstrolabePivotTargets(): THREE.Object3D[] {
-    return ['pivot-01', 'pivot-02', 'pivot-03', 'pivot-04', 'pivot-05', 'ring-pivot-01', 'ring-pivot-02', 'ring-pivot-03']
+    return ASTROLABE_COMPONENT_IDS.filter((componentId) => componentId.includes('pivot'))
       .map((componentId) => this.requireAstrolabeComponent(componentId));
   }
 
