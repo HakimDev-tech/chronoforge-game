@@ -203,7 +203,7 @@ def main():
     plate = join_component("plate", plate_parts, case, collection)
 
     # Two visible gear trains, each mechanically centered on its own pivot.
-    gear_positions = [(-0.31, -0.12, 0.535), (0.31, -0.12, 0.535)]
+    gear_positions = [(-0.25, -0.12, 0.535), (0.25, -0.12, 0.535)]
     gear_mats = [bright_brass, brass]
     gear_teeth = [32, 24]
     gear_radii = [0.285, 0.215]
@@ -216,8 +216,9 @@ def main():
                      (0, 0, 0.0), steel, vertices=32, bevel=0.008)
         for spoke in range(6):
             angle = math.tau * spoke / 6
-            add_box(parts, f"Gear {index} spoke {spoke}", (radius * 1.12, 0.035, 0.028),
-                    (0, 0, 0.0), mat, bevel=0.008).rotation_euler[2] = angle
+            spoke_center = (math.cos(angle) * radius * 0.43, math.sin(angle) * radius * 0.43, 0.0)
+            add_box(parts, f"Gear {index} spoke {spoke}", (radius * 0.86, 0.035, 0.028),
+                    spoke_center, mat, bevel=0.008).rotation_euler[2] = angle
         gear = join_component(f"gear-0{index}", parts, pivot, collection)
         gear.location = (0, 0, 0)
 
