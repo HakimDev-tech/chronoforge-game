@@ -729,18 +729,10 @@ export class ChronoforgeScene {
     return this.blueprint.kind === 'astrolabe' ? this.astrolabeRingTargets() : this.alignmentRings;
   }
 
-  private astrolabePivotTargets(): THREE.Object3D[] {
-    return ASTROLABE_COMPONENT_IDS.filter((componentId) => componentId.includes('pivot'))
-      .map(this.astrolabeComponent, this);
-  }
-
   private instrumentPivotTargets(): THREE.Object3D[] {
-    switch (this.blueprint.kind) {
-      case 'compass': return this.getCompassPivotTargets();
-      case 'pocket_watch': return this.getPocketWatchPivotTargets();
-      case 'astrolabe': return this.astrolabePivotTargets();
-      default: return this.pivots.map((pivot) => pivot.mesh);
-    }
+    if (this.blueprint.kind === 'compass') return this.getCompassPivotTargets();
+    if (this.blueprint.kind === 'pocket_watch') return this.getPocketWatchPivotTargets();
+    return this.pivots.map((pivot) => pivot.mesh);
   }
 
   private getPocketWatchComponent(componentId: string): THREE.Object3D | null {
