@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMPASS_COMPONENT_IDS } from './CompassComponentIds.js';
+import { COMPASS_COMPONENT_IDS } from './CompassComponentIds.ts';
 
 const COMPONENT_PREFIX = 'CF_COMP__';
 const PIVOT_PREFIX = 'CF_PIVOT__';
