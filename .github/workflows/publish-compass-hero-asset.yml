@@ -1,0 +1,87 @@
+name: Publish authored compass hero asset
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-compass-hero-asset.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  publish-compass:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Blender
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender python3-numpy
+          blender --version
+
+      - name: Author and export the production compass asset
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+          CHRONOFORGE_ASSET_OUTPUT: ${{ runner.temp }}/compass-source
+        run: |
+          mkdir -p "$CHRONOFORGE_ASSET_OUTPUT"
+          blender --background --factory-startup --python scripts/blender/create_authored_compass.py
+          blender --background "$CHRONOFORGE_ASSET_OUTPUT/compass.blend" \
+            --python scripts/blender/export_chronoforge_asset.py -- \
+            --asset-id compass \
+            --output "$CHRONOFORGE_ASSET_OUTPUT/compass.glb" \
+            --metadata "$CHRONOFORGE_ASSET_OUTPUT/compass.asset.json"
+          test -s "$CHRONOFORGE_ASSET_OUTPUT/compass.blend"
+          test -s "$CHRONOFORGE_ASSET_OUTPUT/compass.glb"
+          test -s "$CHRONOFORGE_ASSET_OUTPUT/compass.asset.json"
+
+      - name: Stage and validate the authored asset
+        env:
+          ASSET_OUTPUT: ${{ runner.temp }}/compass-source
+        run: |
+          mkdir -p assets/compass
+          cp "$ASSET_OUTPUT/compass.blend" assets/compass/compass.blend
+          cp "$ASSET_OUTPUT/compass.glb" assets/compass/compass.glb
+          cp "$ASSET_OUTPUT/compass.asset.json" assets/compass/compass.asset.json
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const path = 'assets/manifest.json';
+          const manifest = JSON.parse(await readFile(path, 'utf8'));
+          const compass = manifest.assets.find((asset) => asset.assetId === 'compass');
+          if (!compass) throw new Error('Compass contract is missing from manifest');
+          compass.status = 'authored';
+          compass.glb = 'assets/compass/compass.glb';
+          compass.metadataFile = 'assets/compass/compass.asset.json';
+          compass.provenance.rightsStatus = 'project-owned';
+          await writeFile(path, JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+          node scripts/validate-asset-manifest.mjs
+
+      - name: Create an asset-only pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_BRANCH: automation/compass-hero-${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$ASSET_BRANCH"
+          git add assets/manifest.json assets/compass/compass.blend assets/compass/compass.glb assets/compass/compass.asset.json
+          git commit -m "assets(p1): version authored compass hero model"
+          git push --set-upstream origin "$ASSET_BRANCH"
+          gh pr create \
+            --base main \
+            --head "$ASSET_BRANCH" \
+            --title "assets(p1): version authored compass hero model" \
+            --body "## Scope\n- Add the native editable Blender source, production GLB, and export metadata for the authored compass.\n- Mark only the compass manifest entry as authored with project-owned provenance.\n- Validate the committed asset against the production manifest before opening this PR.\n\nThis PR versions the asset; runtime mounting and visual/mechanical parity remain separate acceptance gates."
