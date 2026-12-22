@@ -75,6 +75,13 @@ export function indexCompassHeroAsset(sceneRoot: THREE.Object3D): CompassHeroAss
     } else if (object.parent !== expectedParent) {
       throw new Error(`Compass hero node "${id}" must be parented to "${expectedParentId}".`);
     }
+  }
+
+  // Validate component type and pivot ownership only after the complete parent
+  // graph has been checked, so a detached child reports the actual hierarchy
+  // violation instead of a secondary empty-pivot symptom.
+  for (const [id] of Object.entries(EXPECTED_PARENT_BY_ID)) {
+    const object = get(id);
     if (GEOMETRY_COMPONENT_IDS.has(id) && !(object instanceof THREE.Mesh)) {
       throw new Error(`Compass hero component "${id}" must be a mesh.`);
     }
