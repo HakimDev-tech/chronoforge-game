@@ -175,6 +175,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible();
   await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
   await expect(panel.locator('.diagnostic-test-bench')).toContainText('34');
+  await expect(panel.locator('.diagnostic-test-bench')).toContainText(/Mesure hors tolérance|out of tolerance/i);
   await expect(panel.locator('[data-action="continue-restoration"]')).toHaveCount(0);
   await page.reload();
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 12_000 });
