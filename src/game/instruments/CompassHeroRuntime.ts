@@ -37,6 +37,7 @@ export async function createCompassHeroRuntime(
 ): Promise<CompassHeroRuntime | null> {
   const setStatus = (status: CompassHeroRuntimeStatus): void => {
     canvas.dataset.compassHeroAsset = status;
+    if (status !== 'ready') canvas.dataset.compassHeroMounted = 'false';
     const labels = {
       loading: 'CHRONOFORGE workshop — loading authored compass',
       ready: 'CHRONOFORGE workshop — authored compass loaded',
@@ -63,10 +64,12 @@ export async function createCompassHeroRuntime(
       if (disposed) throw new Error('Compass hero runtime has already been disposed.');
       mount?.dispose();
       mount = mountCompassHeroVisuals(asset, getTargets());
+      canvas.dataset.compassHeroMounted = 'true';
     },
     unmount() {
       mount?.dispose();
       mount = null;
+      canvas.dataset.compassHeroMounted = 'false';
     },
     dispose() {
       if (disposed) return;
