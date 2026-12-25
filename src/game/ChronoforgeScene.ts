@@ -1926,6 +1926,11 @@ export class ChronoforgeScene {
     }
   }
 
+  /** Re-emits the authoritative state after external session restoration. */
+  public refreshSnapshot(): void {
+    this.emitSnapshot();
+  }
+
   private getSnapshot(): GameSnapshot {
     const screwsRemoved = this.screws.filter((s) => s.removed).length;
     const rustCleanPercent = Math.round(this.rustLayer.getCleanRatio() * 100);
