@@ -240,8 +240,8 @@ def main():
     # Two visible gear trains, each mechanically centered on its own pivot.
     gear_positions = [(-0.25, -0.12, 0.535), (0.25, -0.12, 0.535)]
     gear_mats = [bright_brass, brass]
-    gear_teeth = [32, 24]
-    gear_radii = [0.285, 0.215]
+    gear_teeth = [14, 12]
+    gear_radii = [0.325, 0.314]
     for index, (position, teeth, radius, mat) in enumerate(zip(gear_positions, gear_teeth, gear_radii, gear_mats), 1):
         pivot_id = f"pivot-0{index}"
         pivot = create_pivot(pivot_id, position, plate, collection)

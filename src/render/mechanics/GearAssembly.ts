@@ -7,6 +7,9 @@ export class GearAssembly {
   readonly oilDrop: THREE.Mesh;
   gear: THREE.Mesh;
   readonly teeth: number;
+  private authoredVisualFrame: THREE.Group | null = null;
+  private authoredVisualEnabled = true;
+  private readonly hiddenMaterials = new Map<THREE.Mesh, { original: THREE.Material | THREE.Material[]; hidden: THREE.Material[] }>();
 
   constructor(gear: THREE.Mesh, position: THREE.Vector3, bearingMaterial: THREE.Material, oilMaterial: THREE.Material, role: string, teeth: number) {
     this.root.position.copy(position);
@@ -26,7 +29,65 @@ export class GearAssembly {
     this.root.add(this.bearing, this.oilDrop, this.gear);
   }
 
-  rotate(delta: number): void { this.gear.rotation.y += delta; }
+  private hideGearMesh(mesh: THREE.Mesh): void {
+    const original = mesh.material;
+    const hidden = (Array.isArray(original) ? original : [original]).map((material) => {
+      const clone = material.clone();
+      clone.transparent = true;
+      clone.opacity = 0;
+      clone.colorWrite = false;
+      clone.depthWrite = false;
+      return clone;
+    });
+    mesh.material = Array.isArray(original) ? hidden : hidden[0];
+    this.hiddenMaterials.set(mesh, { original, hidden });
+  }
+
+  private releaseHiddenGearMesh(mesh: THREE.Mesh, restore: boolean): void {
+    const record = this.hiddenMaterials.get(mesh);
+    if (!record) return;
+    if (restore) mesh.material = record.original;
+    record.hidden.forEach((material) => material.dispose());
+    this.hiddenMaterials.delete(mesh);
+  }
+
+  /** Adds authored geometry as a sibling of the hidden procedural mesh while retaining the same animated gear frame. */
+  setAuthoredVisual(visual: THREE.Object3D): () => void {
+    if (this.authoredVisualFrame) throw new Error('An authored visual is already mounted on this gear assembly.');
+    const frame = new THREE.Group();
+    frame.name = `CF_AUTHORED_GEAR_FRAME__${String(this.root.userData.gearRole ?? 'gear')}`;
+    frame.position.copy(this.gear.position);
+    frame.rotation.copy(this.gear.rotation);
+    frame.scale.copy(this.gear.scale);
+    frame.add(visual);
+    this.root.add(frame);
+    this.authoredVisualFrame = frame;
+    this.hideGearMesh(this.gear);
+    this.syncVisualState();
+
+    return () => {
+      if (this.authoredVisualFrame !== frame) return;
+      this.root.remove(frame);
+      this.releaseHiddenGearMesh(this.gear, true);
+      this.authoredVisualFrame = null;
+    };
+  }
+
+  syncVisualState(): void {
+    if (!this.authoredVisualFrame) return;
+    this.authoredVisualFrame.rotation.copy(this.gear.rotation);
+    this.authoredVisualFrame.visible = this.authoredVisualEnabled && this.gear.visible;
+  }
+
+  setAuthoredVisualEnabled(enabled: boolean): void {
+    this.authoredVisualEnabled = enabled;
+    this.syncVisualState();
+  }
+
+  rotate(delta: number): void {
+    this.gear.rotation.y += delta;
+    this.syncVisualState();
+  }
 
   installReplacement(source: THREE.Mesh, preservePrevious = false): THREE.Mesh {
     const previousGear = this.gear;
@@ -44,16 +105,19 @@ export class GearAssembly {
     replacement.receiveShadow = previousGear.receiveShadow;
     replacement.userData = { role: 'gear', assemblyRole: this.root.userData.gearRole, replacement: true };
 
-    // Replace the mesh in-place inside the existing pivot frame. This preserves
-    // the bearing/plate alignment and prevents a world-space spare-part offset
-    // from leaking into the mounted gear's local transform.
     if (previousGear.parent === this.root) this.root.remove(previousGear);
+    this.releaseHiddenGearMesh(previousGear, true);
     if (!preservePrevious) {
       previousGear.parent?.remove(previousGear);
       previousGear.geometry.dispose();
     }
     this.root.add(replacement);
     this.gear = replacement;
+    if (this.authoredVisualFrame) {
+      this.hideGearMesh(replacement);
+      this.authoredVisualEnabled = false;
+    }
+    this.syncVisualState();
     return replacement;
   }
 }
