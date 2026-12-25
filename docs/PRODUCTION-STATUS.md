@@ -284,3 +284,14 @@ Ordre de travail :
 - Le parcours diagnostic boussole vérifie également une mesure hors tolérance après réparation partielle, bloque le handoff, recharge, termine l'intervention manquante, relance les mesures et n'autorise la suite qu'après conformité.
 - Le même scénario exerce ensuite le gate final sur un snapshot complet valide : deux mesures dynamiques de boussole, tampon de certification, attribution du paiement et persistance des crédits/commandes après un nouveau rechargement. Ce test isole le contrat certification/récompense ; il ne simule pas les gestes physiques de restauration.
 - Limite restante : un E2E joueur unique doit encore réaliser toutes les interventions de restauration dans la scène 3D, provoquer un échec mécanique réel, revenir à l'atelier, corriger, retester et atteindre le tampon sans injection de snapshot. La revue visuelle humaine et les tests sur appareils physiques ne sont pas revendiqués.
+
+
+## Addendum — 25 décembre 2026 : poursuite parallèle P2
+
+- PR #86 reste ouverte et non fusionnée ; ses checks Chromium ont révélé des incohérences de restauration/calibration et de ciblage 3D. Des corrections ont été poussées, mais aucun succès CI n'est revendiqué tant que les nouveaux runs ne sont pas terminés.
+- Une branche de travail indépendante, `p2b/compass-physical-restoration-e2e`, est préparée depuis la tête de PR #86 pour ne pas attendre passivement sa CI.
+- Ce chantier ajoute une projection des cibles réelles du prochain geste d'atelier et une grille de points sur la surface réelle de rouille. Le but est de piloter les interactions via les événements pointeur et le raycaster de production, sans écrire de progression d'atelier dans localStorage.
+- Un nouveau scénario Chromium couvre diagnostic, réparations, banc de test, retrait des vis, brossage, remplacement d'engrenage, lubrification des pivots, certification, récompense et reload. Il est en cours de validation ; il ne doit pas être considéré comme réussi avant CI verte.
+- La fixture d'ordre initial (nombre de commandes terminées) ne préremplit pas les réparations. Aucune fixture de progression atelier n'est utilisée dans ce nouveau scénario.
+- Limites restantes : le test doit démontrer que les points projetés touchent effectivement les géométries attendues, que le brossage atteint 100 %, et que la séquence tient sur desktop/mobile sans flakiness. La revue visuelle réelle et les appareils physiques restent hors preuve automatisée.
+- La branche est empilée sur PR #86 ; la PR P2-B doit cibler la branche PR #86, puis être réorientée vers `main` après intégration de sa dépendance.
