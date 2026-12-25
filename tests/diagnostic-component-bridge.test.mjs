@@ -106,3 +106,17 @@ test('alignment and lubrication interventions update both the pivot and driven c
     assert.ok(lubricated.snapshot.components['ring-02'].condition.friction < 0.93);
   }
 });
+
+
+test('astrolabe ring calibration remains a distinct second intervention', () => {
+  const initial = createDiagnosticComponentSnapshot('astrolabe', 'astrolabe-axis-alignment');
+  const alignedAxis = applyDiagnosticComponentIntervention(initial, 'astrolabe', 'realign-concentric-axis');
+  assert.equal(alignedAxis?.accepted, true);
+  if (!alignedAxis?.accepted) return;
+  const calibrated = applyDiagnosticComponentIntervention(alignedAxis.snapshot, 'astrolabe', 'calibrate-rings');
+  assert.equal(calibrated?.accepted, true);
+  if (calibrated?.accepted) {
+    assert.equal(calibrated.snapshot.components['ring-02'].condition.alignmentError, 0);
+    assert.equal(calibrated.snapshot.components['ring-03'].condition.alignmentError, 0);
+  }
+});
