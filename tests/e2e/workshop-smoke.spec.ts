@@ -279,7 +279,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       removedScrewIndices: [0],
       rustCleanPercent: 42,
     });
-    await expect(restoredPage.locator('#screws-count')).toHaveText('1/6');
+    await expect(restoredPage.locator('#screws-count')).toHaveText('1/4');
     await expect(restoredPage.locator('#rust-count')).toHaveText('42%');
     await expect(restoredPage.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
   } finally {
