@@ -299,6 +299,50 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
     await expect(restoredPage.locator('#oil-count')).toHaveText('1/3');
     await expect(restoredPage.locator('#calibrate-count')).toHaveText('0/1');
     await expect(restoredPage.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
+
+    // A complete, blueprint-valid workshop snapshot isolates the certification
+    // and payout boundary from pointer-driven repair coverage above.
+    await restoredPage.evaluate(() => {
+      const raw = localStorage.getItem('chronoforge_save_v3');
+      if (!raw) throw new Error('Commission save missing before certification fixture.');
+      const save = JSON.parse(raw);
+      Object.assign(save.commission.workshopProgress, {
+        removedScrewIndices: [0, 1, 2, 3],
+        rustCleanPercent: 100,
+        hasBrokenGearRemoved: true,
+        gearReplaced: true,
+        cleanedPivotIndices: [0, 1, 2],
+        oiledPivotIndices: [0, 1, 2],
+        calibrated: false,
+        calibrationStep: 0,
+        isCertified: false,
+        restorationCertificationPassed: false,
+      });
+      localStorage.setItem('chronoforge_save_v3', JSON.stringify(save));
+    });
+    await restoredPage.reload();
+    const finalBench = restoredPage.locator('#certification-panel');
+    await expect(finalBench).toBeVisible({ timeout: 12_000 });
+    await expect(finalBench.locator('[data-certification-step]')).toHaveCount(2);
+
+    for (const stepId of ['compass-pivot', 'compass-stability']) {
+      await finalBench.locator(`[data-certification-step="${stepId}"]`).click();
+      await expect(finalBench.locator(`[data-certification-step="${stepId}"]`)).toHaveCount(0, { timeout: 10_000 });
+      await expect(finalBench).toContainText(/Conforme|Pass/);
+    }
+    await expect(finalBench.locator('.diagnostic-stage-heading')).toContainText(/Tous les critères sont conformes|All acceptance criteria passed/);
+    await restoredPage.locator('[data-tool="wind"]').click();
+    await expect(restoredPage.locator('#certified-overlay')).toBeVisible({ timeout: 8_000 });
+    await expect(restoredPage.locator('#reward-text')).toContainText(/\\+\\d+ CF/);
+    await expect(restoredPage.locator('#orders-value')).toHaveText('1');
+    await expect(restoredPage.locator('#credits-value')).not.toHaveText('0 CF');
+
+    // The payout is durable and must not be replayed when the completed order reloads.
+    const paidCredits = await restoredPage.locator('#credits-value').textContent();
+    await restoredPage.reload();
+    await expect(restoredPage.locator('#orders-value')).toHaveText('1');
+    await expect(restoredPage.locator('#credits-value')).toHaveText(paidCredits ?? '');
+    await expect(restoredPage.locator('#diagnostic-panel')).toBeVisible();
   } finally {
     await restoredContext.close();
   }
