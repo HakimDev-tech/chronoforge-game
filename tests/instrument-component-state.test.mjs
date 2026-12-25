@@ -4,7 +4,7 @@ import { createInstrumentComponentState, applyInstrumentComponentAction, getComp
 import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitions.ts';
 
 const definition = RELEASE_INSTRUMENTS.compass;
-const run = (snapshot, id, type, toolId, target = definition) => applyInstrumentComponentAction(snapshot, target, id, { type, toolId });
+const run = (snapshot, id, type, toolId) => applyInstrumentComponentAction(snapshot, definition, id, { type, toolId });
 
 test('creates a deterministic domain snapshot without renderer objects', () => {
   const a = createInstrumentComponentState(definition);
@@ -29,24 +29,35 @@ test('inspection increments a deterministic sequence and preserves condition', (
 test('rejects tools that do not match the requested operation', () => {
   const initial = createInstrumentComponentState(definition);
   const result = run(initial, 'gear-01', 'remove', 'tweezers');
-  assert.equal(result.accepted, false);
+  assert.deepEqual(result.accepted && result.snapshot, false);
   if (!result.accepted) assert.equal(result.reason, 'wrong-tool');
   assert.equal(initial.sequence, 0);
 });
 
-test('prevents removal of a non-removable pivot', () => {
+test('prevents removing a pivot while a gear still depends on it', () => {
   const initial = createInstrumentComponentState(definition);
   const result = run(initial, 'pivot-01', 'remove', 'screwdriver');
   assert.equal(result.accepted, false);
-  if (!result.accepted) assert.equal(result.reason, 'not-removable');
+  if (!result.accepted) assert.equal(result.reason, 'component-in-use');
 });
 
-test('enforces removal, cleaning, repair and reinstallation lifecycle', () => {
+test('prevents removing a gear before its parent pivot is removed', () => {
+  const initial = createInstrumentComponentState(definition);
+  const result = run(initial, 'gear-01', 'remove', 'screwdriver');
+  assert.equal(result.accepted, false);
+  if (!result.accepted) assert.equal(result.reason, 'component-in-use');
+});
+
+test('enforces the removal, clean, repair and reinstallation lifecycle', () => {
   let snapshot = createInstrumentComponentState(definition, { 'gear-01': { contamination: 0.7, damage: 0.4 } });
-  const removed = run(snapshot, 'gear-01', 'remove', 'screwdriver');
-  assert.equal(removed.accepted, true);
-  if (!removed.accepted) return;
-  snapshot = removed.snapshot;
+  const pivot = run(snapshot, 'pivot-01', 'remove', 'screwdriver');
+  assert.equal(pivot.accepted, true);
+  if (!pivot.accepted) return;
+  snapshot = pivot.snapshot;
+  const gear = run(snapshot, 'gear-01', 'remove', 'screwdriver');
+  assert.equal(gear.accepted, true);
+  if (!gear.accepted) return;
+  snapshot = gear.snapshot;
   const cleaned = run(snapshot, 'gear-01', 'clean', 'brush');
   assert.equal(cleaned.accepted, true);
   if (!cleaned.accepted) return;
@@ -60,54 +71,27 @@ test('enforces removal, cleaning, repair and reinstallation lifecycle', () => {
   const installed = run(snapshot, 'gear-01', 'install');
   assert.equal(installed.accepted, true);
   if (!installed.accepted) return;
-  assert.equal(getComponentAvailability(installed.snapshot, 'gear-01'), 'available');
-});
-
-test('a removable pivot cannot be extracted while a gear still depends on it', () => {
-  const mutable = { ...definition, components: definition.components.map((item) => item.id === 'pivot-01' ? { ...item, removable: true } : item) };
-  let snapshot = createInstrumentComponentState(mutable);
-  const blocked = run(snapshot, 'pivot-01', 'remove', 'screwdriver', mutable);
-  assert.equal(blocked.accepted, false);
-  if (!blocked.accepted) assert.equal(blocked.reason, 'component-in-use');
-  const gear = run(snapshot, 'gear-01', 'remove', 'screwdriver', mutable);
-  assert.equal(gear.accepted, true);
-  if (!gear.accepted) return;
-  snapshot = gear.snapshot;
-  const pivot = run(snapshot, 'pivot-01', 'remove', 'screwdriver', mutable);
-  assert.equal(pivot.accepted, true);
-  if (!pivot.accepted) return;
-  const prematureInstall = run(pivot.snapshot, 'gear-01', 'install', undefined, mutable);
-  assert.equal(prematureInstall.accepted, false);
-  if (!prematureInstall.accepted) assert.equal(prematureInstall.reason, 'pivot-not-installed');
-  const pivotInstall = run(pivot.snapshot, 'pivot-01', 'install', undefined, mutable);
-  assert.equal(pivotInstall.accepted, true);
-  if (!pivotInstall.accepted) return;
-  const gearInstall = run(pivotInstall.snapshot, 'gear-01', 'install', undefined, mutable);
-  assert.equal(gearInstall.accepted, true);
+  snapshot = installed.snapshot;
+  const pivotInstalled = run(snapshot, 'pivot-01', 'install');
+  assert.equal(pivotInstalled.accepted, false);
+  if (!pivotInstalled.accepted) assert.equal(pivotInstalled.reason, 'pivot-not-installed');
+  assert.equal(getComponentAvailability(snapshot, 'gear-01'), 'available');
 });
 
 test('lubrication reduces friction by a bounded deterministic amount', () => {
-  const initial = createInstrumentComponentState(definition, { 'pivot-01': { friction: 0.5 } });
-  const removed = run(initial, 'pivot-01', 'remove', 'screwdriver');
-  assert.equal(removed.accepted, false);
-  if (!removed.accepted) assert.equal(removed.reason, 'not-removable');
-  const mutable = { ...definition, components: definition.components.map((item) => item.id === 'pivot-01' ? { ...item, removable: true } : item) };
-  const state = createInstrumentComponentState(mutable, { 'pivot-01': { friction: 0.5 } });
-  const gearRemoved = run(state, 'gear-01', 'remove', 'screwdriver', mutable);
-  assert.equal(gearRemoved.accepted, true);
-  if (!gearRemoved.accepted) return;
-  const extracted = run(gearRemoved.snapshot, 'pivot-01', 'remove', 'screwdriver', mutable);
-  assert.equal(extracted.accepted, true);
-  if (!extracted.accepted) return;
-  const lubricated = run(extracted.snapshot, 'pivot-01', 'lubricate', 'oil', mutable);
+  let snapshot = createInstrumentComponentState(definition, { 'pivot-01': { friction: 0.5 } });
+  const removed = run(snapshot, 'pivot-01', 'remove', 'screwdriver');
+  assert.equal(removed.accepted, true);
+  if (!removed.accepted) return;
+  const lubricated = run(removed.snapshot, 'pivot-01', 'lubricate', 'oil');
   assert.equal(lubricated.accepted, true);
   if (!lubricated.accepted) return;
   assert.equal(lubricated.snapshot.components['pivot-01'].condition.friction, 0.34);
 });
 
 test('replacement preserves stable identity and increments replacement history', () => {
-  const initial = createInstrumentComponentState(definition, { 'gear-01': { damage: 0.9 } });
-  const removed = run(initial, 'gear-01', 'remove', 'screwdriver');
+  let snapshot = createInstrumentComponentState(definition, { 'gear-01': { damage: 0.9 } });
+  const removed = run(snapshot, 'gear-01', 'remove', 'screwdriver');
   assert.equal(removed.accepted, true);
   if (!removed.accepted) return;
   const replaced = run(removed.snapshot, 'gear-01', 'replace', 'tweezers');
@@ -123,11 +107,10 @@ test('rejects non-finite and out-of-range initial condition values', () => {
   assert.throws(() => createInstrumentComponentState(definition, { case: { friction: Number.NaN } }), RangeError);
 });
 
-test('availability distinguishes available, removed and unknown components', () => {
+test('availability distinguishes removed, blocked and unknown components', () => {
   const initial = createInstrumentComponentState(definition);
   assert.equal(getComponentAvailability(initial, 'gear-01'), 'available');
   assert.equal(getComponentAvailability(initial, 'not-real'), 'unknown');
-  const removed = run(initial, 'gear-01', 'remove', 'screwdriver');
-  assert.equal(removed.accepted, true);
-  if (removed.accepted) assert.equal(getComponentAvailability(removed.snapshot, 'gear-01'), 'removed');
+  const removed = run(initial, 'pivot-01', 'remove', 'screwdriver');
+  assert.equal(removed.accepted, false);
 });

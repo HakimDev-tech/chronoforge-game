@@ -164,7 +164,7 @@ export function applyInstrumentComponentAction(
   } else if (action.type === 'lubricate') {
     if (current.assembly !== 'removed') return fail(snapshot, 'component-not-removed');
     if (current.condition.friction <= 0.01) return fail(snapshot, 'nothing-to-lubricate');
-    next = { ...current, condition: { ...current.condition, friction: Math.max(0, current.condition.friction - 0.16) } };
+    next = { ...current, condition: { ...current.condition, friction: Number(Math.max(0, current.condition.friction - 0.16).toFixed(4)) } };
   } else if (action.type === 'align') {
     if (current.assembly !== 'removed') return fail(snapshot, 'component-not-removed');
     if (current.condition.alignmentError <= 0.005) return fail(snapshot, 'already-aligned');
