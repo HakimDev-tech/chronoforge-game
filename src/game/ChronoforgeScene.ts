@@ -1332,6 +1332,22 @@ export class ChronoforgeScene {
     }
   }
 
+  /** Clears diagnostic-only overlays and offsets without resetting completed workshop repairs. */
+  public clearDiagnosticCasePresentation(): void {
+    this.cancelDiagnosticInspection();
+    this.cancelRestorationMeasurement();
+    this.setDiagnosticMechanicalState(null);
+    this.completedDiagnosticRepairIds.clear();
+    this.pendingDiagnosticRepair = null;
+    this.needleGroup.position.x = 0;
+    if (this.regulatorLever) {
+      const regulatorHomeY = this.blueprint.kind === 'pocket_watch' ? 0.735 : 0.69;
+      this.regulatorLever.position.y = regulatorHomeY;
+      const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
+      material.color.set(this.calibrated ? '#38b87c' : '#d9534f');
+    }
+  }
+
   /** Synchronize scene motion with the authoritative diagnostic domain state. */
   public setDiagnosticMechanicalState(state: DiagnosticMechanicalState | null): void {
     this.diagnosticMechanicalState = state;
