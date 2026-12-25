@@ -5,7 +5,10 @@ export interface WorkshopProgressSnapshot {
   readonly rustCleanPercent: number;
   readonly hasBrokenGearRemoved: boolean;
   readonly gearReplaced: boolean;
+  readonly cleanedPivotIndices: readonly number[];
   readonly oiledPivotIndices: readonly number[];
+  readonly cleanedRingIndices: readonly number[];
+  readonly lubricatedRingIndices: readonly number[];
   readonly calibrated: boolean;
   readonly calibrationStep: number;
   readonly ringRotations: readonly number[];
@@ -20,6 +23,7 @@ export function isValidWorkshopProgressSnapshot(
   expectedOrderNumber: number,
   screwCount: number,
   pivotCount: number,
+  ringCount = 3,
 ): value is WorkshopProgressSnapshot {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
@@ -37,7 +41,10 @@ export function isValidWorkshopProgressSnapshot(
     && typeof item.hasBrokenGearRemoved === 'boolean'
     && typeof item.gearReplaced === 'boolean'
     && (!item.gearReplaced || item.hasBrokenGearRemoved)
+    && validIndices(item.cleanedPivotIndices, pivotCount)
     && validIndices(item.oiledPivotIndices, pivotCount)
+    && validIndices(item.cleanedRingIndices, ringCount)
+    && validIndices(item.lubricatedRingIndices, ringCount)
     && typeof item.calibrated === 'boolean'
     && Number.isInteger(item.calibrationStep) && (item.calibrationStep as number) >= 0 && (item.calibrationStep as number) <= 3
     && validNumbers(item.ringRotations, 3)
