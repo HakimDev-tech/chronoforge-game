@@ -413,6 +413,9 @@ function restoreActiveCommission(orderNumber: number): boolean {
   }
   const restoredMechanicalState = diagnosticRepairSession?.mechanicalState ?? certificationMechanicalState;
   if (restoredMechanicalState) scene?.setDiagnosticMechanicalState(restoredMechanicalState);
+  scene?.setRestorationCertificationPassed(
+    restorationCertification !== null && isRestorationCertificationPassed(restorationCertification),
+  );
   return true;
 }
 
@@ -835,6 +838,9 @@ diagnosticPanel.addEventListener('click', (event) => {
     certificationMechanicalState = diagnosticRepairSession.mechanicalState;
     restorationCertification = null;
     scene?.setRestorationCertificationPassed(false);
+    // Persist the phase transition before hiding the diagnostic workspace so a
+    // reload at the certification boundary cannot roll the player back to the bench.
+    persistActiveCommission();
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.setDiagnosticCase(null);
