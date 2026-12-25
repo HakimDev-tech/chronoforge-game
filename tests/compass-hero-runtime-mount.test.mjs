@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { indexCompassHeroAsset } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
+import { indexCompassHeroAsset, parseCompassHeroGlb } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
 import { mountCompassHeroVisuals } from '../src/game/instruments/CompassHeroRuntimeMount.ts';
 
 function createAsset() {
@@ -100,4 +100,16 @@ test('production compass GLB mounts its real grouped components on runtime-owned
   mount.dispose();
   assert.equal(artifactRoot.children.length, 0);
   assert.equal(needlePivot.children.includes(proceduralNeedle), true);
+});
+
+test('production GLB runtime parser preserves component IDs and authored pivot transforms', async () => {
+  const assetPath = fileURLToPath(new URL('../assets/compass/compass.glb', import.meta.url));
+  const bytes = await readFile(assetPath);
+  const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const parsed = parseCompassHeroGlb(arrayBuffer);
+  assert.deepEqual([...parsed.components.keys()].sort(), ['case', 'gear-01', 'gear-02', 'needle', 'plate', 'root']);
+  assert.deepEqual([...parsed.pivots.keys()].sort(), ['needle-pivot', 'pivot-01', 'pivot-02']);
+  assert.ok(Math.abs(parsed.pivots.get('pivot-01').position.x - (-0.25)) < 1e-6);
+  assert.ok(Math.abs(parsed.pivots.get('pivot-01').position.y - 0.535) < 1e-6);
+  assert.ok(Math.abs(parsed.pivots.get('pivot-01').position.z - 0.12) < 1e-6);
 });
