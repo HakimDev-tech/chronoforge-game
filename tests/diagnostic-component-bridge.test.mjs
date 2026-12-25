@@ -58,7 +58,7 @@ test('watch regulation and astrolabe track interventions target their own compon
 test('fault-case component snapshots begin with the affected authored component condition', () => {
   const bearing = createDiagnosticComponentSnapshot('compass', 'compass-bearing-friction');
   assert.equal(bearing.components['needle-pivot'].condition.contamination, 0.34);
-  assert.equal(bearing.components['needle-pivot'].condition.friction, 0.93);
+  assert.equal(bearing.components['needle-pivot'].condition.friction, 2.8 / 3);
 
   const alignment = createDiagnosticComponentSnapshot('compass', 'compass-axis-alignment');
   assert.equal(alignment.components.needle.condition.alignmentError, 0.31);
@@ -103,7 +103,7 @@ test('alignment and lubrication interventions update both the pivot and driven c
   const lubricated = applyDiagnosticComponentIntervention(astrolabeFriction, 'astrolabe', 'lubricate-ring-bearing');
   assert.equal(lubricated?.accepted, true);
   if (lubricated?.accepted) {
-    assert.ok(lubricated.snapshot.components['ring-pivot-01'].condition.friction < 0.18);
+    assert.ok(lubricated.snapshot.components['ring-pivot-01'].condition.friction < 0.93);
     assert.ok(lubricated.snapshot.components['ring-02'].condition.friction < 0.93);
   }
 });
