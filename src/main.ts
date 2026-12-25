@@ -469,7 +469,16 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   scene?.cancelDiagnosticRepair();
   diagnosticMeasurements.clear();
   scene?.cancelDiagnosticInspection();
-  restoreActiveCommission(orderNumber);
+  const resumed = restoreActiveCommission(orderNumber);
+  if (!resumed) {
+    diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
+    diagnosticComponentState = createDiagnosticComponentSnapshot(kind);
+    diagnosticRepairSession = null;
+    diagnosticTestBench = null;
+    certificationMechanicalState = null;
+    restorationCertification = null;
+    diagnosticMeasurements.clear();
+  }
   document.body.classList.add('diagnostic-active');
   renderDiagnosticPanel();
 }
