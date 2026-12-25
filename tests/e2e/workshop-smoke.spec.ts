@@ -229,20 +229,49 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // calibration work makes the live scene readyToTest.
   const certification = page.locator('#certification-panel');
   await expect(certification).toBeHidden();
-  const phaseBeforeReload = await page.evaluate(() => {
+  await page.evaluate(() => {
     const raw = localStorage.getItem('chronoforge_save_v3');
-    return raw ? JSON.parse(raw).commission?.commissionPhase : null;
+    if (!raw) throw new Error('Commission save missing before workshop restore fixture.');
+    const save = JSON.parse(raw);
+    save.commission.workshopProgress = {
+      schemaVersion: 1,
+      orderNumber: 1,
+      removedScrewIndices: [0],
+      rustCleanPercent: 42,
+      hasBrokenGearRemoved: false,
+      gearReplaced: false,
+      oiledPivotIndices: [],
+      calibrated: true,
+      calibrationStep: 0,
+      ringRotations: [],
+      ringCalibrated: [],
+      hydraulicValveStates: [],
+      isCertified: false,
+      restorationCertificationPassed: false,
+    };
+    localStorage.setItem('chronoforge_save_v3', JSON.stringify(save));
   });
-  expect(phaseBeforeReload).toBe('certification');
 
   await page.reload();
   await expect(panel).toBeHidden({ timeout: 12_000 });
   await expect(certification).toBeHidden();
-  const restoredPhase = await page.evaluate(() => {
+  const restored = await page.evaluate(() => {
     const raw = localStorage.getItem('chronoforge_save_v3');
-    return raw ? JSON.parse(raw).commission?.commissionPhase : null;
+    const save = raw ? JSON.parse(raw) : null;
+    return {
+      phase: save?.commission?.commissionPhase,
+      workshop: save?.commission?.workshopProgress,
+    };
   });
-  expect(restoredPhase).toBe('certification');
+  expect(restored.phase).toBe('certification');
+  expect(restored.workshop).toMatchObject({
+    schemaVersion: 1,
+    orderNumber: 1,
+    removedScrewIndices: [0],
+    rustCleanPercent: 42,
+  });
+  await expect(page.locator('#screws-count')).toHaveText('1/6');
+  await expect(page.locator('#rust-count')).toHaveText('42%');
   await expect(page.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
 });
 
