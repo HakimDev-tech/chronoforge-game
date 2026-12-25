@@ -63,24 +63,26 @@ Les tâches non bloquantes peuvent être préparées en parallèle si les contra
 
 ### P2 — Boussole de référence
 
-**État au 25 décembre 2026 : actif.** PR #64 à #68 intégrées ; gate P2 non atteint.
+**État au 25 décembre 2026 : actif.** PR #64 à #73 intégrées ; gate P2 non atteint.
 
 Livré :
 - chargement différé de la scène atelier et montage authored partiel de la boussole (coque, plaque, aiguille) avec fallback procédural ;
 - modèle métier sérialisable des composants, transitions déterministes, dépendances d'assemblage, opérations de service in situ et remplacement compatible ;
-- pont diagnostic reliant les observations et interventions aux identifiants stables de la boussole, de la montre et de l'astrolabe ;
-- inspections et réparations physiques répercutées sur un snapshot de composants session-local.
+- pont diagnostic reliant les observations et interventions aux identifiants stables des trois instruments ;
+- inspections et réparations physiques répercutées sur le snapshot métier ;
+- schéma de sauvegarde v3 avec migration v1/v2 et enveloppe de progression active ;
+- reprise validée du diagnostic, du snapshot des composants et de la progression des réparations ; E2E reload ajouté, résultat CI encore à confirmer.
 
 À faire :
-1. persister le snapshot de composants, les preuves, le diagnostic et les réparations dans une sauvegarde de commande versionnée, puis restaurer exactement l'état ;
+1. terminer la reprise du test bench, des mesures dynamiques, de la calibration, de la certification et du rapport après reload ;
 2. unifier les conditions du modèle de composants et les variables de simulation mécanique pour éviter deux sources de vérité ;
 3. connecter les composants authored et leurs pivots aux cadres runtime, puis remplacer les engrenages procéduraux sans casser `GearAssembly` ;
-4. améliorer le modèle d'évidence et de diagnostic pour qu'il couvre les mesures réelles de chaque composant ;
-5. compléter test dynamique, calibration, certification, rapport et progression joueur ;
-6. valider les parcours de réussite, de réparation incorrecte/récupération et de reprise après reload ;
+4. améliorer l'évidence et le diagnostic afin qu'ils dérivent de l'état réel de chaque composant ;
+5. achever mauvaise réparation, récupération, test dynamique, calibration, certification et progression joueur ;
+6. valider les parcours complets de réussite, d'échec/récupération et de reprise après reload ;
 7. effectuer revue visuelle et responsive finale sur les cibles disponibles.
 
-**Gate P2 :** nouveau joueur termine une commande de boussole sans intervention développeur ; mauvaise réparation détectée ; bonne réparation produit un résultat mesurable ; parcours E2E et inspection visuelle validés. Un snapshot session-local et un build vert ne satisfont pas le gate.
+**Gate P2 :** nouveau joueur termine une commande de boussole sans intervention développeur ; mauvaise réparation détectée ; bonne réparation produit un résultat mesurable ; parcours E2E et inspection visuelle validés. Une reprise partielle et un build vert ne satisfont pas le gate.
 
 ### P3 — Montre et astrolabe
 **But :** prouver la différenciation mécanique, pas dupliquer le parcours.
