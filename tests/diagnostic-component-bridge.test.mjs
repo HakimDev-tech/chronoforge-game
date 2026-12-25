@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention } from '../src/game/diagnostics/DiagnosticComponentBridge.ts';
+import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention, projectDiagnosticMechanicalStateToComponents } from '../src/game/diagnostics/DiagnosticComponentBridge.ts';
+import { createDiagnosticMechanicalState, applyDiagnosticMechanicalIntervention } from '../src/game/diagnostics/DiagnosticMechanics.ts';
 
 test('maps diagnostic evidence to stable instrument component identities', () => {
   const compass = createDiagnosticComponentSnapshot('compass');
@@ -119,4 +120,47 @@ test('astrolabe ring calibration remains a distinct second intervention', () => 
     assert.equal(calibrated.snapshot.components['ring-02'].condition.alignmentError, 0);
     assert.equal(calibrated.snapshot.components['ring-03'].condition.alignmentError, 0);
   }
+});
+
+
+test('component condition ledger is a projection of the authoritative mechanical state', () => {
+  const cases = [
+    ['compass-bearing-friction', 'compass', 'clean-bearing', 'lubricate-bearing'],
+    ['compass-axis-alignment', 'compass', 'realign-axis'],
+    ['pocket-watch-transmission-wear', 'pocket_watch', 'replace-worn-gear', 'verify-mesh'],
+    ['pocket-watch-regulation-drift', 'pocket_watch', 'adjust-regulator'],
+    ['astrolabe-axis-alignment', 'astrolabe', 'realign-concentric-axis', 'calibrate-rings'],
+    ['astrolabe-ring-friction', 'astrolabe', 'clean-ring-track', 'lubricate-ring-bearing'],
+  ];
+  for (const [caseId, instrumentId, ...interventions] of cases) {
+    let mechanical = createDiagnosticMechanicalState(caseId);
+    assert.ok(mechanical, caseId);
+    let components = createDiagnosticComponentSnapshot(instrumentId, caseId);
+    for (const intervention of interventions) {
+      mechanical = applyDiagnosticMechanicalIntervention(mechanical, intervention);
+      components = projectDiagnosticMechanicalStateToComponents(components, mechanical);
+    }
+    const readBack = projectDiagnosticMechanicalStateToComponents(
+      createDiagnosticComponentSnapshot(instrumentId),
+      mechanical,
+    );
+    assert.deepEqual(components, readBack, caseId);
+  }
+});
+
+test('projecting the same mechanical state is idempotent and preserves component history', () => {
+  const initial = createDiagnosticComponentSnapshot('compass', 'compass-bearing-friction');
+  const inspected = recordDiagnosticComponentEvidence(initial, 'compass', 'bearing-deposit');
+  assert.equal(inspected?.accepted, true);
+  if (!inspected?.accepted) return;
+  const mechanical = createDiagnosticMechanicalState('compass-bearing-friction');
+  assert.ok(mechanical);
+  const projected = projectDiagnosticMechanicalStateToComponents(inspected.snapshot, mechanical);
+  assert.deepEqual(
+    projectDiagnosticMechanicalStateToComponents(projected, mechanical),
+    projected,
+  );
+  assert.equal(projected.sequence, inspected.snapshot.sequence);
+  assert.equal(projected.history.length, inspected.snapshot.history.length);
+  assert.equal(projected.components['needle-pivot'].inspectionCount, 1);
 });
