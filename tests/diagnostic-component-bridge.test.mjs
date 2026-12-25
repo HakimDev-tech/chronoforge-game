@@ -79,3 +79,30 @@ test('fault-case component snapshots begin with the affected authored component 
 test('case-specific component baselines reject cross-instrument fault IDs', () => {
   assert.throws(() => createDiagnosticComponentSnapshot('compass', 'pocket-watch-transmission-wear'));
 });
+
+
+test('alignment and lubrication interventions update both the pivot and driven component', () => {
+  const compass = createDiagnosticComponentSnapshot('compass', 'compass-axis-alignment');
+  const alignedCompass = applyDiagnosticComponentIntervention(compass, 'compass', 'realign-axis');
+  assert.equal(alignedCompass?.accepted, true);
+  if (alignedCompass?.accepted) {
+    assert.equal(alignedCompass.snapshot.components['needle-pivot'].condition.alignmentError, 0);
+    assert.equal(alignedCompass.snapshot.components.needle.condition.alignmentError, 0);
+  }
+
+  const astrolabeAxis = createDiagnosticComponentSnapshot('astrolabe', 'astrolabe-axis-alignment');
+  const alignedAstrolabe = applyDiagnosticComponentIntervention(astrolabeAxis, 'astrolabe', 'realign-concentric-axis');
+  assert.equal(alignedAstrolabe?.accepted, true);
+  if (alignedAstrolabe?.accepted) {
+    assert.equal(alignedAstrolabe.snapshot.components['ring-pivot-01'].condition.alignmentError, 0);
+    assert.equal(alignedAstrolabe.snapshot.components['ring-01'].condition.alignmentError, 0);
+  }
+
+  const astrolabeFriction = createDiagnosticComponentSnapshot('astrolabe', 'astrolabe-ring-friction');
+  const lubricated = applyDiagnosticComponentIntervention(astrolabeFriction, 'astrolabe', 'lubricate-ring-bearing');
+  assert.equal(lubricated?.accepted, true);
+  if (lubricated?.accepted) {
+    assert.ok(lubricated.snapshot.components['ring-pivot-01'].condition.friction < 0.18);
+    assert.ok(lubricated.snapshot.components['ring-02'].condition.friction < 0.93);
+  }
+});
