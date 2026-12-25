@@ -109,10 +109,230 @@ export function indexCompassHeroAsset(sceneRoot: THREE.Object3D): CompassHeroAss
   return { root: get('root'), components, pivots };
 }
 
-/** Loads and validates the authored GLB on demand, keeping GLTFLoader out of the initial chunk. */
+type AccessorType = 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4' | 'MAT2' | 'MAT3' | 'MAT4';
+
+interface GlbAccessor {
+  readonly bufferView?: number;
+  readonly byteOffset?: number;
+  readonly componentType: number;
+  readonly count: number;
+  readonly type: AccessorType;
+  readonly normalized?: boolean;
+  readonly sparse?: unknown;
+}
+
+interface GlbBufferView {
+  readonly buffer: number;
+  readonly byteOffset?: number;
+  readonly byteLength: number;
+  readonly byteStride?: number;
+}
+
+interface GlbDocument {
+  readonly asset?: { readonly version?: string };
+  readonly extensionsRequired?: readonly string[];
+  readonly scene?: number;
+  readonly scenes?: readonly { readonly nodes?: readonly number[] }[];
+  readonly nodes?: readonly {
+    readonly name?: string;
+    readonly mesh?: number;
+    readonly children?: readonly number[];
+    readonly matrix?: readonly number[];
+    readonly translation?: readonly number[];
+    readonly rotation?: readonly number[];
+    readonly scale?: readonly number[];
+  }[];
+  readonly meshes?: readonly { readonly primitives?: readonly {
+    readonly attributes: Readonly<Record<string, number>>;
+    readonly indices?: number;
+    readonly material?: number;
+    readonly mode?: number;
+  }[] }[];
+  readonly accessors?: readonly GlbAccessor[];
+  readonly bufferViews?: readonly GlbBufferView[];
+  readonly materials?: readonly {
+    readonly name?: string;
+    readonly pbrMetallicRoughness?: {
+      readonly baseColorFactor?: readonly number[];
+      readonly metallicFactor?: number;
+      readonly roughnessFactor?: number;
+    };
+    readonly alphaMode?: 'OPAQUE' | 'MASK' | 'BLEND';
+    readonly alphaCutoff?: number;
+    readonly doubleSided?: boolean;
+  }[];
+  readonly buffers?: readonly { readonly byteLength: number; readonly uri?: string }[];
+}
+
+function readGlbDocument(buffer: ArrayBuffer): { document: GlbDocument; binaryOffset: number; binaryLength: number } {
+  if (buffer.byteLength < 28) throw new Error('Compass GLB is truncated.');
+  const view = new DataView(buffer);
+  if (view.getUint32(0, true) !== 0x46546c67) throw new Error('Compass asset is not a GLB 2.0 container.');
+  if (view.getUint32(4, true) !== 2) throw new Error('Compass GLB version must be 2.');
+  if (view.getUint32(8, true) !== buffer.byteLength) throw new Error('Compass GLB declared length does not match the response.');
+
+  const jsonLength = view.getUint32(12, true);
+  if (view.getUint32(16, true) !== 0x4e4f534a) throw new Error('Compass GLB JSON chunk is missing.');
+  const jsonBytes = new Uint8Array(buffer, 20, jsonLength);
+  const document = JSON.parse(new TextDecoder().decode(jsonBytes)) as GlbDocument;
+  const binaryHeader = 20 + jsonLength;
+  if (binaryHeader + 8 > buffer.byteLength || view.getUint32(binaryHeader + 4, true) !== 0x004e4942) {
+    throw new Error('Compass GLB binary chunk is missing.');
+  }
+  const binaryLength = view.getUint32(binaryHeader, true);
+  const binaryOffset = binaryHeader + 8;
+  if (binaryOffset + binaryLength > buffer.byteLength) throw new Error('Compass GLB binary chunk is truncated.');
+  if (document.asset?.version !== '2.0') throw new Error('Compass asset must use glTF 2.0.');
+  if (document.extensionsRequired?.length) throw new Error('Compass asset requires unsupported glTF extensions.');
+  if (document.buffers?.length !== 1 || document.buffers[0].uri) {
+    throw new Error('Compass asset must use one embedded GLB binary buffer.');
+  }
+  if (document.buffers[0].byteLength > binaryLength) throw new Error('Compass GLB binary buffer is shorter than declared.');
+  return { document, binaryOffset, binaryLength };
+}
+
+function accessorItemSize(type: AccessorType): number {
+  const sizes: Record<AccessorType, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+  return sizes[type];
+}
+
+function readAccessor(
+  document: GlbDocument,
+  binary: DataView,
+  binaryOffset: number,
+  accessorIndex: number,
+): { values: Float32Array | Uint16Array | Uint32Array | Uint8Array | Int16Array | Int8Array; itemSize: number; normalized: boolean } {
+  const accessor = document.accessors?.[accessorIndex];
+  if (!accessor || accessor.sparse || accessor.bufferView === undefined) {
+    throw new Error(`Compass GLB accessor ${accessorIndex} is missing or uses unsupported sparse data.`);
+  }
+  const bufferView = document.bufferViews?.[accessor.bufferView];
+  if (!bufferView || bufferView.buffer !== 0) throw new Error(`Compass GLB accessor ${accessorIndex} references an invalid buffer view.`);
+  const component = {
+    5120: { bytes: 1, create: (length: number) => new Int8Array(length), read: (offset: number) => binary.getInt8(offset) },
+    5121: { bytes: 1, create: (length: number) => new Uint8Array(length), read: (offset: number) => binary.getUint8(offset) },
+    5122: { bytes: 2, create: (length: number) => new Int16Array(length), read: (offset: number) => binary.getInt16(offset, true) },
+    5123: { bytes: 2, create: (length: number) => new Uint16Array(length), read: (offset: number) => binary.getUint16(offset, true) },
+    5125: { bytes: 4, create: (length: number) => new Uint32Array(length), read: (offset: number) => binary.getUint32(offset, true) },
+    5126: { bytes: 4, create: (length: number) => new Float32Array(length), read: (offset: number) => binary.getFloat32(offset, true) },
+  }[accessor.componentType];
+  if (!component) throw new Error(`Compass GLB accessor ${accessorIndex} uses an unsupported component type.`);
+  const itemSize = accessorItemSize(accessor.type);
+  const packedStride = itemSize * component.bytes;
+  const stride = bufferView.byteStride ?? packedStride;
+  if (stride < packedStride) throw new Error(`Compass GLB accessor ${accessorIndex} has an invalid byte stride.`);
+  const start = binaryOffset + (bufferView.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+  const end = start + Math.max(0, accessor.count - 1) * stride + packedStride;
+  if (start < binaryOffset || end > binaryOffset + bufferView.byteLength) {
+    throw new Error(`Compass GLB accessor ${accessorIndex} exceeds its buffer view.`);
+  }
+  const values = component.create(accessor.count * itemSize);
+  for (let item = 0; item < accessor.count; item += 1) {
+    for (let componentIndex = 0; componentIndex < itemSize; componentIndex += 1) {
+      values[item * itemSize + componentIndex] = component.read(start + item * stride + componentIndex * component.bytes);
+    }
+  }
+  return { values, itemSize, normalized: accessor.normalized === true };
+}
+
+function createGlbMaterials(document: GlbDocument): THREE.Material[] {
+  return (document.materials ?? []).map((definition) => {
+    const pbr = definition.pbrMetallicRoughness;
+    const color = pbr?.baseColorFactor ?? [1, 1, 1, 1];
+    return new THREE.MeshStandardMaterial({
+      name: definition.name ?? '',
+      color: new THREE.Color(color[0] ?? 1, color[1] ?? 1, color[2] ?? 1),
+      opacity: color[3] ?? 1,
+      metalness: pbr?.metallicFactor ?? 1,
+      roughness: pbr?.roughnessFactor ?? 1,
+      transparent: definition.alphaMode === 'BLEND',
+      alphaTest: definition.alphaMode === 'MASK' ? definition.alphaCutoff ?? 0.5 : 0,
+      side: definition.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+    });
+  });
+}
+
+function createGlbGeometry(
+  document: GlbDocument,
+  binary: DataView,
+  binaryOffset: number,
+  primitive: NonNullable<NonNullable<GlbDocument['meshes']>[number]['primitives']>[number],
+): THREE.BufferGeometry {
+  if ((primitive.mode ?? 4) !== 4) throw new Error('Compass GLB supports triangle-list primitives only.');
+  const geometry = new THREE.BufferGeometry();
+  const attributeNames: Readonly<Record<string, string>> = {
+    POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', TANGENT: 'tangent',
+  };
+  for (const [sourceName, accessorIndex] of Object.entries(primitive.attributes)) {
+    const targetName = attributeNames[sourceName];
+    if (!targetName) continue;
+    const attribute = readAccessor(document, binary, binaryOffset, accessorIndex);
+    geometry.setAttribute(targetName, new THREE.BufferAttribute(attribute.values, attribute.itemSize, attribute.normalized));
+  }
+  if (!geometry.getAttribute('position')) throw new Error('Compass GLB primitive is missing POSITION data.');
+  if (primitive.indices !== undefined) {
+    const indices = readAccessor(document, binary, binaryOffset, primitive.indices);
+    if (indices.itemSize !== 1) throw new Error('Compass GLB index accessor must be SCALAR.');
+    geometry.setIndex(new THREE.BufferAttribute(indices.values, 1));
+  }
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** Parses the constrained, project-authored GLB profile without pulling GLTFLoader into the initial Three.js vendor chunk. */
+export function parseCompassHeroGlb(buffer: ArrayBuffer): CompassHeroAssetIndex {
+  const { document, binaryOffset } = readGlbDocument(buffer);
+  const sceneIndex = document.scene ?? 0;
+  const sceneDefinition = document.scenes?.[sceneIndex];
+  if (!sceneDefinition || !document.nodes || !document.meshes || !document.accessors || !document.bufferViews) {
+    throw new Error('Compass GLB scene, nodes, meshes or accessors are missing.');
+  }
+  const binary = new DataView(buffer);
+  const materials = createGlbMaterials(document);
+
+  const createNode = (nodeIndex: number, ancestry: ReadonlySet<number>): THREE.Group => {
+    const definition = document.nodes?.[nodeIndex];
+    if (!definition) throw new Error(`Compass GLB references missing node ${nodeIndex}.`);
+    if (ancestry.has(nodeIndex)) throw new Error('Compass GLB node hierarchy contains a cycle.');
+    const nextAncestry = new Set(ancestry);
+    nextAncestry.add(nodeIndex);
+    const object = new THREE.Group();
+    object.name = definition.name ?? `node-${nodeIndex}`;
+    if (definition.matrix) {
+      const matrix = new THREE.Matrix4().fromArray([...definition.matrix]);
+      matrix.decompose(object.position, object.quaternion, object.scale);
+    } else {
+      if (definition.translation) object.position.fromArray([...definition.translation]);
+      if (definition.rotation) object.quaternion.fromArray([...definition.rotation]);
+      if (definition.scale) object.scale.fromArray([...definition.scale]);
+    }
+    if (definition.mesh !== undefined) {
+      const meshDefinition = document.meshes[definition.mesh];
+      if (!meshDefinition?.primitives?.length) throw new Error(`Compass GLB node ${nodeIndex} references an empty mesh.`);
+      meshDefinition.primitives.forEach((primitive) => {
+        const material = primitive.material === undefined ? new THREE.MeshStandardMaterial() : materials[primitive.material];
+        if (!material) throw new Error('Compass GLB primitive references a missing material.');
+        const mesh = new THREE.Mesh(createGlbGeometry(document, binary, binaryOffset, primitive), material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        object.add(mesh);
+      });
+    }
+    for (const childIndex of definition.children ?? []) object.add(createNode(childIndex, nextAncestry));
+    return object;
+  };
+
+  const sceneRoot = new THREE.Group();
+  sceneRoot.name = 'CompassHeroScene';
+  for (const nodeIndex of sceneDefinition.nodes ?? []) sceneRoot.add(createNode(nodeIndex, new Set()));
+  sceneRoot.updateMatrixWorld(true);
+  return indexCompassHeroAsset(sceneRoot);
+}
+
+/** Loads the authored GLB on demand; GLTFLoader parity is covered by the production-asset integration test. */
 export async function loadCompassHeroAsset(url: string): Promise<CompassHeroAssetIndex> {
   if (!url.trim()) throw new Error('Compass hero asset URL must not be empty.');
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const gltf = await new GLTFLoader().loadAsync(url);
-  return indexCompassHeroAsset(gltf.scene);
+  const response = await fetch(url, { credentials: 'same-origin' });
+  if (!response.ok) throw new Error(`Compass hero asset request failed with HTTP ${response.status}.`);
+  return parseCompassHeroGlb(await response.arrayBuffer());
 }
