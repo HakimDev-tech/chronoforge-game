@@ -277,6 +277,7 @@ Ordre de travail :
 - Ajout d'un snapshot versionné et borné de l'atelier : vis, nettoyage de la rouille, retrait/remplacement d'engrenage, pivots nettoyés/lubrifiés, anneaux, valves, calibration et état de certification.
 - Restauration visuelle et mécanique sur la même commande, avec validation stricte des indices, valeurs et dépendances ; aucun callback de récompense n'est rejoué au chargement.
 - Nettoyage de la présentation diagnostique sans réinitialiser les réparations d'atelier lors du passage à la certification ou de sa reprise.
+- Le validateur de snapshot contrôle aussi les capacités du blueprint : une boussole/montre sans régulateur ne peut pas restaurer une étape de calibration impossible ; les instruments à anneaux peuvent conserver leur calibration sans levier de régulateur.
 - Le test navigateur couvre maintenant la reprise d'une commande en phase atelier après initialisation d'un contexte Chromium propre. Le scénario de PR #85 vérifie la phase, les vis, le nettoyage, le gear et les pivots/lubrification ; run CI candidat #51815310622 : build PASS et 20/20 scénarios Chromium PASS desktop/mobile.
 - CI post-merge main : build et déploiement Pages PASS (run #51815893885). Le browser-smoke post-merge #51815894002 a également terminé PASS ; le candidat PR et le HEAD main ont tous deux exécuté les 20 scénarios Chromium desktop/mobile avec succès.
 - PR #86 ajoute un scénario de restauration partielle en contexte Chromium neuf et vérifie les valeurs visibles de vis, rouille, engrenage, huile et calibration.
