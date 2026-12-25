@@ -1,6 +1,9 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { indexCompassHeroAsset } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
 
 function createValidCompassHierarchy() {
@@ -68,4 +71,17 @@ test('authored compass hierarchy rejects unknown prefixed IDs and wrong pivot pr
   assert.ok(pivot);
   pivot.name = 'CF_COMP__pivot-01';
   assert.throws(() => indexCompassHeroAsset(wrongPrefixRoot), /uses the wrong node prefix/);
+});
+
+
+test('the production authored compass GLB loads through the runtime adapter', async () => {
+  const assetPath = fileURLToPath(new URL('../assets/compass/compass.glb', import.meta.url));
+  const bytes = await readFile(assetPath);
+  const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
+  const index = indexCompassHeroAsset(gltf.scene);
+
+  assert.equal(index.root.name, 'CF_ROOT');
+  assert.deepEqual([...index.components.keys()].sort(), ['case', 'gear-01', 'gear-02', 'needle', 'plate', 'root']);
+  assert.deepEqual([...index.pivots.keys()].sort(), ['needle-pivot', 'pivot-01', 'pivot-02']);
 });
