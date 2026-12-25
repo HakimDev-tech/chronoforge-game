@@ -12,9 +12,9 @@
     {
       "assetId": "compass",
       "displayName": "Mechanical compass",
-      "status": "planned",
-      "glb": null,
-      "metadataFile": null,
+      "status": "authored",
+      "glb": "assets/compass/compass.glb",
+      "metadataFile": "assets/compass/compass.asset.json",
       "expectedPivotIds": [
         "pivot-01",
         "pivot-02",
@@ -23,7 +23,7 @@
       "provenance": {
         "source": "original-authored",
         "creator": "HK Labs / CHRONOFORGE",
-        "rightsStatus": "pending-authorship"
+        "rightsStatus": "project-owned"
       },
       "expectedComponentIds": [
         "root",

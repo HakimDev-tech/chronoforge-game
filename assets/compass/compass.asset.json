@@ -1,0 +1,27 @@
+{
+  "assetId": "compass",
+  "blenderVersion": "4.0.2",
+  "source": "original-authored",
+  "rights": "project-owned",
+  "componentIds": [
+    "case",
+    "gear-01",
+    "gear-02",
+    "needle",
+    "needle-pivot",
+    "pivot-01",
+    "pivot-02",
+    "plate",
+    "root"
+  ],
+  "pivotIds": [
+    "needle-pivot",
+    "pivot-01",
+    "pivot-02"
+  ],
+  "triangleCount": 42936,
+  "materialCount": 6,
+  "textureMaxDimension": 0,
+  "textureBytes": 0,
+  "fileBytes": 2947452
+}
