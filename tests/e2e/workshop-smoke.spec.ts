@@ -344,3 +344,36 @@ test('compass axis alignment repair resolves the live needle and pivots through 
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 8_000 });
   await expect(panel.locator('[data-repair-action="realign-axis"]')).toBeDisabled();
 });
+
+test('active compass commission resumes its diagnostic phase and inspected components after reload', async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  await expect(panel).toBeVisible();
+
+  await inspect3DTarget(page, panel, 'needle-resistance', false);
+  await inspect3DTarget(page, panel, 'bearing-deposit', true);
+  await panel.locator('[data-hypothesis="bearing-friction"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await expect(panel.locator('[data-intervention="clean-bearing"]')).toBeVisible();
+
+  const beforeReload = await page.evaluate(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    return raw ? JSON.parse(raw).commission : null;
+  });
+  expect(beforeReload?.orderNumber).toBe(1);
+  expect(beforeReload?.diagnosticSession?.phase).toBe('intervention');
+  expect(beforeReload?.diagnosticSession?.observedEvidenceIds).toHaveLength(2);
+  expect(beforeReload?.componentState?.components?.['needle-pivot']?.inspectionCount).toBe(2);
+
+  await page.reload();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('[data-intervention="clean-bearing"]')).toBeVisible();
+  const afterReload = await page.evaluate(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    return raw ? JSON.parse(raw).commission : null;
+  });
+  expect(afterReload?.diagnosticSession?.phase).toBe('intervention');
+  expect(afterReload?.diagnosticSession?.observedEvidenceIds).toHaveLength(2);
+  expect(afterReload?.componentState?.components?.['needle-pivot']?.inspectionCount).toBe(2);
+});
