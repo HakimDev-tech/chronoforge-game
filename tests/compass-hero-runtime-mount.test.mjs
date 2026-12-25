@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { indexCompassHeroAsset, parseCompassHeroGlb } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
 import { mountCompassHeroVisuals } from '../src/game/instruments/CompassHeroRuntimeMount.ts';
+import { GearAssembly } from '../src/render/mechanics/GearAssembly.ts';
 
 function createAsset() {
   const scene = new THREE.Group();
@@ -40,11 +41,18 @@ test('authored compass visuals mount on persistent runtime frames without replac
   const proceduralNeedle = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   needlePivot.add(proceduralNeedle);
 
-  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot });
+  const drive = new GearAssembly(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), new THREE.MeshStandardMaterial()), new THREE.Vector3(-0.66, 0.58, 0.38), new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial(), 'drive', 14);
+  const replaceable = new GearAssembly(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), new THREE.MeshStandardMaterial()), new THREE.Vector3(0.32, 0.58, 0.42), new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial(), 'replaceable', 12);
+  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot, gearAssemblies: [drive, replaceable] });
   assert.equal(mount.root.parent, artifactRoot);
   assert.equal(caseHitTarget.material.opacity, 0);
   assert.equal(dialHitTarget.material.opacity, 0);
   assert.equal(needlePivot.children.length, 2);
+  assert.equal(drive.gear.getObjectByName('CF_RUNTIME_VISUAL__gear-01') !== undefined, true);
+  assert.equal(replaceable.gear.getObjectByName('CF_RUNTIME_VISUAL__gear-02') !== undefined, true);
+  drive.rotate(0.5);
+  assert.equal(drive.gear.rotation.y, 0.5);
+  assert.equal(drive.gear.children[0].name, 'CF_RUNTIME_VISUAL__gear-01');
   assert.equal(proceduralNeedle.material.opacity, 0);
   assert.notEqual(mount.root.getObjectByName('CF_RUNTIME_VISUAL__case')?.parent, null);
   assert.equal(asset.components.get('case')?.parent?.name, 'CF_ROOT');
