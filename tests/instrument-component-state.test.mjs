@@ -4,7 +4,7 @@ import { createInstrumentComponentState, applyInstrumentComponentAction, getComp
 import { RELEASE_INSTRUMENTS } from '../src/game/instruments/InstrumentDefinitions.ts';
 
 const definition = RELEASE_INSTRUMENTS.compass;
-const run = (snapshot, id, type, toolId, target = definition) => applyInstrumentComponentAction(snapshot, target, id, { type, toolId });
+const run = (snapshot, id, type, toolId, target = definition, replacement) => applyInstrumentComponentAction(snapshot, target, id, { type, toolId, replacement });
 
 test('creates a deterministic domain snapshot without renderer objects', () => {
   const a = createInstrumentComponentState(definition);
@@ -105,11 +105,15 @@ test('replacement preserves stable identity and increments replacement history',
   const removed = run(initial, 'gear-01', 'remove', 'screwdriver');
   assert.equal(removed.accepted, true);
   if (!removed.accepted) return;
-  const replaced = run(removed.snapshot, 'gear-01', 'replace', 'tweezers');
+  const incompatible = run(removed.snapshot, 'gear-01', 'replace', 'tweezers', definition, { id: 'spare-spring-01', kind: 'spring' });
+  assert.equal(incompatible.accepted, false);
+  if (!incompatible.accepted) assert.equal(incompatible.reason, 'incompatible-replacement');
+  const replaced = run(removed.snapshot, 'gear-01', 'replace', 'tweezers', definition, { id: 'spare-gear-01', kind: 'gear' });
   assert.equal(replaced.accepted, true);
   if (!replaced.accepted) return;
   assert.equal(replaced.snapshot.components['gear-01'].id, 'gear-01');
   assert.equal(replaced.snapshot.components['gear-01'].replacementCount, 1);
+  assert.equal(replaced.snapshot.components['gear-01'].installedPartId, 'spare-gear-01');
   assert.equal(replaced.snapshot.components['gear-01'].condition.damage, 0);
 });
 
