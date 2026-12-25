@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDiagnosticMechanicalIntervention, createDiagnosticMechanicalState } from '../src/game/diagnostics/DiagnosticMechanics.ts';
-import { createRestorationCertificationSession, isRestorationCertificationPassed, isRestorationTestComplete, runRestorationTestStep } from '../src/game/diagnostics/RestorationCertification.ts';
+import { createRestorationCertificationSession, isRestorationCertificationPassed, isRestorationTestComplete, restoreRestorationCertificationSession, runRestorationTestStep } from '../src/game/diagnostics/RestorationCertification.ts';
 import { getCompassRuntimeNeedleAngle, isRuntimeRestorationStep, measureRuntimeRestorationStep } from '../src/game/diagnostics/RuntimeMechanicalMeasurements.ts';
 
 const repairs = {
@@ -150,4 +150,20 @@ test('a partial final protocol never certifies', () => {
   assert.ok(session);
   assert.equal(isRestorationTestComplete(session), false);
   assert.equal(isRestorationCertificationPassed(session), false);
+});
+
+
+test('certification results restore with canonical protocols and reject forged readings', () => {
+  const state = repairedState('pocket-watch-transmission-wear');
+  let session = createRestorationCertificationSession(state, true);
+  assert.ok(session);
+  const first = runtimeReading(state.caseId, 'watch-transmission', false);
+  session = runRestorationTestStep(session, state, 'watch-transmission', true, first);
+  assert.ok(session);
+  const restored = restoreRestorationCertificationSession(JSON.parse(JSON.stringify(session)), state, true);
+  assert.deepEqual(restored, session);
+  const tampered = structuredClone(session);
+  tampered.results['watch-transmission'].reading.value += 20;
+  assert.equal(restoreRestorationCertificationSession(tampered, state, true), null);
+  assert.equal(restoreRestorationCertificationSession(session, state, false), null);
 });
