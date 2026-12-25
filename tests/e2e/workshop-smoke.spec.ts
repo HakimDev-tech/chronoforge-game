@@ -162,15 +162,15 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // Use the target projected for the armed repair, not the earlier inspection point.
   await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-x', /.+/);
   await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-y', /.+/);
-  const repairPoint = await canvas.evaluate((element) => ({
+  const cleanRepairPoint = await canvas.evaluate((element) => ({
     x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
     y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
   }));
-  expect(Number.isFinite(repairPoint.x)).toBeTruthy();
-  expect(Number.isFinite(repairPoint.y)).toBeTruthy();
-  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), repairPoint);
+  expect(Number.isFinite(cleanRepairPoint.x)).toBeTruthy();
+  expect(Number.isFinite(cleanRepairPoint.y)).toBeTruthy();
+  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), cleanRepairPoint);
   expect(hitTarget).toBe('canvas');
-  await page.mouse.click(repairPoint.x, repairPoint.y);
+  await page.mouse.click(cleanRepairPoint.x, cleanRepairPoint.y);
   await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
 
   // A real reload must replay the accepted intervention from the deterministic baseline.
