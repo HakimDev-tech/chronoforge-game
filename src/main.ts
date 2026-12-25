@@ -325,16 +325,18 @@ function updateChecklist(snap: GameSnapshot): void {
     ? 'Assemblage terminé. Effectuez les essais finaux propres à cet instrument.'
     : saveState.lang === 'ar' ? 'اكتمل التجميع. نفّذ الاختبارات النهائية الخاصة بالأداة.' : 'Assembly complete. Run this instrument’s final tests.';
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
-  const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
-  const workshopPoint = scene?.getWorkshopInteractionPoint();
-  const rustBrushPoints = scene?.getWorkshopRustBrushPoints() ?? [];
-  if (canvas && rustBrushPoints.length > 0) canvas.dataset.workshopRustPoints = JSON.stringify(rustBrushPoints);
-  if (workshopPoint && canvas) {
-    canvas.dataset.workshopTargetX = String(workshopPoint.x);
-    canvas.dataset.workshopTargetY = String(workshopPoint.y);
-  } else {
-    canvas?.removeAttribute('data-workshop-target-x');
-    canvas?.removeAttribute('data-workshop-target-y');
+  if (import.meta.env.DEV) {
+    const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+    const workshopPoint = scene?.getWorkshopInteractionPoint();
+    const rustBrushPoints = scene?.getWorkshopRustBrushPoints() ?? [];
+    if (canvas && rustBrushPoints.length > 0) canvas.dataset.workshopRustPoints = JSON.stringify(rustBrushPoints);
+    if (workshopPoint && canvas) {
+      canvas.dataset.workshopTargetX = String(workshopPoint.x);
+      canvas.dataset.workshopTargetY = String(workshopPoint.y);
+    } else {
+      canvas?.removeAttribute('data-workshop-target-x');
+      canvas?.removeAttribute('data-workshop-target-y');
+    }
   }
   renderRestorationCertificationPanel(snap);
 }
@@ -1065,11 +1067,13 @@ function selectTool(tool: ToolType): void {
   if (diagnosticSession && diagnosticSession.phase !== 'repair') return;
   if (diagnosticRepairArmed && DIAGNOSTIC_REPAIR_TOOLS[diagnosticRepairArmed] !== tool) return;
   scene?.setTool(tool);
-  const workshopPoint = scene?.getWorkshopInteractionPoint();
-  const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
-  if (workshopPoint && canvas) {
-    canvas.dataset.workshopTargetX = String(workshopPoint.x);
-    canvas.dataset.workshopTargetY = String(workshopPoint.y);
+  if (import.meta.env.DEV) {
+    const workshopPoint = scene?.getWorkshopInteractionPoint();
+    const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
+    if (workshopPoint && canvas) {
+      canvas.dataset.workshopTargetX = String(workshopPoint.x);
+      canvas.dataset.workshopTargetY = String(workshopPoint.y);
+    }
   }
   toolButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tool === tool));
 }
