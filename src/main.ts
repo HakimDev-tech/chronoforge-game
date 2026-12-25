@@ -771,7 +771,6 @@ certificationPanel.addEventListener('click', (event) => {
 });
 
 let scene: ChronoforgeScene | null = null;
-beginDiagnosticForOrder(saveState.ordersCompleted + 1);
 void import('./game/ChronoforgeScene').then(({ ChronoforgeScene }) => {
   try {
     scene = new ChronoforgeScene(
@@ -792,12 +791,7 @@ void import('./game/ChronoforgeScene').then(({ ChronoforgeScene }) => {
     );
     scene.setGameplayModifiers(upgrades.getModifiers());
     scene.setAutomationState(automation.getSnapshot());
-    const initialKind = getArtifactKindForOrder(saveState.ordersCompleted + 1);
-    scene.setDiagnosticCase(
-      initialKind === 'compass' || initialKind === 'pocket_watch' || initialKind === 'astrolabe'
-        ? getDiagnosticCaseForOrder(initialKind, saveState.ordersCompleted + 1).id
-        : null
-    );
+    beginDiagnosticForOrder(saveState.ordersCompleted + 1);
   } catch (error) {
     console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
     runtimeErrorEl.hidden = false;
