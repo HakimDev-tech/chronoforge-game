@@ -385,10 +385,11 @@ function restoreActiveCommission(orderNumber: number): boolean {
       'rateDeviation', 'regulatorClearance', 'ringRadialRunout',
       'concentricityDeviation', 'ringBreakawayTorque', 'trackContamination',
     ] as const;
-    if (!savedMechanicalState || typeof savedMechanicalState !== 'object'
-      || savedMechanicalState.caseId !== activeDiagnosticCase.id
-      || !mechanicalKeys.every((key) => Number.isFinite(savedMechanicalState[key]))) return false;
-    certificationMechanicalState = savedMechanicalState as DiagnosticMechanicalState;
+    if (!savedMechanicalState || typeof savedMechanicalState !== 'object' || Array.isArray(savedMechanicalState)) return false;
+    const mechanicalRecord = savedMechanicalState as unknown as Record<string, unknown>;
+    if (mechanicalRecord.caseId !== activeDiagnosticCase.id
+      || !mechanicalKeys.every((key) => typeof mechanicalRecord[key] === 'number' && Number.isFinite(mechanicalRecord[key]))) return false;
+    certificationMechanicalState = mechanicalRecord as unknown as DiagnosticMechanicalState;
   }
   const definition = RELEASE_INSTRUMENTS[activeDiagnosticCase.instrument];
   if (saved.componentState !== null && saved.componentState !== undefined) {
