@@ -7,7 +7,7 @@ import { UpgradeSystem } from './game/UpgradeSystem';
 import { UPGRADE_DEFINITIONS } from './game/UpgradeDefinitions';
 import { AutomationSystem } from './game/AutomationSystem';
 import { MACHINE_DEFINITIONS, type MachineId } from './game/AutomationDefinitions';
-import { ChronoforgeScene, type DiagnosticInspectionMeasurement, type GameSnapshot, type ToolType } from './game/ChronoforgeScene';
+import type { ChronoforgeScene, DiagnosticInspectionMeasurement, GameSnapshot, ToolType } from './game/ChronoforgeScene';
 import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
@@ -771,37 +771,35 @@ certificationPanel.addEventListener('click', (event) => {
 });
 
 let scene: ChronoforgeScene | null = null;
-beginDiagnosticForOrder(saveState.ordersCompleted + 1);
-try {
-  scene = new ChronoforgeScene(
-    document.getElementById('canvas-container')!,
-    foley,
-    saveState.ordersCompleted + 1,
-    updateChecklist,
-    (reward) => {
-      automation.update(Date.now());
-      const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
-      economy.earn(payout);
-      saveState.ordersCompleted += 1;
-      SaveManager.save(saveState);
-      updateStats();
-      rewardText.textContent = `+${payout} CF`;
-      certifiedOverlay.classList.remove('hidden');
-    }
-  );
-  
-  scene?.setGameplayModifiers(upgrades.getModifiers());
-  scene?.setAutomationState(automation.getSnapshot());
-  const initialKind = getArtifactKindForOrder(saveState.ordersCompleted + 1);
-  scene?.setDiagnosticCase(
-    initialKind === 'compass' || initialKind === 'pocket_watch' || initialKind === 'astrolabe'
-      ? getDiagnosticCaseForOrder(initialKind, saveState.ordersCompleted + 1).id
-      : null
-  );
-} catch (error) {
-  console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
+void import('./game/ChronoforgeScene').then(({ ChronoforgeScene }) => {
+  try {
+    scene = new ChronoforgeScene(
+      document.getElementById('canvas-container')!,
+      foley,
+      saveState.ordersCompleted + 1,
+      updateChecklist,
+      (reward) => {
+        automation.update(Date.now());
+        const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
+        economy.earn(payout);
+        saveState.ordersCompleted += 1;
+        SaveManager.save(saveState);
+        updateStats();
+        rewardText.textContent = `+${payout} CF`;
+        certifiedOverlay.classList.remove('hidden');
+      }
+    );
+    scene.setGameplayModifiers(upgrades.getModifiers());
+    scene.setAutomationState(automation.getSnapshot());
+    beginDiagnosticForOrder(saveState.ordersCompleted + 1);
+  } catch (error) {
+    console.warn('CHRONOFORGE 3D initialization failed; the workshop HUD remains available:', error);
+    runtimeErrorEl.hidden = false;
+  }
+}).catch((error) => {
+  console.warn('CHRONOFORGE 3D module failed to load; the workshop HUD remains available:', error);
   runtimeErrorEl.hidden = false;
-}
+});
 runtimeRetryBtn.addEventListener('click', () => window.location.reload());
 
 function renderWorkshopPanel(): void {

@@ -1221,7 +1221,7 @@ html[dir="rtl"] .diagnostic-footer { direction: rtl; }
   }
   .diagnostic-shell {
     width: 100%;
-    max-height: min(48dvh, 430px);
+    max-height: min(38dvh, 320px);
   }
   .diagnostic-brief { display: none; }
   .diagnostic-header { padding: 12px 14px 10px; }
