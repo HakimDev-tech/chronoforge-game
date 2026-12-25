@@ -85,8 +85,14 @@ export function indexCompassHeroAsset(sceneRoot: THREE.Object3D): CompassHeroAss
   // violation instead of a secondary empty-pivot symptom.
   for (const [id] of Object.entries(EXPECTED_PARENT_BY_ID)) {
     const object = get(id);
-    if (GEOMETRY_COMPONENT_IDS.has(id) && !(object instanceof THREE.Mesh)) {
-      throw new Error(`Compass hero component "${id}" must be a mesh.`);
+    if (GEOMETRY_COMPONENT_IDS.has(id)) {
+      let hasRenderableMesh = false;
+      object.traverse((child) => {
+        if (child instanceof THREE.Mesh) hasRenderableMesh = true;
+      });
+      if (!hasRenderableMesh) {
+        throw new Error(`Compass hero component "${id}" must contain at least one mesh.`);
+      }
     }
     if (PIVOT_COMPONENT_IDS.has(id) && object.children.length === 0) {
       throw new Error(`Compass hero pivot "${id}" must own its driven component.`);
