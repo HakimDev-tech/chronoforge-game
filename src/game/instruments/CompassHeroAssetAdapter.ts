@@ -131,6 +131,9 @@ interface GlbBufferView {
 interface GlbDocument {
   readonly asset?: { readonly version?: string };
   readonly extensionsRequired?: readonly string[];
+  readonly extensionsUsed?: readonly string[];
+  readonly images?: readonly unknown[];
+  readonly textures?: readonly unknown[];
   readonly scene?: number;
   readonly scenes?: readonly { readonly nodes?: readonly number[] }[];
   readonly nodes?: readonly {
@@ -183,7 +186,12 @@ function readGlbDocument(buffer: ArrayBuffer): { document: GlbDocument; binaryOf
   const binaryOffset = binaryHeader + 8;
   if (binaryOffset + binaryLength > buffer.byteLength) throw new Error('Compass GLB binary chunk is truncated.');
   if (document.asset?.version !== '2.0') throw new Error('Compass asset must use glTF 2.0.');
-  if (document.extensionsRequired?.length) throw new Error('Compass asset requires unsupported glTF extensions.');
+  if (document.extensionsRequired?.length || document.extensionsUsed?.length) {
+    throw new Error('Compass asset uses unsupported glTF extensions.');
+  }
+  if (document.images?.length || document.textures?.length) {
+    throw new Error('Compass asset profile does not currently support texture images.');
+  }
   if (document.buffers?.length !== 1 || document.buffers[0].uri) {
     throw new Error('Compass asset must use one embedded GLB binary buffer.');
   }
@@ -221,9 +229,15 @@ function readAccessor(
   const packedStride = itemSize * component.bytes;
   const stride = bufferView.byteStride ?? packedStride;
   if (stride < packedStride) throw new Error(`Compass GLB accessor ${accessorIndex} has an invalid byte stride.`);
-  const start = binaryOffset + (bufferView.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-  const end = start + Math.max(0, accessor.count - 1) * stride + packedStride;
+  if (!Number.isInteger(accessor.count) || accessor.count <= 0) {
+    throw new Error(`Compass GLB accessor ${accessorIndex} has an invalid element count.`);
+  }
   const viewStart = binaryOffset + (bufferView.byteOffset ?? 0);
+  if (viewStart < binaryOffset || viewStart + bufferView.byteLength > binaryOffset + (document.buffers?.[0]?.byteLength ?? 0)) {
+    throw new Error(`Compass GLB buffer view ${accessor.bufferView} exceeds the embedded binary buffer.`);
+  }
+  const start = viewStart + (accessor.byteOffset ?? 0);
+  const end = start + Math.max(0, accessor.count - 1) * stride + packedStride;
   if (start < viewStart || end > viewStart + bufferView.byteLength) {
     throw new Error(`Compass GLB accessor ${accessorIndex} exceeds its buffer view.`);
   }
@@ -266,12 +280,16 @@ function createGlbGeometry(
   };
   for (const [sourceName, accessorIndex] of Object.entries(primitive.attributes)) {
     const targetName = attributeNames[sourceName];
-    if (!targetName) continue;
+    if (!targetName) throw new Error(`Compass GLB uses unsupported vertex attribute ${sourceName}.`);
     const attribute = readAccessor(document, binary, binaryOffset, accessorIndex);
     geometry.setAttribute(targetName, new THREE.BufferAttribute(attribute.values, attribute.itemSize, attribute.normalized));
   }
   if (!geometry.getAttribute('position')) throw new Error('Compass GLB primitive is missing POSITION data.');
   if (primitive.indices !== undefined) {
+    const indexAccessor = document.accessors?.[primitive.indices];
+    if (!indexAccessor || ![5121, 5123, 5125].includes(indexAccessor.componentType)) {
+      throw new Error('Compass GLB indices must use an unsigned integer component type.');
+    }
     const indices = readAccessor(document, binary, binaryOffset, primitive.indices);
     if (indices.itemSize !== 1) throw new Error('Compass GLB index accessor must be SCALAR.');
     geometry.setIndex(new THREE.BufferAttribute(indices.values, 1));
