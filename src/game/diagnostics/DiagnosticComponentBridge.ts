@@ -127,7 +127,11 @@ export function applyDiagnosticComponentIntervention(
       if (!pivot.accepted) return pivot;
       return apply(pivot.snapshot, instrumentId, 'ring-01', 'align', 'tweezers');
     }
-    case 'calibrate-rings': return apply(snapshot, instrumentId, 'ring-01', 'align', 'tweezers');
+    case 'calibrate-rings': {
+      const second = apply(snapshot, instrumentId, 'ring-02', 'align', 'tweezers');
+      if (!second.accepted) return second;
+      return apply(second.snapshot, instrumentId, 'ring-03', 'align', 'tweezers');
+    }
     case 'clean-ring-track': return apply(snapshot, instrumentId, 'ring-01', 'clean', 'brush');
     case 'lubricate-ring-bearing': {
       const pivot = apply(snapshot, instrumentId, 'ring-pivot-01', 'lubricate', 'oil');
