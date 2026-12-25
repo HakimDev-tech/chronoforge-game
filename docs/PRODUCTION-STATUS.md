@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #73 intégrées.**  
-**Référence courante : main = 1dbd7de0cca411a2f25badfba43896fd252f28cf. Candidat PR #73 : 122/122 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS. CI post-merge et déploiement Pages de ce HEAD en cours ; browser-smoke incluant la reprise après reload non encore confirmé ; appareils physiques non testés.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #64, #71, #72 et #73 intégrées.**  
+**Référence courante : main = `1dbd7de0cca411a2f25badfba43896fd252f28cf`. CI run [#51805003724](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003724) : build, 124/124 tests, validation assets, TypeScript, sous-chemin, budgets et packaging HTML5 PASS ; browser-smoke encore en cours au moment de cette mise à jour. Déploiement GitHub Pages [#51805003706](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003706) : succès.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
