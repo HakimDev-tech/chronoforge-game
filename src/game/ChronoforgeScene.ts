@@ -1138,6 +1138,30 @@ export class ChronoforgeScene {
     }
   }
 
+  /** Projects a compact, overlapping brush grid across the real rust disc for pointer-driven QA. */
+  public getWorkshopRustBrushPoints(): Array<{ x: number; y: number }> {
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    this.camera.updateProjectionMatrix();
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const points: Array<{ x: number; y: number }> = [];
+    for (let row = 0; row <= 6; row += 1) {
+      const z = -1.5 + row * 0.5;
+      for (let column = 0; column <= 6; column += 1) {
+        const x = -1.5 + column * 0.5;
+        if (x * x + z * z > 1.65 * 1.65) continue;
+        const world = this.rustMesh.localToWorld(new THREE.Vector3(x, 0, z));
+        const projected = world.project(this.camera);
+        if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) continue;
+        points.push({
+          x: rect.left + ((projected.x + 1) * 0.5) * rect.width,
+          y: rect.top + ((1 - projected.y) * 0.5) * rect.height,
+        });
+      }
+    }
+    return points;
+  }
+
   /** Returns a live projected point for the next real workshop action. */
   public getWorkshopInteractionPoint(): { x: number; y: number } | null {
     const snapshot = this.getSnapshot();
