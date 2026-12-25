@@ -107,9 +107,28 @@ test('production GLB runtime parser preserves component IDs and authored pivot t
   const bytes = await readFile(assetPath);
   const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const parsed = parseCompassHeroGlb(arrayBuffer);
+  const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
+  const reference = indexCompassHeroAsset(gltf.scene);
   assert.deepEqual([...parsed.components.keys()].sort(), ['case', 'gear-01', 'gear-02', 'needle', 'plate', 'root']);
   assert.deepEqual([...parsed.pivots.keys()].sort(), ['needle-pivot', 'pivot-01', 'pivot-02']);
-  assert.ok(Math.abs(parsed.pivots.get('pivot-01').position.x - (-0.25)) < 1e-6);
-  assert.ok(Math.abs(parsed.pivots.get('pivot-01').position.y - 0.535) < 1e-6);
-  assert.ok(Math.abs(parsed.pivots.get('pivot-01').position.z - 0.12) < 1e-6);
+  for (const pivotId of parsed.pivots.keys()) {
+    const actual = parsed.pivots.get(pivotId);
+    const expected = reference.pivots.get(pivotId);
+    assert.ok(actual.position.distanceTo(expected.position) < 1e-6, `pivot position mismatch: ${pivotId}`);
+    assert.ok(actual.quaternion.angleTo(expected.quaternion) < 1e-6, `pivot rotation mismatch: ${pivotId}`);
+    assert.ok(actual.scale.distanceTo(expected.scale) < 1e-6, `pivot scale mismatch: ${pivotId}`);
+  }
+  const meshCount = (object) => {
+    let count = 0;
+    object.traverse((child) => { if (child.isMesh) count += 1; });
+    return count;
+  };
+  for (const componentId of parsed.components.keys()) {
+    assert.equal(
+      meshCount(parsed.components.get(componentId)),
+      meshCount(reference.components.get(componentId)),
+      `primitive count mismatch: ${componentId}`,
+    );
+  }
+  assert.throws(() => parseCompassHeroGlb(new ArrayBuffer(8)), /truncated/);
 });
