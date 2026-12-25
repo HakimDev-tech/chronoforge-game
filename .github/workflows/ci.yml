@@ -58,7 +58,7 @@ jobs:
           const html = await readFile('dist/index.html', 'utf8');
           const initialFiles = new Set();
           const fileByRelativePath = new Map(files.map((file) => [path.relative('dist', file).split(path.sep).join('/'), file]));
-          const references = [...html.matchAll(/(?:src|href)=["']([^"']+\\.(?:js|css))["']/g)];
+          const references = [...html.matchAll(/(?:src|href)=["']([^"']+[.](?:js|css))["']/g)];
           for (const match of references) {
             const relativePath = new URL(match[1], 'https://chronoforge.invalid/').pathname.replace(/^\\/+/, '');
             const resolved = fileByRelativePath.get(relativePath);
