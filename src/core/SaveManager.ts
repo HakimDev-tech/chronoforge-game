@@ -119,6 +119,23 @@ function parseRecord(raw: string): Record<string, unknown> | null {
   }
 }
 
+function recoverLegacyWithoutWrite(storage: Storage): SaveState | null {
+  for (const legacyKey of LEGACY_STORAGE_KEYS) {
+    const raw = storage.getItem(legacyKey);
+    if (raw === null) continue;
+    const record = parseRecord(raw);
+    if (!record) continue;
+    const version = Number.isInteger(record.version) ? record.version as number : 1;
+    if (version < 1 || version > CURRENT_VERSION) continue;
+    try {
+      return normalize(record);
+    } catch {
+      // Never overwrite or delete a legacy source while recovering from corruption.
+    }
+  }
+  return null;
+}
+
 export class SaveManager {
   private static issue: SaveIssue = null;
 
@@ -134,7 +151,7 @@ export class SaveManager {
         const currentRecord = parseRecord(currentRaw);
         if (!currentRecord) {
           SaveManager.issue = 'corrupt';
-          return normalize(DEFAULT_SAVE);
+          return recoverLegacyWithoutWrite(storage) ?? normalize(DEFAULT_SAVE);
         }
         const version = Number.isInteger(currentRecord.version) ? currentRecord.version as number : CURRENT_VERSION;
         if (version > CURRENT_VERSION || version < 1) {
@@ -146,7 +163,7 @@ export class SaveManager {
           state = normalize(currentRecord);
         } catch {
           SaveManager.issue = 'corrupt';
-          return normalize(DEFAULT_SAVE);
+          return recoverLegacyWithoutWrite(storage) ?? normalize(DEFAULT_SAVE);
         }
         if (version < CURRENT_VERSION) {
           SaveManager.issue = null;
