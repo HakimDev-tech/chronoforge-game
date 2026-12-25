@@ -202,3 +202,14 @@ Le rapport doit donner : objectif, fichiers/systèmes touchés, décisions, test
 - Les rapports de phase conservent les preuves historiques ; le statut courant ne les réécrit pas.
 
 Toute nouvelle session commence par lire ces documents et vérifier le dépôt. Ne jamais se fier uniquement au contexte conversationnel.
+
+
+### Addendum — travail parallèle P2-B (25 décembre 2026)
+
+Pour éviter que la validation de PR #86 bloque tout le débit, un chantier empilé a été ouvert depuis sa tête : `p2b/compass-physical-restoration-e2e`.
+
+Objectif : remplacer la preuve partielle par fixture par un parcours de boussole entièrement piloté comme un joueur. Le nouveau test démarre avec une commande neuve, réalise les inspections et réparations diagnostiques, exécute le banc de test, puis utilise les vrais outils de l'atelier et les événements pointeur sur le canvas pour retirer les vis, nettoyer la rouille, remplacer l'engrenage et lubrifier les pivots avant certification et récompense persistante.
+
+Instrumentation QA ajoutée : coordonnées projetées pour la prochaine cible d'atelier et points de brossage calculés sur la géométrie réelle de la couche de rouille. Ces coordonnées n'effectuent aucune action et n'écrivent aucun état ; les interactions restent des clics/gestes canvas traités par le raycaster de production.
+
+**État : en cours, non validé.** Les résultats Chromium et build de cette branche doivent être verts avant toute fusion. La branche dépend de PR #86 et sa PR doit donc être empilée sur cette dernière. Aucun parcours sans fixture, aucun résultat de brossage à 100 % et aucune certification intégrale ne sont revendiqués avant confirmation des tests.

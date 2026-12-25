@@ -531,3 +531,129 @@ test('active compass commission resumes its diagnostic phase and inspected compo
   expect(afterReload?.diagnosticSession?.observedEvidenceIds).toHaveLength(2);
   expect(afterReload?.componentState?.components?.['needle-pivot']?.inspectionCount).toBe(2);
 });
+
+
+test('compass restoration completes through real 3D workshop interactions without progress fixtures', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  const panel = page.locator('#diagnostic-panel');
+  const canvas = page.locator('#canvas-container canvas');
+  await expect(panel).toBeVisible();
+
+  // Complete the real diagnostic, repair and mechanical test-bench handoff.
+  await inspect3DTarget(page, panel, 'needle-resistance', false);
+  await inspect3DTarget(page, panel, 'bearing-deposit', true);
+  await panel.locator('[data-hypothesis="bearing-friction"]').click();
+  await panel.locator('[data-action="submit-diagnosis"]').click();
+  await panel.locator('[data-intervention="clean-bearing"]').click();
+  await panel.locator('[data-intervention="lubricate-bearing"]').click();
+  await panel.locator('[data-action="submit-plan"]').click();
+
+  await panel.locator('[data-repair-action="lubricate-bearing"]').click();
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-x', /.+/);
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-y', /.+/);
+  let repairPoint = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
+  }));
+  await page.mouse.click(repairPoint.x, repairPoint.y);
+  await expect(panel.locator('[data-repair-action="clean-bearing"]')).toBeEnabled();
+
+  await panel.locator('[data-repair-action="clean-bearing"]').click();
+  repairPoint = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
+  }));
+  await page.mouse.move(repairPoint.x, repairPoint.y);
+  await page.mouse.down();
+  for (let sample = 1; sample <= 10; sample += 1) {
+    const offset = sample % 2 === 0 ? 1 : -1;
+    await page.mouse.move(repairPoint.x + offset, repairPoint.y + (sample % 3), { steps: 1 });
+  }
+  await page.mouse.up();
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 12_000 });
+  await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
+  await panel.locator('[data-bench-step="pivot-freedom"]').click();
+  await expect(panel.locator('[data-action="continue-restoration"]')).toBeVisible();
+  await panel.locator('[data-action="continue-restoration"]').click();
+  await expect(panel).toBeHidden();
+
+  const readWorkshopTarget = async () => {
+    await expect(canvas).toHaveAttribute('data-workshop-target-x', /.+/, { timeout: 8_000 });
+    await expect(canvas).toHaveAttribute('data-workshop-target-y', /.+/);
+    return canvas.evaluate((element) => ({
+      x: Number((element as HTMLCanvasElement).dataset.workshopTargetX),
+      y: Number((element as HTMLCanvasElement).dataset.workshopTargetY),
+    }));
+  };
+  const clickNextWorkshopTarget = async () => {
+    const point = await readWorkshopTarget();
+    expect(Number.isFinite(point.x) && Number.isFinite(point.y)).toBeTruthy();
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), point)).toBe('canvas');
+    await page.mouse.click(point.x, point.y);
+  };
+
+  // Remove all four real screws using the production raycaster.
+  await page.locator('[data-tool="screwdriver"]').click();
+  for (let index = 1; index <= 4; index += 1) {
+    await clickNextWorkshopTarget();
+    await expect(page.locator('#screws-count')).toHaveText(`${index}/4`, { timeout: 8_000 });
+  }
+
+  // Brush the actual circular rust mesh. The grid is projected from its local
+  // surface, so every pointer sample still passes through the canvas raycaster.
+  await page.locator('[data-tool="brush"]').click();
+  await expect(canvas).toHaveAttribute('data-workshop-rust-points', /.+/);
+  const rustPoints = await canvas.evaluate((element) => JSON.parse((element as HTMLCanvasElement).dataset.workshopRustPoints ?? '[]') as Array<{x:number;y:number}>);
+  expect(rustPoints.length).toBeGreaterThan(20);
+  await page.mouse.move(rustPoints[0].x, rustPoints[0].y);
+  await page.mouse.down();
+  for (const point of rustPoints.slice(1)) await page.mouse.move(point.x, point.y, { steps: 1 });
+  await page.mouse.up();
+  await expect(page.locator('#rust-count')).toHaveText('100%', { timeout: 15_000 });
+
+  // Remove the worn gear and install the spare gear with real tweezers clicks.
+  await page.locator('[data-tool="tweezers"]').click();
+  await clickNextWorkshopTarget();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    const save = raw ? JSON.parse(raw) : null;
+    return save?.commission?.workshopProgress?.hasBrokenGearRemoved === true;
+  }, undefined, { timeout: 12_000 });
+  await expect(page.locator('#gear-count')).toHaveText('0/1');
+  await clickNextWorkshopTarget();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    const save = raw ? JSON.parse(raw) : null;
+    return save?.commission?.workshopProgress?.gearReplaced === true;
+  }, undefined, { timeout: 12_000 });
+  await expect(page.locator('#gear-count')).toHaveText('1/1', { timeout: 12_000 });
+
+  // Oil each real pivot; each successful click advances the live target.
+  await page.locator('[data-tool="oil"]').click();
+  for (let index = 1; index <= 3; index += 1) {
+    await clickNextWorkshopTarget();
+    await expect(page.locator('#oil-count')).toHaveText(`${index}/3`, { timeout: 8_000 });
+  }
+
+  const certification = page.locator('#certification-panel');
+  await expect(certification).toBeVisible({ timeout: 12_000 });
+  for (const stepId of ['compass-pivot', 'compass-stability']) {
+    await certification.locator(`[data-certification-step="${stepId}"]`).click();
+    await expect(certification.locator(`[data-certification-step="${stepId}"]`)).toHaveCount(0, { timeout: 10_000 });
+  }
+  await expect(certification).toContainText(/Tous les critères sont conformes|All acceptance criteria passed/);
+  await page.locator('[data-tool="wind"]').click();
+  await expect(page.locator('#certified-overlay')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#orders-value')).toHaveText('1');
+  await expect(page.locator('#reward-text')).toContainText(/\\+\\d+ CF/);
+
+  const credits = await page.locator('#credits-value').textContent();
+  await page.reload();
+  await expect(page.locator('#orders-value')).toHaveText('1');
+  await expect(page.locator('#credits-value')).toHaveText(credits ?? '');
+  await expect(page.locator('#diagnostic-panel')).toBeVisible();
+  expect(errors).toEqual([]);
+});
