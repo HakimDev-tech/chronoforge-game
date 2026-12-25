@@ -225,8 +225,8 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
 
   // The hand-off begins the workshop restoration phase; final certification is
-  // intentionally unavailable until the real screws, cleaning, gear, oil and
-  // calibration work makes the live scene readyToTest.
+  // intentionally unavailable until the real screws, cleaning, gear and oil
+  // work makes the live scene readyToTest. The compass has no regulator calibration.
   const certification = page.locator('#certification-panel');
   await expect(certification).toBeHidden();
   const fixtureSave = await page.evaluate(() => {
@@ -244,7 +244,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       cleanedPivotIndices: [0],
       oiledPivotIndices: [0],
       calibrated: false,
-      calibrationStep: 2,
+      calibrationStep: 0,
     });
     return JSON.stringify(save);
   });
@@ -291,7 +291,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       cleanedPivotIndices: [0],
       oiledPivotIndices: [0],
       calibrated: false,
-      calibrationStep: 2,
+      calibrationStep: 0,
     });
     await expect(restoredPage.locator('#screws-count')).toHaveText('1/4');
     await expect(restoredPage.locator('#rust-count')).toHaveText('42%');
