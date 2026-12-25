@@ -528,7 +528,7 @@ export class ChronoforgeScene {
     deskBase.receiveShadow = true;
     this.scene.add(deskBase);
 
-    const trayMat = new THREE.MeshStandardMaterial({ color: '#39464e', metalness: 0.78, roughness: 0.38 });
+    const trayMat = new THREE.MeshStandardMaterial({ color: '#826c4d', metalness: 0.18, roughness: 0.64 });
     this.screwTray = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 2.5), trayMat);
     this.screwTray.position.set(-3.35, 0.07, 0.25);
     this.screwTray.castShadow = true;
