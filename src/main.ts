@@ -867,7 +867,7 @@ diagnosticPanel.addEventListener('click', (event) => {
     persistActiveCommission();
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
-    scene?.setDiagnosticMechanicalState(null);
+    scene?.clearDiagnosticCasePresentation();
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     selectTool('screwdriver');
