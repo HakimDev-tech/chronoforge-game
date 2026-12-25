@@ -50,7 +50,7 @@ test('rejects malformed calibration state and non-finite transforms', () => {
 test('rejects calibration state unsupported by the instrument blueprint', () => {
   assert.equal(isValidWorkshopProgressSnapshot({ ...valid, calibrationStep: 2 }, 1, 6, 4, 0, false, false), false);
   assert.equal(isValidWorkshopProgressSnapshot({ ...valid, calibrated: false }, 1, 6, 4, 0, false, false), false);
-  assert.equal(isValidWorkshopProgressSnapshot({ ...valid, calibrated: true }, 1, 6, 4, 0, false, false), true);
+  assert.equal(isValidWorkshopProgressSnapshot({ ...valid, calibrated: true, calibrationStep: 0 }, 1, 6, 4, 0, false, false), true);
   assert.equal(isValidWorkshopProgressSnapshot({ ...valid, calibrated: true, calibrationStep: 0 }, 1, 6, 4, 3, true, false), true);
 });
 
