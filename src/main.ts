@@ -478,6 +478,9 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   diagnosticMeasurements.clear();
   scene?.cancelDiagnosticInspection();
   const resumed = restoreActiveCommission(orderNumber);
+  if (resumed && restorationCertification && isRestorationCertificationPassed(restorationCertification)) {
+    scene?.setRestorationCertificationPassed(true);
+  }
   if (!resumed) {
     diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
     diagnosticComponentState = createDiagnosticComponentSnapshot(kind);
