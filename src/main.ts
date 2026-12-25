@@ -371,7 +371,10 @@ function restoreActiveCommission(orderNumber: number): boolean {
   if (!restoredSession) return false;
   diagnosticSession = restoredSession;
   const definition = RELEASE_INSTRUMENTS[activeDiagnosticCase.instrument];
-  if (isValidInstrumentComponentSnapshot(saved.componentState, definition)) diagnosticComponentState = saved.componentState;
+  if (saved.componentState !== null && saved.componentState !== undefined) {
+    if (!isValidInstrumentComponentSnapshot(saved.componentState, definition)) return false;
+    diagnosticComponentState = saved.componentState;
+  }
   const applied = Array.isArray(saved.repairAppliedInterventionIds)
     ? saved.repairAppliedInterventionIds.filter((id): id is string => typeof id === 'string')
     : [];
@@ -391,8 +394,13 @@ function restoreActiveCommission(orderNumber: number): boolean {
       }
     }
   }
-  if (saved.restorationCertification && typeof saved.restorationCertification === 'object') {
-    restorationCertification = saved.restorationCertification as unknown as RestorationCertificationSession;
+  if (saved.restorationCertification && typeof saved.restorationCertification === 'object'
+    && !Array.isArray(saved.restorationCertification)) {
+    const candidate = saved.restorationCertification as Record<string, unknown>;
+    if (candidate.caseId === activeDiagnosticCase.id && Array.isArray(candidate.protocol)
+      && candidate.results && typeof candidate.results === 'object' && !Array.isArray(candidate.results)) {
+      restorationCertification = candidate as unknown as RestorationCertificationSession;
+    }
   }
   return true;
 }
