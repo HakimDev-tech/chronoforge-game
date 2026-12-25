@@ -94,6 +94,8 @@ Preuves ajoutées au 25 décembre 2026 :
 - CI candidat PR #85 : 140/140 tests, TypeScript, build, assets, budgets et packaging PASS ; 20/20 scénarios Chromium desktop/mobile PASS.
 - Déploiement GitHub Pages post-merge : [run #51815893885](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51815893885) PASS.
 - La persistance du workshop est intégrée ; le parcours complet joueur, l'échec/récupération et l'inspection visuelle restent des gates ouverts.
+- PR #86 en cours : E2E de reprise de l'atelier dans un contexte Chromium neuf, assertion de l'échec au banc après réparation partielle puis récupération après reload, et scénario séparé de certification dynamique + récompense persistante à partir d'un snapshot complet valide. Le scénario de snapshot ne constitue pas une preuve de réparation physique intégrale par le joueur.
+- Le parcours de certification vérifie le tampon, les crédits et le compteur de commandes après reload ; le test ne revendique pas une inspection visuelle humaine ni une validation sur appareil physique.
 
 **Gate P2 :** un nouveau joueur termine une commande de boussole sans intervention développeur ; une mauvaise réparation est détectée ; une bonne réparation produit un résultat mesurable ; les parcours E2E de réussite, d'échec/récupération et de reprise sont validés ; l'instrument authored et ses mécaniques sont inspectés visuellement. La présence d'un snapshot, d'un asset chargé ou d'un build vert ne satisfait pas le gate.
 
