@@ -7,6 +7,8 @@ export class GearAssembly {
   readonly oilDrop: THREE.Mesh;
   gear: THREE.Mesh;
   readonly teeth: number;
+  private authoredVisual: THREE.Object3D | null = null;
+  private authoredProxyMaterial: THREE.Material | THREE.Material[] | null = null;
 
   constructor(gear: THREE.Mesh, position: THREE.Vector3, bearingMaterial: THREE.Material, oilMaterial: THREE.Material, role: string, teeth: number) {
     this.root.position.copy(position);
@@ -28,8 +30,60 @@ export class GearAssembly {
 
   rotate(delta: number): void { this.gear.rotation.y += delta; }
 
+  /** Mounts an authored multi-mesh gear below the existing animated gear frame.
+   * The procedural mesh remains as a raycast/interaction proxy and keeps the
+   * existing GearTrainAnimator contract unchanged.
+   */
+  mountAuthoredVisual(visual: THREE.Object3D): () => void {
+    if (this.authoredVisual) throw new Error('An authored gear visual is already mounted.');
+    const gear = this.gear;
+    const previousMaterial = gear.material;
+    const invisibleMaterial = Array.isArray(previousMaterial)
+      ? previousMaterial.map((material) => {
+          const clone = material.clone();
+          clone.transparent = true;
+          clone.opacity = 0;
+          clone.colorWrite = false;
+          clone.depthWrite = false;
+          return clone;
+        })
+      : (() => {
+          const clone = previousMaterial.clone();
+          clone.transparent = true;
+          clone.opacity = 0;
+          clone.colorWrite = false;
+          clone.depthWrite = false;
+          return clone;
+        })();
+    gear.material = invisibleMaterial;
+    gear.add(visual);
+    this.authoredVisual = visual;
+    this.authoredProxyMaterial = invisibleMaterial;
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      if (this.authoredVisual !== visual || this.gear !== gear) return;
+      gear.remove(visual);
+      disposeObjectTree(visual);
+      disposeMaterial(invisibleMaterial);
+      gear.material = previousMaterial;
+      this.authoredVisual = null;
+      this.authoredProxyMaterial = null;
+    };
+  }
+
   installReplacement(source: THREE.Mesh, preservePrevious = false): THREE.Mesh {
     const previousGear = this.gear;
+    if (this.authoredVisual) {
+      previousGear.remove(this.authoredVisual);
+      disposeObjectTree(this.authoredVisual);
+      this.authoredVisual = null;
+    }
+    if (this.authoredProxyMaterial) {
+      disposeMaterial(this.authoredProxyMaterial);
+      this.authoredProxyMaterial = null;
+    }
     const replacement = new THREE.Mesh(source.geometry.clone(), source.material);
     const localTransform = previousGear.userData.assemblyLocalTransform as {
       position?: [number, number, number];
@@ -56,4 +110,17 @@ export class GearAssembly {
     this.gear = replacement;
     return replacement;
   }
+}
+
+function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
+  for (const entry of Array.isArray(material) ? material : [material]) entry.dispose();
+}
+
+function disposeObjectTree(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry.dispose();
+    disposeMaterial(mesh.material);
+  });
 }
