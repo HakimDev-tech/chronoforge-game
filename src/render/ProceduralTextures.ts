@@ -324,6 +324,7 @@ export interface RustLayer {
   seedRandomRust: (seed: number) => void;
   scrubAtUV: (u: number, v: number, radiusPx?: number) => boolean;
   getCleanRatio: () => number;
+  setCleanRatio: (ratio: number) => void;
 }
 
 export function createRustLayer(): RustLayer {
@@ -336,6 +337,7 @@ export function createRustLayer(): RustLayer {
   texture.colorSpace = THREE.SRGBColorSpace;
 
   let initialOpaquePixels = 1;
+  let baseImageData: ImageData | null = null;
 
   const countOpaque = (): number => {
     const data = ctx.getImageData(0, 0, size, size).data;
@@ -370,6 +372,7 @@ export function createRustLayer(): RustLayer {
       ctx.fill();
     }
 
+    baseImageData = ctx.getImageData(0, 0, size, size);
     initialOpaquePixels = Math.max(1, countOpaque());
     texture.needsUpdate = true;
   };
@@ -391,11 +394,37 @@ export function createRustLayer(): RustLayer {
     return true;
   };
 
+  const setCleanRatio = (ratio: number): void => {
+    if (!baseImageData) seedRandomRust(1);
+    const base = baseImageData!;
+    const candidates: { x: number; y: number; score: number }[] = [];
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 4) {
+        if (base.data[(y * size + x) * 4 + 3] <= 40) continue;
+        const raw = Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233) * 43758.5453;
+        candidates.push({ x, y, score: raw - Math.floor(raw) });
+      }
+    }
+    candidates.sort((a, b) => a.score - b.score);
+    const removeCount = Math.round(candidates.length * Math.min(1, Math.max(0, ratio)));
+    const restored = new ImageData(new Uint8ClampedArray(base.data), size, size);
+    for (let index = 0; index < removeCount; index += 1) {
+      const { x, y } = candidates[index];
+      for (let dy = 0; dy < 4 && y + dy < size; dy += 1) {
+        for (let dx = 0; dx < 4 && x + dx < size; dx += 1) {
+          restored.data[((y + dy) * size + x + dx) * 4 + 3] = 0;
+        }
+      }
+    }
+    ctx.putImageData(restored, 0, 0);
+    texture.needsUpdate = true;
+  };
+
   const getCleanRatio = (): number => {
     const remaining = countOpaque();
     const cleaned = 1 - remaining / initialOpaquePixels;
     return Math.min(1, Math.max(0, cleaned));
   };
 
-  return { canvas, ctx, texture, seedRandomRust, scrubAtUV, getCleanRatio };
+  return { canvas, ctx, texture, seedRandomRust, scrubAtUV, getCleanRatio, setCleanRatio };
 }
