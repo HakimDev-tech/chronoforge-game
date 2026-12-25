@@ -1162,7 +1162,15 @@ export class ChronoforgeScene {
 
   /** Restores only validated, same-order workshop progress; no reward callback is replayed. */
   public restoreWorkshopProgress(value: unknown): boolean {
-    if (!isValidWorkshopProgressSnapshot(value, this.orderNumber, this.screws.length, this.pivots.length, this.alignmentRings.length)) return false;
+    if (!isValidWorkshopProgressSnapshot(
+      value,
+      this.orderNumber,
+      this.screws.length,
+      this.pivots.length,
+      this.alignmentRings.length,
+      this.blueprint.hasCalibration,
+      Boolean(this.regulatorLever),
+    )) return false;
     const progress = value;
     const replacementAssembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
     if (progress.gearReplaced && (!replacementAssembly || !progress.hasBrokenGearRemoved)) return false;
