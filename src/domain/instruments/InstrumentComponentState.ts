@@ -81,7 +81,7 @@ const REQUIRED_TOOLS: Partial<Record<ComponentActionType, NonNullable<ComponentA
   remove: 'screwdriver',
   clean: 'brush',
   lubricate: 'oil',
-  align: 'alignment-tool',
+  align: 'tweezers',
   repair: 'tweezers',
   replace: 'tweezers',
 };
