@@ -76,6 +76,7 @@ export async function createCompassHeroRuntime(
       disposed = true;
       mount?.dispose();
       mount = null;
+      canvas.dataset.compassHeroMounted = 'false';
       disposeSourceAsset(asset.root);
     },
   };
