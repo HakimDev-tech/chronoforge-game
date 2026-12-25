@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadCompassHeroAsset, type CompassHeroAssetIndex } from './CompassHeroAssetAdapter.ts';
+import type { GearAssembly } from '../../render/mechanics/GearAssembly.ts';
 import { mountCompassHeroVisuals, type CompassHeroRuntimeMount, type CompassHeroRuntimeTargets } from './CompassHeroRuntimeMount.ts';
 
 export type CompassHeroRuntimeStatus = 'loading' | 'ready' | 'fallback';
