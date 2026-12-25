@@ -63,26 +63,33 @@ Les tâches non bloquantes peuvent être préparées en parallèle si les contra
 
 ### P2 — Boussole de référence
 
-**État au 25 décembre 2026 : actif.** PR #64 à #73 intégrées ; gate P2 non atteint.
+**État au 25 décembre 2026 : actif.** PR #64, #71, #72 et #73 sont intégrées dans `main`. Le gate P2 n'est pas atteint.
 
-Livré :
-- chargement différé de la scène atelier et montage authored partiel de la boussole (coque, plaque, aiguille) avec fallback procédural ;
-- modèle métier sérialisable des composants, transitions déterministes, dépendances d'assemblage, opérations de service in situ et remplacement compatible ;
-- pont diagnostic reliant les observations et interventions aux identifiants stables des trois instruments ;
-- inspections et réparations physiques répercutées sur le snapshot métier ;
-- schéma de sauvegarde v3 avec migration v1/v2 et enveloppe de progression active ;
-- reprise validée du diagnostic, du snapshot des composants et de la progression des réparations ; E2E reload ajouté, résultat CI encore à confirmer.
+Livré et intégré :
+- montage runtime de l'asset authored compass pour la coque, la plaque et l'aiguille, avec chargement différé, fallback procédural et ownership des ressources ; les engrenages restent procéduraux et `GearAssembly` conserve la cinématique validée ;
+- modèle métier renderer-independent des composants, actions déterministes, contrôles d'ancêtres et dépendances d'assemblage ; un composant ne peut plus être inspecté/réinstallé si un cadre supérieur est absent ou indisponible ;
+- pont entre inspection/réparation physique et snapshots de composants stables ;
+- enveloppe de sauvegarde v3, migration et protection des sauvegardes corrompues/futures ;
+- sauvegarde/reprise de la commande diagnostique active : phase, observations, choix, état de composants validé, réparations rejouées depuis la baseline déterministe et données d'inspection validées ;
+- test E2E ajouté pour vérifier qu'une commission boussole retrouve après reload sa phase de diagnostic et le nombre d'inspections de composants. La CI de ce commit est encore en cours lors de cette mise à jour.
+
+Preuves récentes :
+- PR #71 — reprise de commission : [merge `ba8695e`](https://github.com/HakimDev-tech/chronoforge-game/commit/ba8695e7822670b4d01fe4de82c81e87dc269644).
+- PR #72 — disponibilité des ancêtres : [merge `05c92ac`](https://github.com/HakimDev-tech/chronoforge-game/commit/05c92ac99d89e4594522b834ecc523884af7004c).
+- PR #73 — E2E de reprise après reload : [merge `1dbd7de`](https://github.com/HakimDev-tech/chronoforge-game/commit/1dbd7de0cca411a2f25badfba43896fd252f28cf).
+- CI sur le HEAD courant : 124/124 tests, TypeScript/build, asset validation, subpath, bundle budgets et HTML5 packaging PASS ; browser-smoke en cours : [run #51805003724](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003724).
+- Déploiement GitHub Pages du HEAD courant : succès [run #51805003706](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003706).
 
 À faire :
-1. terminer la reprise du test bench, des mesures dynamiques, de la calibration, de la certification et du rapport après reload ;
-2. unifier les conditions du modèle de composants et les variables de simulation mécanique pour éviter deux sources de vérité ;
-3. connecter les composants authored et leurs pivots aux cadres runtime, puis remplacer les engrenages procéduraux sans casser `GearAssembly` ;
-4. améliorer l'évidence et le diagnostic afin qu'ils dérivent de l'état réel de chaque composant ;
-5. achever mauvaise réparation, récupération, test dynamique, calibration, certification et progression joueur ;
-6. valider les parcours complets de réussite, d'échec/récupération et de reprise après reload ;
-7. effectuer revue visuelle et responsive finale sur les cibles disponibles.
+1. unifier les conditions du modèle de composants et les variables de simulation mécanique pour éviter deux sources de vérité ;
+2. connecter les engrenages authored `gear-01` et `gear-02`, leurs pivots et leurs transformations aux cadres runtime, puis substituer les engrenages procéduraux sans casser `GearAssembly` ni la transmission ;
+3. renforcer l'évidence pour que les observations soient issues de mesures du composant et de l'état mécanique courant, sans scénarios parallèles non raccordés ;
+4. compléter le parcours de commission : réparation incorrecte détectée, retour atelier, retest, calibration, certification, rapport, récompense et progression ;
+5. valider la reprise après reload au-delà de la phase diagnostique, notamment pendant/après les réparations, le banc de test et la certification ;
+6. produire et intégrer les assets authored de la montre et de l'astrolabe, puis implémenter leurs mécaniques distinctes ;
+7. effectuer revue visuelle, responsive, accessibilité et stabilité finale sur les cibles disponibles.
 
-**Gate P2 :** nouveau joueur termine une commande de boussole sans intervention développeur ; mauvaise réparation détectée ; bonne réparation produit un résultat mesurable ; parcours E2E et inspection visuelle validés. Une reprise partielle et un build vert ne satisfont pas le gate.
+**Gate P2 :** un nouveau joueur termine une commande de boussole sans intervention développeur ; une mauvaise réparation est détectée ; une bonne réparation produit un résultat mesurable ; les parcours E2E de réussite, d'échec/récupération et de reprise sont validés ; l'instrument authored et ses mécaniques sont inspectés visuellement. La présence d'un snapshot, d'un asset chargé ou d'un build vert ne satisfait pas le gate.
 
 ### P3 — Montre et astrolabe
 **But :** prouver la différenciation mécanique, pas dupliquer le parcours.
