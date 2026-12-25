@@ -154,7 +154,7 @@ export function applyDiagnosticComponentIntervention(
       const removed = apply(snapshot, instrumentId, gearId, 'remove', 'screwdriver');
       if (!removed.accepted) return removed;
       const replaced = apply(removed.snapshot, instrumentId, gearId, 'replace', 'tweezers', {
-        id: `spare-${instrumentId}-gear-01`, kind: 'gear',
+        id: `spare-${instrumentId.replaceAll('_', '-')}-gear-01`, kind: 'gear',
       });
       if (!replaced.accepted) return replaced;
       return apply(replaced.snapshot, instrumentId, gearId, 'install');
