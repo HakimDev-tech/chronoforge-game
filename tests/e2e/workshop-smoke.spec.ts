@@ -233,22 +233,11 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
     const raw = localStorage.getItem('chronoforge_save_v3');
     if (!raw) throw new Error('Commission save missing before workshop restore fixture.');
     const save = JSON.parse(raw);
-    save.commission.workshopProgress = {
-      schemaVersion: 1,
-      orderNumber: 1,
-      removedScrewIndices: [0],
-      rustCleanPercent: 42,
-      hasBrokenGearRemoved: false,
-      gearReplaced: false,
-      oiledPivotIndices: [],
-      calibrated: true,
-      calibrationStep: 0,
-      ringRotations: [],
-      ringCalibrated: [],
-      hydraulicValveStates: [],
-      isCertified: false,
-      restorationCertificationPassed: false,
-    };
+    if (!save.commission?.workshopProgress) {
+      throw new Error('Workshop progress snapshot missing from active commission.');
+    }
+    save.commission.workshopProgress.removedScrewIndices = [0];
+    save.commission.workshopProgress.rustCleanPercent = 42;
     return JSON.stringify(save);
   });
 
