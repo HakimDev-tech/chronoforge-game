@@ -325,11 +325,10 @@ function updateChecklist(snap: GameSnapshot): void {
     ? 'Assemblage terminé. Effectuez les essais finaux propres à cet instrument.'
     : saveState.lang === 'ar' ? 'اكتمل التجميع. نفّذ الاختبارات النهائية الخاصة بالأداة.' : 'Assembly complete. Run this instrument’s final tests.';
   else if (snap.readyToCertify) hintEl.textContent = dict.hintReady;
+  const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
   const workshopPoint = scene?.getWorkshopInteractionPoint();
   const rustBrushPoints = scene?.getWorkshopRustBrushPoints() ?? [];
   if (canvas && rustBrushPoints.length > 0) canvas.dataset.workshopRustPoints = JSON.stringify(rustBrushPoints);
-
-  const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
   if (workshopPoint && canvas) {
     canvas.dataset.workshopTargetX = String(workshopPoint.x);
     canvas.dataset.workshopTargetY = String(workshopPoint.y);
