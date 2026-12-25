@@ -9,7 +9,7 @@ test('desktop workshop starts with a live 3D canvas and usable HUD', async ({ pa
   await expect(canvas).toHaveCount(1);
   await expect(canvas).toHaveAttribute('data-compass-hero-asset', 'ready', { timeout: 15000 });
   await expect(canvas).toHaveAttribute('data-compass-hero-mounted', 'true', { timeout: 15000 });
-  await page.screenshot({ path: 'test-results/compass-authored-runtime.png', fullPage: false });
+  await page.screenshot({ path: `test-results/compass-authored-${test.info().project.name}.png`, fullPage: false });
   await expect(page.locator('#runtime-error')).toBeHidden();
   await expect(page.locator('#credits-value')).toBeVisible();
   await expect(page.locator('.tool-btn')).toHaveCount(5);
