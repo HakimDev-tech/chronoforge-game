@@ -11,6 +11,7 @@ export class GearTrainAnimator {
       driverSpeed,
     );
     this.assemblies.forEach((assembly, index) => {
+      assembly.syncVisualState();
       const speed = speeds[index];
       if (speed !== undefined && assembly.gear.visible) assembly.rotate(speed * deltaSeconds);
     });

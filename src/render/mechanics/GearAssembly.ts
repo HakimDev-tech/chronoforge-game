@@ -8,6 +8,7 @@ export class GearAssembly {
   gear: THREE.Mesh;
   readonly teeth: number;
   private authoredVisualFrame: THREE.Group | null = null;
+  private authoredVisualEnabled = true;
   private readonly hiddenMaterials = new Map<THREE.Mesh, { original: THREE.Material | THREE.Material[]; hidden: THREE.Material[] }>();
 
   constructor(gear: THREE.Mesh, position: THREE.Vector3, bearingMaterial: THREE.Material, oilMaterial: THREE.Material, role: string, teeth: number) {
@@ -75,7 +76,12 @@ export class GearAssembly {
   syncVisualState(): void {
     if (!this.authoredVisualFrame) return;
     this.authoredVisualFrame.rotation.copy(this.gear.rotation);
-    this.authoredVisualFrame.visible = this.gear.visible;
+    this.authoredVisualFrame.visible = this.authoredVisualEnabled && this.gear.visible;
+  }
+
+  setAuthoredVisualEnabled(enabled: boolean): void {
+    this.authoredVisualEnabled = enabled;
+    this.syncVisualState();
   }
 
   rotate(delta: number): void {
@@ -103,11 +109,14 @@ export class GearAssembly {
     if (!preservePrevious) {
       previousGear.parent?.remove(previousGear);
       previousGear.geometry.dispose();
-      this.releaseHiddenGearMesh(previousGear, false);
+      this.releaseHiddenGearMesh(previousGear, true);
     }
     this.root.add(replacement);
     this.gear = replacement;
-    if (this.authoredVisualFrame) this.hideGearMesh(replacement);
+    if (this.authoredVisualFrame) {
+      this.hideGearMesh(replacement);
+      this.authoredVisualEnabled = false;
+    }
     this.syncVisualState();
     return replacement;
   }

@@ -510,6 +510,7 @@ export class ChronoforgeScene {
         caseHitTarget: this.instrumentCaseMesh,
         dialHitTarget: this.dialMesh,
         needlePivot: this.needleGroup,
+        gearAssemblies: [this.gearAssemblies[0], this.gearAssemblies[1]],
       })))
       .then((runtime) => {
         if (!runtime) return;
@@ -2242,6 +2243,7 @@ export class ChronoforgeScene {
       this.replacementGear.rotation.y = animation.startRotationY + progress * Math.PI * 1.25;
       if (progress >= 1) {
         this.replacementGear.position.copy(animation.to);
+        this.gearAssemblies.find((assembly) => assembly.gear === this.replacementGear)?.setAuthoredVisualEnabled(true);
         this.replacementGearAnimation = null;
         this.gearReplaced = true;
         this.gearTransitionBusy = false;
