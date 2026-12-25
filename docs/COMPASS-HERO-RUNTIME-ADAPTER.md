@@ -39,16 +39,16 @@ External buffers, sparse accessors, required extensions, texture images, animati
 - `needle`: cloned relative to the authored `needle-pivot` and attached to the persistent runtime `needleGroup` at scale 1.35.
 - `pivot-01`, `pivot-02`, gear assemblies and transmission remain owned by the validated runtime `GearAssembly` system. Authored gear geometry is not substituted yet because its pivot positions do not match the runtime gear frames.
 
-The current case/plate/needle scale and plate offset are explicit integration constants. Automated tests verify hierarchy, resource ownership and pivot-frame mapping; a manual visual review is still required before calling the transform match final.
+The current case/plate/needle scale and plate offset are explicit integration constants. Automated tests verify hierarchy, resource ownership and pivot-frame mapping. Manual review of the CI captures from run 51799504816 confirms acceptable desktop and mobile framing: the complete compass remains visible above the mobile diagnostic panel, and the brass-rimmed felt trays read clearly. The authored gear geometry is not mounted yet; gears remain on the validated procedural GearAssembly. No physical-device testing or GPU frame-time profiling is claimed.
 
 ## Bundle evidence
 
 The latest CI bundle report separates the initial HTML entry graph from deferred application chunks and the shared Three.js vendor:
 
 - Initial JS + CSS: 32.6 KiB gzip / 27.9 KiB Brotli (limits: 180 / 150 KiB).
-- Deferred application chunks: 24.7 KiB gzip / 21.7 KiB Brotli (limits: 30 / 25 KiB).
+- Deferred application chunks: 25.1 KiB gzip / 22.1 KiB Brotli (limits: 30 / 25 KiB).
 - Three.js vendor: 128.3 KiB gzip / 105.4 KiB Brotli (gzip limit: 145 KiB).
-- All emitted JS + CSS combined: 185.6 KiB gzip / 154.9 KiB Brotli.
+- All emitted JS + CSS combined: 186.0 KiB gzip / 155.3 KiB Brotli.
 
 The 180 / 150 KiB limits now apply to the initial graph. Deferred application and vendor chunks have independent limits; the combined total is reported transparently rather than mislabelled as initial payload.
 
