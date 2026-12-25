@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadCompassHeroAsset } from './CompassHeroAssetAdapter.ts';
+import { loadCompassHeroAsset, type CompassHeroAssetIndex } from './CompassHeroAssetAdapter.ts';
 import { mountCompassHeroVisuals, type CompassHeroRuntimeMount, type CompassHeroRuntimeTargets } from './CompassHeroRuntimeMount.ts';
 
 export type CompassHeroRuntimeStatus = 'loading' | 'ready' | 'fallback';
@@ -36,7 +36,7 @@ export async function createCompassHeroRuntime(
   onStatus: (status: CompassHeroRuntimeStatus) => void,
 ): Promise<CompassHeroRuntime> {
   onStatus('loading');
-  let asset;
+  let asset: CompassHeroAssetIndex;
   try {
     const url = new URL('../../../assets/compass/compass.glb', import.meta.url).href;
     asset = await loadCompassHeroAsset(url);
