@@ -16,7 +16,7 @@ The versioned compass GLB is now mounted into the live workshop. The adapter res
 
 ## Runtime loading and GLB profile
 
-`ChronoforgeScene` is itself loaded through a dynamic import after the HUD initializes; the compass runtime is a second deferred module. The runtime fetches the production GLB only after the workshop scene has initialized, validates its component contract, and owns the loaded asset and mounted clones.
+`ChronoforgeScene` is itself loaded through a dynamic import after the HUD initializes; the compass runtime is a second deferred module. The runtime fetches the production GLB only when the compass instrument is active, validates its component contract, and owns the loaded asset and mounted clones. Pocket-watch and astrolabe commissions do not download the compass asset.
 
 To preserve the established 180 KiB gzip / 150 KiB Brotli initial bundle ceiling, the runtime uses a constrained GLB 2.0 parser for the exact authored asset profile rather than pulling GLTFLoader's additional Three.js exports into the eagerly loaded vendor chunk. The parser currently supports:
 
