@@ -71,13 +71,13 @@ Livré et intégré :
 - pont entre inspection/réparation physique et snapshots de composants stables ;
 - enveloppe de sauvegarde v3, migration et protection des sauvegardes corrompues/futures ;
 - sauvegarde/reprise de la commande diagnostique active : phase, observations, choix, état de composants validé, réparations rejouées depuis la baseline déterministe et données d'inspection validées ;
-- test E2E ajouté pour vérifier qu'une commission boussole retrouve après reload sa phase de diagnostic et le nombre d'inspections de composants. La CI de ce commit est encore en cours lors de cette mise à jour.
+- test E2E ajouté pour vérifier qu'une commission boussole retrouve après reload sa phase de diagnostic et le nombre d'inspections de composants. Le browser-smoke du candidat PR #73 a terminé PASS (run 51804753079), y compris le nouveau scénario de reload.
 
 Preuves récentes :
 - PR #71 — reprise de commission : [merge `ba8695e`](https://github.com/HakimDev-tech/chronoforge-game/commit/ba8695e7822670b4d01fe4de82c81e87dc269644).
 - PR #72 — disponibilité des ancêtres : [merge `05c92ac`](https://github.com/HakimDev-tech/chronoforge-game/commit/05c92ac99d89e4594522b834ecc523884af7004c).
 - PR #73 — E2E de reprise après reload : [merge `1dbd7de`](https://github.com/HakimDev-tech/chronoforge-game/commit/1dbd7de0cca411a2f25badfba43896fd252f28cf).
-- CI sur le HEAD courant : 124/124 tests, TypeScript/build, asset validation, subpath, bundle budgets et HTML5 packaging PASS ; browser-smoke en cours : [run #51805003724](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003724).
+- CI sur le HEAD courant : 124/124 tests, TypeScript/build, asset validation, subpath, bundle budgets et HTML5 packaging PASS ; browser-smoke PASS sur candidat PR #73 : [run #51804753079](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51804753079). Le run post-merge est encore distinct.(https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003724).
 - Déploiement GitHub Pages du HEAD courant : succès [run #51805003706](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003706).
 
 À faire :
