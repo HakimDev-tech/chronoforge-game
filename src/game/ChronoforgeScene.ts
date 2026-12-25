@@ -1344,7 +1344,8 @@ export class ChronoforgeScene {
       const regulatorHomeY = this.blueprint.kind === 'pocket_watch' ? 0.735 : 0.69;
       this.regulatorLever.position.y = regulatorHomeY;
       const material = this.regulatorLever.material as THREE.MeshStandardMaterial;
-      material.color.set(this.calibrated ? '#38b87c' : '#d9534f');
+      const calibrationStep = Number(this.regulatorLever.userData.calibrationStep ?? 0);
+      material.color.set(this.calibrated ? '#38b87c' : calibrationStep > 0 ? '#d99b42' : '#d9534f');
     }
   }
 
