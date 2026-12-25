@@ -1161,6 +1161,12 @@ export class ChronoforgeScene {
   public restoreWorkshopProgress(value: unknown): boolean {
     if (!isValidWorkshopProgressSnapshot(value, this.orderNumber, this.screws.length, this.pivots.length)) return false;
     const progress = value;
+    const replacementAssembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
+    if (progress.gearReplaced && (!replacementAssembly || !progress.hasBrokenGearRemoved)) return false;
+    if (progress.ringRotations.length !== this.alignmentRings.length
+      || progress.ringCalibrated.length !== this.alignmentRings.length
+      || progress.hydraulicValveStates.length !== this.hydraulicValves.length) return false;
+    if (this.blueprint.kind !== 'chronograph' && progress.isCertified && !progress.restorationCertificationPassed) return false;
     this.autoScrewActive = false;
     this.autoScrewAccumulator = 0;
     this.screws.forEach((screw, index) => {
@@ -1178,13 +1184,11 @@ export class ChronoforgeScene {
       this.hasBrokenGearRemoved = true;
       this.gearTransitionBusy = false;
     }
-    if (progress.gearReplaced) {
-      const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
-      if (!assembly || !progress.hasBrokenGearRemoved) return false;
-      this.replacementGear = assembly.installReplacement(this.spareGearMesh, true);
+    if (progress.gearReplaced && replacementAssembly) {
+      this.replacementGear = replacementAssembly.installReplacement(this.spareGearMesh, true);
       this.replacementGearTarget.copy(this.replacementGear.position);
       this.replacementGear.position.copy(this.replacementGearTarget);
-      assembly.setAuthoredVisualEnabled(true);
+      replacementAssembly.setAuthoredVisualEnabled(true);
       this.spareGearMesh.visible = false;
       this.spareGearHalo.visible = false;
       this.spareGearHitArea.visible = false;
