@@ -61,8 +61,8 @@ test('authored compass runtime mount owns cloned geometry and is idempotently di
   const dialHitTarget = new THREE.Mesh(new THREE.CircleGeometry(), new THREE.MeshBasicMaterial());
   const needlePivot = new THREE.Group();
   const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot });
-  const mountedCase = mount.root.getObjectByName('CF_RUNTIME_VISUAL__case') as THREE.Mesh;
-  const sourceCase = asset.components.get('case') as THREE.Mesh;
+  const mountedCase = mount.root.getObjectByName('CF_RUNTIME_VISUAL__case');
+  const sourceCase = asset.components.get('case');
   assert.ok(mountedCase.geometry !== sourceCase.geometry);
   mount.dispose();
   mount.dispose();
