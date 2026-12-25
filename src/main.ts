@@ -462,7 +462,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   }
 
   activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
-  diagnosticComponentState = createDiagnosticComponentSnapshot(kind);
+  diagnosticComponentState = createDiagnosticComponentSnapshot(kind, activeDiagnosticCase.id);
   scene?.setDiagnosticCase(activeDiagnosticCase.id);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
   diagnosticRepairSession = null;
@@ -483,7 +483,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   }
   if (!resumed) {
     diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
-    diagnosticComponentState = createDiagnosticComponentSnapshot(kind);
+    diagnosticComponentState = createDiagnosticComponentSnapshot(kind, activeDiagnosticCase.id);
     diagnosticRepairSession = null;
     diagnosticTestBench = null;
     certificationMechanicalState = null;
