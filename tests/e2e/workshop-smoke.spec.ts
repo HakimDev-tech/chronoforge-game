@@ -159,9 +159,19 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // Arming a repair is not completion: the operation must hit the real 3D part.
   await panel.locator('[data-repair-action="lubricate-bearing"]').click();
   await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Effectuez|Perform|نفّذ/i);
-  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), bearingPoint);
+  // Use the target projected for the armed repair, not the earlier inspection point.
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-x', /.+/);
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-y', /.+/);
+  const repairPoint = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
+  }));
+  expect(Number.isFinite(repairPoint.x)).toBeTruthy();
+  expect(Number.isFinite(repairPoint.y)).toBeTruthy();
+  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), repairPoint);
   expect(hitTarget).toBe('canvas');
-  await page.mouse.click(bearingPoint.x, bearingPoint.y);
+  await page.mouse.click(repairPoint.x, repairPoint.y);
+  await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
 
   // A real reload must replay the accepted intervention from the deterministic baseline.
   await page.reload();
