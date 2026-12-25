@@ -342,8 +342,10 @@ export function createRustLayer(): RustLayer {
   const countOpaque = (): number => {
     const data = ctx.getImageData(0, 0, size, size).data;
     let count = 0;
-    for (let i = 3; i < data.length; i += 16) {
-      if (data[i] > 40) count++;
+    for (let y = 0; y < size; y += 4) {
+      for (let x = 0; x < size; x += 4) {
+        if (data[(y * size + x) * 4 + 3] > 40) count++;
+      }
     }
     return count;
   };
@@ -398,7 +400,7 @@ export function createRustLayer(): RustLayer {
     if (!baseImageData) seedRandomRust(1);
     const base = baseImageData!;
     const candidates: { x: number; y: number; score: number }[] = [];
-    for (let y = 0; y < size; y += 1) {
+    for (let y = 0; y < size; y += 4) {
       for (let x = 0; x < size; x += 4) {
         if (base.data[(y * size + x) * 4 + 3] <= 40) continue;
         const raw = Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233) * 43758.5453;
