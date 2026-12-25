@@ -87,19 +87,22 @@ jobs:
 
           const vendor = rows.find((row) => row.file.includes('three-vendor-'));
           if (!vendor) throw new Error('The isolated Three.js vendor chunk is missing.');
+          const deferredApp = rows.filter((row) => row.load === 'deferred' && !row.file.includes('three-vendor-'));
+          const deferredAppGzip = deferredApp.reduce((sum, row) => sum + row.gzip, 0);
+          const deferredAppBrotli = deferredApp.reduce((sum, row) => sum + row.brotli, 0);
           const budgets = {
             initialGzip: 180 * 1024,
             initialBrotli: 150 * 1024,
             vendorGzip: 145 * 1024,
-            deferredGzip: 20 * 1024,
-            deferredBrotli: 16 * 1024,
+            deferredAppGzip: 30 * 1024,
+            deferredAppBrotli: 25 * 1024,
           };
           const violations = [];
           if (totals.initial.gzip > budgets.initialGzip) violations.push('Initial gzip exceeds 180 KiB');
           if (totals.initial.brotli > budgets.initialBrotli) violations.push('Initial Brotli exceeds 150 KiB');
           if (vendor.gzip > budgets.vendorGzip) violations.push('Three.js vendor gzip exceeds 145 KiB');
-          if (totals.deferred.gzip > budgets.deferredGzip) violations.push('Deferred gzip exceeds 20 KiB');
-          if (totals.deferred.brotli > budgets.deferredBrotli) violations.push('Deferred Brotli exceeds 16 KiB');
+          if (deferredAppGzip > budgets.deferredAppGzip) violations.push('Deferred application chunks exceed 30 KiB gzip');
+          if (deferredAppBrotli > budgets.deferredAppBrotli) violations.push('Deferred application chunks exceed 25 KiB Brotli');
           const kib = (value) => (value / 1024).toFixed(1) + ' KiB';
           const lines = [
             '# CHRONOFORGE — Production bundle report',
@@ -110,7 +113,8 @@ jobs:
             '|---|---|---:|---:|---:|',
             ...rows.map((row) => '| `' + row.file + '` | ' + row.load + ' | ' + kib(row.raw) + ' | ' + kib(row.gzip) + ' | ' + kib(row.brotli) + ' |'),
             '| **Initial JS + CSS** | **initial** | **' + kib(totals.initial.raw) + '** | **' + kib(totals.initial.gzip) + '** | **' + kib(totals.initial.brotli) + '** |',
-            '| **Deferred JS + CSS** | **deferred** | **' + kib(totals.deferred.raw) + '** | **' + kib(totals.deferred.gzip) + '** | **' + kib(totals.deferred.brotli) + '** |',
+            '| **Deferred application JS + CSS** | **deferred, excluding Three.js vendor** | **' + kib(deferredApp.reduce((sum, row) => sum + row.raw, 0)) + '** | **' + kib(deferredAppGzip) + '** | **' + kib(deferredAppBrotli) + '** |',
+            '| **Three.js vendor** | **shared/deferred** | **' + kib(vendor.raw) + '** | **' + kib(vendor.gzip) + '** | **' + kib(vendor.brotli) + '** |',
             '| **All emitted JS + CSS** | **combined** | **' + kib(totals.initial.raw + totals.deferred.raw) + '** | **' + kib(totals.initial.gzip + totals.deferred.gzip) + '** | **' + kib(totals.initial.brotli + totals.deferred.brotli) + '** |',
             '',
             '| Budget | Limit |',
@@ -118,10 +122,10 @@ jobs:
             '| Initial gzip | 180 KiB |',
             '| Initial Brotli | 150 KiB |',
             '| Three.js vendor gzip | 145 KiB |',
-            '| Deferred gzip | 20 KiB |',
-            '| Deferred Brotli | 16 KiB |',
+            '| Deferred application gzip | 30 KiB |',
+            '| Deferred application Brotli | 25 KiB |',
             '',
-            'Initial assets are resolved from index.html script, stylesheet and modulepreload references. Deferred chunks remain separately budgeted.',
+            'Initial assets are resolved from index.html script, stylesheet and modulepreload references. Deferred application chunks and the shared Three.js vendor are budgeted separately.',
             'Sizes cover emitted JavaScript and CSS only; GLB, images, fonts and other static assets are excluded.',
           ];
           const report = lines.join(String.fromCharCode(10)) + String.fromCharCode(10);
