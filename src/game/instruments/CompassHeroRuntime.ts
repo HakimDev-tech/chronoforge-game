@@ -32,18 +32,29 @@ function disposeSourceAsset(root: THREE.Object3D): void {
 
 /** Loads once, mounts onto persistent gameplay frames, and owns all authored GLB resources. */
 export async function createCompassHeroRuntime(
+  canvas: HTMLCanvasElement,
   getTargets: () => CompassHeroRuntimeTargets,
-  onStatus: (status: CompassHeroRuntimeStatus) => void,
-): Promise<CompassHeroRuntime> {
-  onStatus('loading');
+): Promise<CompassHeroRuntime | null> {
+  const setStatus = (status: CompassHeroRuntimeStatus): void => {
+    canvas.dataset.compassHeroAsset = status;
+    const labels = {
+      loading: 'CHRONOFORGE workshop — loading authored compass',
+      ready: 'CHRONOFORGE workshop — authored compass loaded',
+      fallback: 'CHRONOFORGE workshop — procedural compass fallback',
+    };
+    canvas.setAttribute('aria-label', labels[status]);
+  };
+  setStatus('loading');
   let asset: CompassHeroAssetIndex;
   try {
     const url = new URL('../../../assets/compass/compass.glb', import.meta.url).href;
     asset = await loadCompassHeroAsset(url);
   } catch (error) {
-    onStatus('fallback');
-    throw error;
+    setStatus('fallback');
+    console.warn('[CHRONOFORGE] Authored compass unavailable; procedural fallback remains active.', error);
+    return null;
   }
+  setStatus('ready');
   let mount: CompassHeroRuntimeMount | null = null;
   let disposed = false;
   onStatus('ready');
