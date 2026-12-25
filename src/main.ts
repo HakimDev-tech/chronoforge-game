@@ -17,7 +17,7 @@ import { RELEASE_INSTRUMENTS } from './game/instruments/InstrumentDefinitions';
 import { createTestBenchSession, restoreTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
 import { createRestorationCertificationSession, restoreRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
 import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
-import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
+import { createDiagnosticMechanicalState, type DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
 import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, restoreDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
   createDiagnosticSession, restoreDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
