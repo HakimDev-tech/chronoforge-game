@@ -2022,7 +2022,9 @@ export class ChronoforgeScene {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    if (this.activePointerType === 'touch' || this.pendingDiagnosticInspection || this.pendingDiagnosticRepair) {
+    // Precision tweezers require a stationary camera: pointer-driven parallax between
+    // target projection and pointer-up can move small gears out from under the ray.
+    if (this.activePointerType === 'touch' || this.pendingDiagnosticInspection || this.pendingDiagnosticRepair || this.currentTool === 'tweezers') {
       this.cameraPan.set(0, 0);
       this.cameraPanCurrent.set(0, 0);
       this.cameraTargetOffset.set(0, 0);
