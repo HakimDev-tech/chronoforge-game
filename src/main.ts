@@ -537,7 +537,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.clearDiagnosticCasePresentation();
-    if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
+    scene?.refreshSnapshot();
     return;
   }
   document.body.classList.add('diagnostic-active');
