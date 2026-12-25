@@ -103,9 +103,9 @@ test('authored gear visuals follow GearAssembly rotation, replacement and cleanu
   assert.ok(Math.abs(visual.parent.rotation.y - gearAssemblies[0].gear.rotation.y) < 1e-8);
   const spare = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   gearAssemblies[0].installReplacement(spare, true);
-  assert.equal(visual.visible, false);
+  assert.equal(visual.parent.visible, false);
   gearAssemblies[0].setAuthoredVisualEnabled(true);
-  assert.equal(visual.visible, true);
+  assert.equal(visual.parent.visible, true);
   mount.dispose();
   assert.equal(gearAssemblies[0].gear.material.opacity, 1);
 });
