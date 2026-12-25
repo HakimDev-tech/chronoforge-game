@@ -27,6 +27,7 @@ export interface InstrumentComponentState {
   readonly condition: ComponentCondition;
   readonly inspectionCount: number;
   readonly replacementCount: number;
+  readonly installedPartId: string;
   readonly lastInspectedSequence: number | null;
 }
 
@@ -41,6 +42,7 @@ export interface InstrumentComponentStateSnapshot {
 export interface ComponentAction {
   readonly type: ComponentActionType;
   readonly toolId?: 'screwdriver' | 'brush' | 'oil' | 'alignment-tool' | 'tweezers';
+  readonly replacement?: { readonly id: string; readonly kind: string };
 }
 
 export type ComponentActionFailure =
@@ -58,7 +60,9 @@ export type ComponentActionFailure =
   | 'nothing-to-lubricate'
   | 'already-aligned'
   | 'nothing-to-repair'
-  | 'replacement-not-supported';
+  | 'replacement-not-supported'
+  | 'replacement-required'
+  | 'incompatible-replacement';
 
 export type ComponentActionResult =
   | { readonly accepted: true; readonly snapshot: InstrumentComponentStateSnapshot; readonly changedComponentId: string }
@@ -102,6 +106,7 @@ export function createInstrumentComponentState(
       condition,
       inspectionCount: 0,
       replacementCount: 0,
+      installedPartId: component.id,
       lastInspectedSequence: null,
     };
   }
@@ -176,10 +181,13 @@ export function applyInstrumentComponentAction(
     if (!['gear', 'needle', 'spring', 'regulator', 'balance-wheel', 'ring'].includes(current.kind)) {
       return fail(snapshot, 'replacement-not-supported');
     }
+    if (!action.replacement || !/^[a-z][a-z0-9-]*$/.test(action.replacement.id)) return fail(snapshot, 'replacement-required');
+    if (action.replacement.kind !== current.kind) return fail(snapshot, 'incompatible-replacement');
     next = {
       ...current,
       condition: { ...BASE_CONDITION, wear: 0.01, damage: 0, contamination: 0.02, friction: 0.08, alignmentError: 0.005, cleanliness: 0.98 },
       replacementCount: current.replacementCount + 1,
+      installedPartId: action.replacement.id,
     };
   }
 
