@@ -213,3 +213,47 @@ export function getComponentAvailability(
   if (component.assembly === 'removed') return 'removed';
   return isAvailable(snapshot, componentId) ? 'available' : 'blocked';
 }
+
+/** Validate a persisted snapshot against the canonical renderer-independent instrument definition. */
+export function isValidInstrumentComponentSnapshot(
+  value: unknown,
+  definition: InstrumentDefinition,
+): value is InstrumentComponentStateSnapshot {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  if (candidate.schemaVersion !== 1 || candidate.instrumentId !== definition.id
+    || !Number.isInteger(candidate.sequence) || (candidate.sequence as number) < 0
+    || !candidate.components || typeof candidate.components !== 'object' || Array.isArray(candidate.components)
+    || !Array.isArray(candidate.history)) return false;
+  const components = candidate.components as Record<string, unknown>;
+  if (Object.keys(components).length !== definition.components.length) return false;
+  const ids = new Set(definition.components.map((component) => component.id));
+  for (const definitionComponent of definition.components) {
+    const value = components[definitionComponent.id];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const component = value as Record<string, unknown>;
+    if (component.id !== definitionComponent.id || component.kind !== definitionComponent.kind
+      || component.parentId !== definitionComponent.parentId
+      || (component.assembly !== 'installed' && component.assembly !== 'removed')
+      || !Number.isInteger(component.inspectionCount) || (component.inspectionCount as number) < 0
+      || !Number.isInteger(component.replacementCount) || (component.replacementCount as number) < 0
+      || !(component.lastInspectedSequence === null
+        || (Number.isInteger(component.lastInspectedSequence) && (component.lastInspectedSequence as number) > 0 && (component.lastInspectedSequence as number) <= (candidate.sequence as number)))
+      || typeof component.installedPartId !== 'string' || !/^[a-z][a-z0-9-]*$/.test(component.installedPartId)
+      || !component.condition || typeof component.condition !== 'object' || Array.isArray(component.condition)) return false;
+    const condition = component.condition as Record<string, unknown>;
+    for (const key of ['wear', 'damage', 'contamination', 'friction', 'alignmentError', 'cleanliness']) {
+      const amount = condition[key];
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > 1) return false;
+    }
+  }
+  if (candidate.history.length !== candidate.sequence) return false;
+  const actions: ComponentActionType[] = ['inspect', 'remove', 'install', 'clean', 'lubricate', 'align', 'repair', 'replace'];
+  return candidate.history.every((entry, index) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    const record = entry as Record<string, unknown>;
+    return record.sequence === index + 1 && typeof record.componentId === 'string'
+      && ids.has(record.componentId) && actions.includes(record.action as ComponentActionType)
+      && record.outcome === 'completed';
+  });
+}

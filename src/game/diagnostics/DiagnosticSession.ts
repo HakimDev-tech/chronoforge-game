@@ -88,3 +88,52 @@ export function submitInterventionPlan(session: DiagnosticSession): DiagnosticSe
   }
   return { ...session, phase: 'repair', feedback: 'plan-accepted' };
 }
+
+/** Restore a persisted session only when every identifier belongs to the active case. */
+export function restoreDiagnosticSession(value: unknown, diagnosticCase: DiagnosticCase): DiagnosticSession | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  const phases: DiagnosticPhase[] = ['inspection', 'diagnosis', 'intervention', 'repair'];
+  const feedbackValues: DiagnosticFeedback[] = ['evidence-recorded', 'diagnosis-incomplete', 'diagnosis-incorrect', 'diagnosis-accepted', 'plan-incorrect', 'plan-accepted'];
+  if (candidate.caseId !== diagnosticCase.id || !phases.includes(candidate.phase as DiagnosticPhase)) return null;
+  if (!Array.isArray(candidate.observedEvidenceIds) || !Array.isArray(candidate.selectedInterventionIds)) return null;
+  const observedEvidenceIds = candidate.observedEvidenceIds.filter((id): id is string =>
+    typeof id === 'string' && diagnosticCase.evidence.some((evidence) => evidence.id === id));
+  const selectedInterventionIds = candidate.selectedInterventionIds.filter((id): id is string =>
+    typeof id === 'string' && diagnosticCase.interventions.some((intervention) => intervention.id === id));
+  if (observedEvidenceIds.length !== candidate.observedEvidenceIds.length
+    || new Set(observedEvidenceIds).size !== observedEvidenceIds.length
+    || selectedInterventionIds.length !== candidate.selectedInterventionIds.length
+    || new Set(selectedInterventionIds).size !== selectedInterventionIds.length) return null;
+  const hypothesisId = candidate.selectedHypothesisId;
+  if (hypothesisId !== null && (typeof hypothesisId !== 'string' || !diagnosticCase.hypotheses.some((hypothesis) => hypothesis.id === hypothesisId))) return null;
+  const diagnosisAttempts = candidate.diagnosisAttempts;
+  const interventionAttempts = candidate.interventionAttempts;
+  if (!Number.isInteger(diagnosisAttempts) || (diagnosisAttempts as number) < 0
+    || !Number.isInteger(interventionAttempts) || (interventionAttempts as number) < 0) return null;
+  const feedback = candidate.feedback;
+  if (feedback !== null && !feedbackValues.includes(feedback as DiagnosticFeedback)) return null;
+  const phase = candidate.phase as DiagnosticPhase;
+  const completeEvidence = observedEvidenceIds.length === diagnosticCase.evidence.length;
+  const correctHypothesis = diagnosticCase.hypotheses.find((hypothesis) => hypothesis.id === diagnosticCase.correctHypothesisId);
+  if (phase === 'inspection' && completeEvidence) return null;
+  if (phase !== 'inspection' && !completeEvidence) return null;
+  if ((phase === 'intervention' || phase === 'repair')
+    && (hypothesisId !== diagnosticCase.correctHypothesisId
+      || !correctHypothesis
+      || correctHypothesis.requiredEvidence.some((id) => !observedEvidenceIds.includes(id)))) return null;
+  if (phase === 'repair') {
+    const expected = [...diagnosticCase.correctInterventionIds].sort();
+    if ([...selectedInterventionIds].sort().join('|') !== expected.join('|')) return null;
+  }
+  return {
+    caseId: diagnosticCase.id,
+    phase: candidate.phase as DiagnosticPhase,
+    observedEvidenceIds,
+    selectedHypothesisId: hypothesisId as string | null,
+    selectedInterventionIds,
+    diagnosisAttempts: diagnosisAttempts as number,
+    interventionAttempts: interventionAttempts as number,
+    feedback: feedback as DiagnosticFeedback | null,
+  };
+}

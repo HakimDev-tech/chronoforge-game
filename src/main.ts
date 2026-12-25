@@ -12,14 +12,15 @@ import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
 import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention } from './game/diagnostics/DiagnosticComponentBridge';
-import type { InstrumentComponentStateSnapshot } from './domain/instruments/InstrumentComponentState';
+import { isValidInstrumentComponentSnapshot, type InstrumentComponentStateSnapshot } from './domain/instruments/InstrumentComponentState';
+import { RELEASE_INSTRUMENTS } from './game/instruments/InstrumentDefinitions';
 import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
 import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
 import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
 import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
-import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
+import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, restoreDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
-  createDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
+  createDiagnosticSession, restoreDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
   toggleIntervention, submitInterventionPlan, type DiagnosticSession,
 } from './game/diagnostics/DiagnosticSession';
 
@@ -339,6 +340,71 @@ let activeRestorationTestStep: string | null = null;
 let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
 const diagnosticMeasurements = new Map<string, DiagnosticInspectionMeasurement>();
+function persistActiveCommission(): void {
+  if (!activeDiagnosticCase || !diagnosticSession) {
+    saveState.commission = null;
+    SaveManager.save(saveState);
+    return;
+  }
+  const payload = {
+    orderNumber: saveState.ordersCompleted + 1,
+    instrumentId: activeDiagnosticCase.instrument,
+    caseId: activeDiagnosticCase.id,
+    diagnosticSession,
+    componentState: diagnosticComponentState,
+    repairAppliedInterventionIds: diagnosticRepairSession?.appliedInterventionIds ?? [],
+    diagnosticRepairSession,
+    diagnosticTestBench,
+    certificationMechanicalState,
+    restorationCertification,
+    diagnosticMeasurements: Object.fromEntries(diagnosticMeasurements),
+  };
+  saveState.commission = JSON.parse(JSON.stringify(payload));
+  SaveManager.save(saveState);
+}
+
+function restoreActiveCommission(orderNumber: number): boolean {
+  const saved = saveState.commission;
+  if (!saved || saved.orderNumber !== orderNumber || saved.instrumentId !== activeDiagnosticCase?.instrument
+    || saved.caseId !== activeDiagnosticCase?.id || !activeDiagnosticCase) return false;
+  const restoredSession = restoreDiagnosticSession(saved.diagnosticSession, activeDiagnosticCase);
+  if (!restoredSession) return false;
+  diagnosticSession = restoredSession;
+  const definition = RELEASE_INSTRUMENTS[activeDiagnosticCase.instrument];
+  if (saved.componentState !== null && saved.componentState !== undefined) {
+    if (!isValidInstrumentComponentSnapshot(saved.componentState, definition)) return false;
+    diagnosticComponentState = saved.componentState;
+  }
+  const applied = Array.isArray(saved.repairAppliedInterventionIds)
+    ? saved.repairAppliedInterventionIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  if (restoredSession.phase === 'repair') {
+    diagnosticRepairSession = restoreDiagnosticRepairSession(activeDiagnosticCase.id, applied);
+    if (!diagnosticRepairSession) return false;
+    diagnosticTestBench = createTestBenchSession(diagnosticRepairSession.mechanicalState);
+    certificationMechanicalState = diagnosticRepairSession.mechanicalState;
+  }
+  if (saved.diagnosticMeasurements && typeof saved.diagnosticMeasurements === 'object' && !Array.isArray(saved.diagnosticMeasurements)) {
+    for (const [id, value] of Object.entries(saved.diagnosticMeasurements)) {
+      if (!activeDiagnosticCase.evidence.some((evidence) => evidence.id === id) || !value || typeof value !== 'object') continue;
+      const measurement = value as unknown as DiagnosticInspectionMeasurement;
+      if (typeof measurement.target === 'string' && Array.isArray(measurement.position)
+        && Array.isArray(measurement.dimensions) && measurement.reading && Number.isFinite(measurement.reading.value)) {
+        diagnosticMeasurements.set(id, measurement);
+      }
+    }
+  }
+  if (saved.restorationCertification && typeof saved.restorationCertification === 'object'
+    && !Array.isArray(saved.restorationCertification)) {
+    const candidate = saved.restorationCertification as Record<string, unknown>;
+    if (candidate.caseId === activeDiagnosticCase.id && Array.isArray(candidate.protocol)
+      && candidate.results && typeof candidate.results === 'object' && !Array.isArray(candidate.results)) {
+      restorationCertification = candidate as unknown as RestorationCertificationSession;
+    }
+  }
+  return true;
+}
+
 const DIAGNOSTIC_REPAIR_TOOLS: Record<string, ToolType> = {
   'clean-bearing': 'brush', 'lubricate-bearing': 'oil', 'realign-axis': 'tweezers',
   'replace-worn-gear': 'tweezers', 'verify-mesh': 'screwdriver', 'adjust-regulator': 'tweezers',
@@ -411,6 +477,16 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   scene?.cancelDiagnosticRepair();
   diagnosticMeasurements.clear();
   scene?.cancelDiagnosticInspection();
+  const resumed = restoreActiveCommission(orderNumber);
+  if (!resumed) {
+    diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
+    diagnosticComponentState = createDiagnosticComponentSnapshot(kind);
+    diagnosticRepairSession = null;
+    diagnosticTestBench = null;
+    certificationMechanicalState = null;
+    restorationCertification = null;
+    diagnosticMeasurements.clear();
+  }
   document.body.classList.add('diagnostic-active');
   renderDiagnosticPanel();
 }
@@ -421,6 +497,7 @@ function renderDiagnosticPanel(): void {
     return;
   }
 
+  persistActiveCommission();
   const copy = getDiagnosticCopy(saveState.lang);
   const caseCopy = copy.cases[activeDiagnosticCase.id];
   const session = diagnosticSession;
@@ -640,6 +717,7 @@ diagnosticPanel.addEventListener('click', (event) => {
         if (componentInspection?.accepted) diagnosticComponentState = componentInspection.snapshot;
       }
       diagnosticSession = recordEvidence(diagnosticSession!, inspectedId);
+      persistActiveCommission();
       diagnosticInspectionPending = null;
       if (import.meta.env.DEV) {
         const canvas = document.querySelector<HTMLCanvasElement>('#canvas-container canvas');
@@ -692,6 +770,7 @@ diagnosticPanel.addEventListener('click', (event) => {
         diagnosticTestBench = createTestBenchSession(result.session.mechanicalState);
         scene?.setDiagnosticMechanicalState(result.session.mechanicalState);
       }
+      persistActiveCommission();
       diagnosticRepairArmed = null;
       renderDiagnosticPanel();
     }) ?? false;
@@ -768,6 +847,7 @@ certificationPanel.addEventListener('click', (event) => {
       const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, lastSnapshot.readyToTest, runtimeReading);
       if (!next) { renderRestorationCertificationPanel(lastSnapshot); return; }
       restorationCertification = next;
+      persistActiveCommission();
       if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
       renderRestorationCertificationPanel(lastSnapshot);
     });
@@ -780,6 +860,7 @@ certificationPanel.addEventListener('click', (event) => {
   const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, snapshot.readyToTest);
   if (!next) return;
   restorationCertification = next;
+  persistActiveCommission();
   if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
   renderRestorationCertificationPanel(snapshot);
 });
@@ -797,6 +878,7 @@ void import('./game/ChronoforgeScene').then(({ ChronoforgeScene }) => {
         const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
         economy.earn(payout);
         saveState.ordersCompleted += 1;
+        saveState.commission = null;
         SaveManager.save(saveState);
         updateStats();
         rewardText.textContent = `+${payout} CF`;

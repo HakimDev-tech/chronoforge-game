@@ -105,3 +105,18 @@ export function applyDiagnosticRepairIntervention(
 export function getDiagnosticRepairReadings(session: DiagnosticRepairSession): readonly DiagnosticMechanicalReading[] {
   return Object.values(session.readings);
 }
+
+/** Rebuild a repair session by replaying validated intervention IDs over its deterministic baseline. */
+export function restoreDiagnosticRepairSession(caseId: string, appliedInterventionIds: readonly string[]): DiagnosticRepairSession | null {
+  const diagnosticCase = getDiagnosticCase(caseId);
+  if (!diagnosticCase || !Array.isArray(appliedInterventionIds)) return null;
+  let session = createDiagnosticRepairSession(caseId, diagnosticCase.correctInterventionIds);
+  if (!session) return null;
+  for (const interventionId of appliedInterventionIds) {
+    if (typeof interventionId !== 'string') return null;
+    const result = applyDiagnosticRepairIntervention(session, interventionId);
+    if (!result.accepted) return null;
+    session = result.session;
+  }
+  return session;
+}
