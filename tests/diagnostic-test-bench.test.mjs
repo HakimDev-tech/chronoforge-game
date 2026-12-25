@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyDiagnosticMechanicalIntervention, createDiagnosticMechanicalState } from '../src/game/diagnostics/DiagnosticMechanics.ts';
-import { createTestBenchSession, isTestBenchComplete, isTestBenchPassed, runTestBenchStep } from '../src/game/diagnostics/DiagnosticTestBench.ts';
+import { createTestBenchSession, isTestBenchComplete, isTestBenchPassed, restoreTestBenchSession, runTestBenchStep } from '../src/game/diagnostics/DiagnosticTestBench.ts';
 
 const repairs = {
   'compass-bearing-friction': ['clean-bearing', 'lubricate-bearing'],
@@ -38,9 +38,15 @@ test('a failed initial measurement remains failed until a fresh bench session is
   assert.ok(session);
   assert.equal(session.results['pivot-freedom'].passed, false);
   const repaired = repairedState(state.caseId);
-  const refreshed = createTestBenchSession(repaired);
+  let refreshed = createTestBenchSession(repaired);
   assert.ok(refreshed);
-  assert.equal(isTestBenchPassed(refreshed), false);
+  for (const step of refreshed.protocol) {
+    const nextSession = runTestBenchStep(refreshed, repaired, step.id);
+    assert.ok(nextSession);
+    refreshed = nextSession;
+  }
+  assert.equal(isTestBenchComplete(refreshed), true);
+  assert.equal(isTestBenchPassed(refreshed), true);
 });
 
 test('all six repaired instrument scenarios pass every protocol measurement', () => {
@@ -79,4 +85,21 @@ test('an incomplete protocol can never be certified as passed', () => {
   assert.ok(session);
   assert.equal(isTestBenchComplete(session), false);
   assert.equal(isTestBenchPassed(session), false);
+});
+
+
+test('test-bench results survive a strict same-case restore and reject tampering', () => {
+  const state = repairedState('compass-bearing-friction');
+  let session = createTestBenchSession(state);
+  assert.ok(session);
+  session = runTestBenchStep(session, state, 'pivot-freedom');
+  assert.ok(session);
+  const restored = restoreTestBenchSession(JSON.parse(JSON.stringify(session)), state);
+  assert.deepEqual(restored, session);
+  const tampered = structuredClone(session);
+  tampered.results['pivot-freedom'].reading.value += 100;
+  assert.equal(restoreTestBenchSession(tampered, state), null);
+  const crossCase = createDiagnosticMechanicalState('astrolabe-axis-alignment');
+  assert.ok(crossCase);
+  assert.equal(restoreTestBenchSession(session, crossCase), null);
 });
