@@ -61,7 +61,7 @@ test('fault-case component snapshots begin with the affected authored component 
   assert.equal(bearing.components['needle-pivot'].condition.friction, 2.8 / 3);
 
   const alignment = createDiagnosticComponentSnapshot('compass', 'compass-axis-alignment');
-  assert.equal(alignment.components.needle.condition.alignmentError, 0.31);
+  assert.equal(alignment.components.needle.condition.alignmentError, 0.348 / 1.12);
 
   const transmission = createDiagnosticComponentSnapshot('pocket_watch', 'pocket-watch-transmission-wear');
   assert.equal(transmission.components['gear-02'].condition.wear, 0.23);
