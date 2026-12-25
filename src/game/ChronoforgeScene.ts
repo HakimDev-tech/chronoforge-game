@@ -468,33 +468,22 @@ export class ChronoforgeScene {
   private async loadCompassHeroAsset(): Promise<void> {
     try {
       const { createCompassHeroRuntime } = await import('./instruments/CompassHeroRuntime');
-      const runtime = await createCompassHeroRuntime(
-        () => ({
-          artifactRoot: this.artifactGroup,
-          caseHitTarget: this.instrumentCaseMesh,
-          dialHitTarget: this.dialMesh,
-          needlePivot: this.needleGroup,
-        }),
-        (status) => {
-          this.renderer.domElement.dataset.compassHeroAsset = status;
-          const labels = {
-            loading: 'CHRONOFORGE workshop — loading authored compass',
-            ready: 'CHRONOFORGE workshop — authored compass loaded',
-            fallback: 'CHRONOFORGE workshop — procedural compass fallback',
-          };
-          this.renderer.domElement.setAttribute('aria-label', labels[status]);
-        },
-      );
-      if (this.isDisposed) {
-        runtime.dispose();
-        return;
+      const runtime = await createCompassHeroRuntime(this.renderer.domElement, () => ({
+        artifactRoot: this.artifactGroup,
+        caseHitTarget: this.instrumentCaseMesh,
+        dialHitTarget: this.dialMesh,
+        needlePivot: this.needleGroup,
+      }));
+      if (!runtime) return;
+      if (this.isDisposed) runtime.dispose();
+      else {
+        this.compassHeroRuntime = runtime;
+        if (this.blueprint.kind === 'compass') runtime.mount();
       }
-      this.compassHeroRuntime = runtime;
-      if (this.blueprint.kind === 'compass') runtime.mount();
     } catch (error) {
       this.renderer.domElement.dataset.compassHeroAsset = 'fallback';
       this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — procedural compass fallback');
-      console.warn('[CHRONOFORGE] Authored compass unavailable; procedural fallback remains active.', error);
+      console.warn('[CHRONOFORGE] Compass runtime module failed; procedural fallback remains active.', error);
     }
   }
 
