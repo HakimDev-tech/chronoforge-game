@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { indexCompassHeroAsset } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
 import { mountCompassHeroVisuals } from '../src/game/instruments/CompassHeroRuntimeMount.ts';
 
@@ -67,4 +70,34 @@ test('authored compass runtime mount owns cloned geometry and is idempotently di
   mount.dispose();
   mount.dispose();
   assert.equal(artifactRoot.children.length, 0);
+});
+
+test('production compass GLB mounts its real grouped components on runtime-owned frames', async () => {
+  const assetPath = fileURLToPath(new URL('../assets/compass/compass.glb', import.meta.url));
+  const bytes = await readFile(assetPath);
+  const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
+  const asset = indexCompassHeroAsset(gltf.scene);
+  const artifactRoot = new THREE.Group();
+  const caseHitTarget = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const dialHitTarget = new THREE.Mesh(new THREE.CircleGeometry(), new THREE.MeshStandardMaterial());
+  const needlePivot = new THREE.Group();
+  const proceduralNeedle = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  needlePivot.add(proceduralNeedle);
+
+  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot });
+  const caseVisual = mount.root.getObjectByName('CF_RUNTIME_VISUAL__case');
+  const plateVisual = mount.root.getObjectByName('CF_RUNTIME_VISUAL__plate');
+  const needleVisual = needlePivot.getObjectByName('CF_RUNTIME_VISUAL__needle');
+  assert.ok(caseVisual);
+  assert.ok(plateVisual);
+  assert.ok(needleVisual);
+  let authoredMeshCount = 0;
+  mount.root.traverse((object) => { if ((object).isMesh) authoredMeshCount += 1; });
+  needleVisual.traverse((object) => { if ((object).isMesh) authoredMeshCount += 1; });
+  assert.ok(authoredMeshCount > 0);
+  assert.equal(asset.components.get('needle')?.parent?.name, 'CF_PIVOT__needle-pivot');
+  mount.dispose();
+  assert.equal(artifactRoot.children.length, 0);
+  assert.equal(needlePivot.children.includes(proceduralNeedle), true);
 });
