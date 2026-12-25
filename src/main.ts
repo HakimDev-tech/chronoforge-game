@@ -374,6 +374,22 @@ function restoreActiveCommission(orderNumber: number): boolean {
   if (!restoredSession) return false;
   diagnosticSession = restoredSession;
   isInCertificationPhase = saved.commissionPhase === 'certification';
+  // The final mechanical state is a first-class part of the certification save.
+  // Restore it independently of the diagnostic UI phase: a completed diagnostic
+  // session can already be in certification while its repair session is no longer active.
+  const savedMechanicalState = saved.certificationMechanicalState;
+  if (savedMechanicalState !== null && savedMechanicalState !== undefined) {
+    const mechanicalKeys = [
+      'pivotBreakawayTorque', 'bearingContamination', 'needleRadialRunout',
+      'pivotEccentricity', 'toothProfileLoss', 'transmissionContinuity',
+      'rateDeviation', 'regulatorClearance', 'ringRadialRunout',
+      'concentricityDeviation', 'ringBreakawayTorque', 'trackContamination',
+    ] as const;
+    if (!savedMechanicalState || typeof savedMechanicalState !== 'object'
+      || savedMechanicalState.caseId !== activeDiagnosticCase.id
+      || !mechanicalKeys.every((key) => Number.isFinite(savedMechanicalState[key]))) return false;
+    certificationMechanicalState = savedMechanicalState as DiagnosticMechanicalState;
+  }
   const definition = RELEASE_INSTRUMENTS[activeDiagnosticCase.instrument];
   if (saved.componentState !== null && saved.componentState !== undefined) {
     if (!isValidInstrumentComponentSnapshot(saved.componentState, definition)) return false;
