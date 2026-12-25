@@ -57,7 +57,6 @@ export async function createCompassHeroRuntime(
   setStatus('ready');
   let mount: CompassHeroRuntimeMount | null = null;
   let disposed = false;
-  onStatus('ready');
 
   return {
     mount() {
