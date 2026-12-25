@@ -2,6 +2,7 @@ import {
   applyInstrumentComponentAction,
   createInstrumentComponentState,
   type ComponentActionResult,
+  type ComponentCondition,
   type InstrumentComponentStateSnapshot,
 } from '../../domain/instruments/InstrumentComponentState.ts';
 import { RELEASE_INSTRUMENTS, type ReleaseInstrumentId } from '../instruments/InstrumentDefinitions.ts';
@@ -27,8 +28,50 @@ const EVIDENCE_TARGETS: Readonly<Record<ReleaseInstrumentId, Readonly<Record<str
   },
 };
 
-export function createDiagnosticComponentSnapshot(instrumentId: ReleaseInstrumentId): InstrumentComponentStateSnapshot {
-  return createInstrumentComponentState(RELEASE_INSTRUMENTS[instrumentId]);
+const CASE_INSTRUMENT: Readonly<Record<string, ReleaseInstrumentId>> = {
+  'compass-bearing-friction': 'compass',
+  'compass-axis-alignment': 'compass',
+  'pocket-watch-transmission-wear': 'pocket_watch',
+  'pocket-watch-regulation-drift': 'pocket_watch',
+  'astrolabe-axis-alignment': 'astrolabe',
+  'astrolabe-ring-friction': 'astrolabe',
+};
+
+const CASE_CONDITION_OVERRIDES: Readonly<Record<string, Readonly<Record<string, Partial<ComponentCondition>>>>>= {
+  'compass-bearing-friction': {
+    'needle-pivot': { contamination: 0.34, friction: 0.93 },
+  },
+  'compass-axis-alignment': {
+    needle: { alignmentError: 0.31 },
+    'needle-pivot': { alignmentError: 0.31 },
+  },
+  'pocket-watch-transmission-wear': {
+    'gear-02': { wear: 0.23, damage: 0.12 },
+  },
+  'pocket-watch-regulation-drift': {
+    'balance-wheel': { wear: 0.08 },
+    'regulator-fork': { alignmentError: 0.12 },
+  },
+  'astrolabe-axis-alignment': {
+    'ring-01': { alignmentError: 0.42 },
+    'ring-pivot-01': { alignmentError: 0.42 },
+  },
+  'astrolabe-ring-friction': {
+    'ring-02': { friction: 0.93 },
+    'ring-01': { contamination: 0.29 },
+  },
+};
+
+/** Create component conditions from the active fault case, not a pristine generic instrument. */
+export function createDiagnosticComponentSnapshot(
+  instrumentId: ReleaseInstrumentId,
+  caseId?: string,
+): InstrumentComponentStateSnapshot {
+  if (!caseId) return createInstrumentComponentState(RELEASE_INSTRUMENTS[instrumentId]);
+  if (CASE_INSTRUMENT[caseId] !== instrumentId) {
+    throw new Error(`Diagnostic case "${caseId}" does not belong to instrument "${instrumentId}".`);
+  }
+  return createInstrumentComponentState(RELEASE_INSTRUMENTS[instrumentId], CASE_CONDITION_OVERRIDES[caseId]);
 }
 
 export function recordDiagnosticComponentEvidence(
