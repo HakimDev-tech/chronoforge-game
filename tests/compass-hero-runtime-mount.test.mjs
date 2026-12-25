@@ -76,7 +76,8 @@ test('authored compass runtime mount owns cloned geometry and is idempotently di
   const caseHitTarget = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   const dialHitTarget = new THREE.Mesh(new THREE.CircleGeometry(), new THREE.MeshBasicMaterial());
   const needlePivot = new THREE.Group();
-  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot });
+  const gearAssemblies = createGearAssemblies();
+  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot, gearAssemblies });
   const mountedCase = mount.root.getObjectByName('CF_RUNTIME_VISUAL__case');
   const sourceCase = asset.components.get('case');
   assert.ok(mountedCase.geometry !== sourceCase.geometry);
@@ -118,19 +119,23 @@ test('production compass GLB mounts its real grouped components on runtime-owned
   const caseHitTarget = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   const dialHitTarget = new THREE.Mesh(new THREE.CircleGeometry(), new THREE.MeshStandardMaterial());
   const needlePivot = new THREE.Group();
+  const gearAssemblies = createGearAssemblies();
   const proceduralNeedle = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   needlePivot.add(proceduralNeedle);
 
-  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot });
+  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot, gearAssemblies });
   const caseVisual = mount.root.getObjectByName('CF_RUNTIME_VISUAL__case');
   const plateVisual = mount.root.getObjectByName('CF_RUNTIME_VISUAL__plate');
   const needleVisual = needlePivot.getObjectByName('CF_RUNTIME_VISUAL__needle');
   assert.ok(caseVisual);
   assert.ok(plateVisual);
   assert.ok(needleVisual);
+  assert.ok(gearAssemblies[0].root.getObjectByName('CF_RUNTIME_VISUAL__gear-01'));
+  assert.ok(gearAssemblies[1].root.getObjectByName('CF_RUNTIME_VISUAL__gear-02'));
   let authoredMeshCount = 0;
   mount.root.traverse((object) => { if ((object).isMesh) authoredMeshCount += 1; });
   needleVisual.traverse((object) => { if ((object).isMesh) authoredMeshCount += 1; });
+  gearAssemblies.forEach((assembly, index) => assembly.root.getObjectByName(index === 0 ? 'CF_RUNTIME_VISUAL__gear-01' : 'CF_RUNTIME_VISUAL__gear-02')?.traverse((object) => { if ((object).isMesh) authoredMeshCount += 1; }));
   assert.ok(authoredMeshCount > 0);
   assert.equal(asset.components.get('needle')?.parent?.name, 'CF_PIVOT__needle-pivot');
   mount.dispose();
