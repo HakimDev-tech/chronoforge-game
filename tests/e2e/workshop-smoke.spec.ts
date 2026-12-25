@@ -223,6 +223,31 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await panel.locator('[data-action="continue-restoration"]').click();
   await expect(panel).toBeHidden();
   await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
+
+  // The hand-off to final certification is a distinct persisted commission phase.
+  const certification = page.locator('#certification-panel');
+  await expect(certification).toBeVisible();
+  await expect(certification.locator('[data-certification-step="compass-pivot"]')).toBeVisible();
+  await page.reload();
+  await expect(certification).toBeVisible({ timeout: 12_000 });
+  await expect(certification.locator('[data-certification-step="compass-pivot"]')).toBeVisible();
+
+  // A live runtime measurement must be saved and reconstructed, not rerun or forged.
+  await certification.locator('[data-certification-step="compass-pivot"]').click();
+  await expect(certification.locator('[data-certification-step="compass-pivot"]')).toHaveCount(0, { timeout: 8_000 });
+  const savedCertification = await page.evaluate(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    return raw ? JSON.parse(raw).commission?.restorationCertification : null;
+  });
+  expect(savedCertification?.caseId).toBe('compass-bearing-friction');
+  expect(savedCertification?.results?.['compass-pivot']?.source).toBe('runtime-scene-transform');
+  expect(savedCertification?.results?.['compass-pivot']?.reading?.sampleCount).toBeGreaterThanOrEqual(20);
+
+  await page.reload();
+  await expect(certification).toBeVisible({ timeout: 12_000 });
+  await expect(certification.locator('[data-certification-step="compass-pivot"]')).toHaveCount(0);
+  await expect(certification.locator('[data-certification-step="compass-stability"]')).toBeVisible();
+  await expect(certification).toContainText(/Conforme|Pass/i);
 });
 
 
