@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { loadCompassHeroAsset } from './CompassHeroAssetAdapter.ts';
 import { mountCompassHeroVisuals, type CompassHeroRuntimeMount, type CompassHeroRuntimeTargets } from './CompassHeroRuntimeMount.ts';
 
+export type CompassHeroRuntimeStatus = 'loading' | 'ready' | 'fallback';
+
 export interface CompassHeroRuntime {
-  mount(targets: CompassHeroRuntimeTargets): void;
+  mount(): void;
   unmount(): void;
   dispose(): void;
 }
@@ -29,16 +31,28 @@ function disposeSourceAsset(root: THREE.Object3D): void {
 }
 
 /** Loads once, mounts onto persistent gameplay frames, and owns all authored GLB resources. */
-export async function createCompassHeroRuntime(url: string): Promise<CompassHeroRuntime> {
-  const asset = await loadCompassHeroAsset(url);
+export async function createCompassHeroRuntime(
+  getTargets: () => CompassHeroRuntimeTargets,
+  onStatus: (status: CompassHeroRuntimeStatus) => void,
+): Promise<CompassHeroRuntime> {
+  onStatus('loading');
+  let asset;
+  try {
+    const url = new URL('../../../assets/compass/compass.glb', import.meta.url).href;
+    asset = await loadCompassHeroAsset(url);
+  } catch (error) {
+    onStatus('fallback');
+    throw error;
+  }
   let mount: CompassHeroRuntimeMount | null = null;
   let disposed = false;
+  onStatus('ready');
 
   return {
-    mount(targets) {
+    mount() {
       if (disposed) throw new Error('Compass hero runtime has already been disposed.');
       mount?.dispose();
-      mount = mountCompassHeroVisuals(asset, targets);
+      mount = mountCompassHeroVisuals(asset, getTargets());
     },
     unmount() {
       mount?.dispose();
