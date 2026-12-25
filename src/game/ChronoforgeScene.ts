@@ -466,24 +466,22 @@ export class ChronoforgeScene {
   }
 
   private async loadCompassHeroAsset(): Promise<void> {
-    try {
-      const { createCompassHeroRuntime } = await import('./instruments/CompassHeroRuntime');
-      const runtime = await createCompassHeroRuntime(this.renderer.domElement, () => ({
-        artifactRoot: this.artifactGroup,
-        caseHitTarget: this.instrumentCaseMesh,
-        dialHitTarget: this.dialMesh,
-        needlePivot: this.needleGroup,
-      }));
-      if (!runtime) return;
-      if (this.isDisposed) runtime.dispose();
-      else {
-        this.compassHeroRuntime = runtime;
-        if (this.blueprint.kind === 'compass') runtime.mount();
-      }
-    } catch (error) {
+    const module = await import('./instruments/CompassHeroRuntime').catch(() => null);
+    if (!module) {
       this.renderer.domElement.dataset.compassHeroAsset = 'fallback';
-      this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — procedural compass fallback');
-      console.warn('[CHRONOFORGE] Compass runtime module failed; procedural fallback remains active.', error);
+      return;
+    }
+    const runtime = await module.createCompassHeroRuntime(this.renderer.domElement, () => ({
+      artifactRoot: this.artifactGroup,
+      caseHitTarget: this.instrumentCaseMesh,
+      dialHitTarget: this.dialMesh,
+      needlePivot: this.needleGroup,
+    }));
+    if (!runtime) return;
+    if (this.isDisposed) runtime.dispose();
+    else {
+      this.compassHeroRuntime = runtime;
+      if (this.blueprint.kind === 'compass') runtime.mount();
     }
   }
 
