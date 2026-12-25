@@ -64,8 +64,7 @@ test('enforces removal, cleaning, repair and reinstallation lifecycle', () => {
 });
 
 test('a removable pivot cannot be extracted while a gear still depends on it', () => {
-  const mutable = structuredClone(definition);
-  mutable.components.find((item) => item.id === 'pivot-01').removable = true;
+  const mutable = { ...definition, components: definition.components.map((item) => item.id === 'pivot-01' ? { ...item, removable: true } : item) };
   let snapshot = createInstrumentComponentState(mutable);
   const blocked = run(snapshot, 'pivot-01', 'remove', 'screwdriver', mutable);
   assert.equal(blocked.accepted, false);
@@ -92,10 +91,12 @@ test('lubrication reduces friction by a bounded deterministic amount', () => {
   const removed = run(initial, 'pivot-01', 'remove', 'screwdriver');
   assert.equal(removed.accepted, false);
   if (!removed.accepted) assert.equal(removed.reason, 'not-removable');
-  const mutable = structuredClone(definition);
-  mutable.components.find((item) => item.id === 'pivot-01').removable = true;
+  const mutable = { ...definition, components: definition.components.map((item) => item.id === 'pivot-01' ? { ...item, removable: true } : item) };
   const state = createInstrumentComponentState(mutable, { 'pivot-01': { friction: 0.5 } });
-  const extracted = run(state, 'pivot-01', 'remove', 'screwdriver', mutable);
+  const gearRemoved = run(state, 'gear-01', 'remove', 'screwdriver', mutable);
+  assert.equal(gearRemoved.accepted, true);
+  if (!gearRemoved.accepted) return;
+  const extracted = run(gearRemoved.snapshot, 'pivot-01', 'remove', 'screwdriver', mutable);
   assert.equal(extracted.accepted, true);
   if (!extracted.accepted) return;
   const lubricated = run(extracted.snapshot, 'pivot-01', 'lubricate', 'oil', mutable);
