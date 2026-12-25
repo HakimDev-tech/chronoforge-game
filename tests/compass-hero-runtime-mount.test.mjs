@@ -6,7 +6,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { indexCompassHeroAsset, parseCompassHeroGlb } from '../src/game/instruments/CompassHeroAssetAdapter.ts';
 import { mountCompassHeroVisuals } from '../src/game/instruments/CompassHeroRuntimeMount.ts';
+import { GearAssembly } from '../src/render/mechanics/GearAssembly.ts';
 
+function createGearAssemblies() {
+  return [
+    new GearAssembly(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.5), new THREE.MeshStandardMaterial()), new THREE.Vector3(-0.66, 0.58, 0.38), new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial(), 'drive', 14),
+    new GearAssembly(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.5), new THREE.MeshStandardMaterial()), new THREE.Vector3(0.32, 0.58, 0.42), new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial(), 'replaceable', 12),
+  ];
+}
 function createAsset() {
   const scene = new THREE.Group();
   const root = new THREE.Group();
@@ -37,14 +44,18 @@ test('authored compass visuals mount on persistent runtime frames without replac
   const caseHitTarget = new THREE.Mesh(new THREE.BoxGeometry(), caseMaterial);
   const dialHitTarget = new THREE.Mesh(new THREE.CircleGeometry(), dialMaterial);
   const needlePivot = new THREE.Group();
+  const gearAssemblies = createGearAssemblies();
   const proceduralNeedle = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   needlePivot.add(proceduralNeedle);
 
-  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot });
+  const mount = mountCompassHeroVisuals(asset, { artifactRoot, caseHitTarget, dialHitTarget, needlePivot, gearAssemblies });
   assert.equal(mount.root.parent, artifactRoot);
   assert.equal(caseHitTarget.material.opacity, 0);
   assert.equal(dialHitTarget.material.opacity, 0);
   assert.equal(needlePivot.children.length, 2);
+  assert.ok(gearAssemblies[0].root.getObjectByName('CF_RUNTIME_VISUAL__gear-01'));
+  assert.ok(gearAssemblies[1].root.getObjectByName('CF_RUNTIME_VISUAL__gear-02'));
+  assert.equal(gearAssemblies[0].gear.material.opacity, 0);
   assert.equal(proceduralNeedle.material.opacity, 0);
   assert.notEqual(mount.root.getObjectByName('CF_RUNTIME_VISUAL__case')?.parent, null);
   assert.equal(asset.components.get('case')?.parent?.name, 'CF_ROOT');
@@ -54,6 +65,8 @@ test('authored compass visuals mount on persistent runtime frames without replac
   assert.equal(dialHitTarget.material, dialMaterial);
   assert.equal(proceduralNeedle.material.opacity, 1);
   assert.equal(needlePivot.children.includes(proceduralNeedle), true);
+  assert.equal(gearAssemblies[0].root.children.length, 3);
+  assert.equal(gearAssemblies[0].gear.material.opacity, 1);
   mount.dispose();
 });
 
@@ -72,6 +85,29 @@ test('authored compass runtime mount owns cloned geometry and is idempotently di
   assert.equal(artifactRoot.children.length, 0);
 });
 
+test('authored gear visuals follow GearAssembly rotation, replacement and cleanup', () => {
+  const asset = createAsset();
+  const artifactRoot = new THREE.Group();
+  const gearAssemblies = createGearAssemblies();
+  const mount = mountCompassHeroVisuals(asset, {
+    artifactRoot,
+    caseHitTarget: new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()),
+    dialHitTarget: new THREE.Mesh(new THREE.CircleGeometry(), new THREE.MeshBasicMaterial()),
+    needlePivot: new THREE.Group(),
+    gearAssemblies,
+  });
+  const visual = gearAssemblies[0].root.getObjectByName('CF_RUNTIME_VISUAL__gear-01');
+  assert.ok(visual);
+  gearAssemblies[0].rotate(0.4);
+  assert.ok(Math.abs(visual.rotation.y - gearAssemblies[0].gear.rotation.y) < 1e-8);
+  const spare = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  gearAssemblies[0].installReplacement(spare, true);
+  assert.equal(visual.visible, false);
+  gearAssemblies[0].setAuthoredVisualEnabled(true);
+  assert.equal(visual.visible, true);
+  mount.dispose();
+  assert.equal(gearAssemblies[0].gear.material.opacity, 1);
+});
 test('production compass GLB mounts its real grouped components on runtime-owned frames', async () => {
   const assetPath = fileURLToPath(new URL('../assets/compass/compass.glb', import.meta.url));
   const bytes = await readFile(assetPath);
