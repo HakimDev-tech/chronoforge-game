@@ -1166,7 +1166,8 @@ export class ChronoforgeScene {
     if (progress.ringRotations.length !== this.alignmentRings.length
       || progress.ringCalibrated.length !== this.alignmentRings.length
       || progress.hydraulicValveStates.length !== this.hydraulicValves.length) return false;
-    if (this.blueprint.kind !== 'chronograph' && progress.isCertified && !progress.restorationCertificationPassed) return false;
+    const requiresRestorationTest = ['compass', 'pocket_watch', 'astrolabe'].includes(this.blueprint.kind);
+    if (requiresRestorationTest && progress.isCertified && !progress.restorationCertificationPassed) return false;
     this.autoScrewActive = false;
     this.autoScrewAccumulator = 0;
     this.screws.forEach((screw, index) => {
