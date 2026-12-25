@@ -254,7 +254,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       gearReplaced: true,
       cleanedPivotIndices: [0],
       oiledPivotIndices: [0],
-      calibrated: false,
+      calibrated: true,
       calibrationStep: 0,
     });
     return JSON.stringify(save);
@@ -301,14 +301,14 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       gearReplaced: true,
       cleanedPivotIndices: [0],
       oiledPivotIndices: [0],
-      calibrated: false,
+      calibrated: true,
       calibrationStep: 0,
     });
     await expect(restoredPage.locator('#screws-count')).toHaveText('1/4');
     await expect(restoredPage.locator('#rust-count')).toHaveText('42%');
     await expect(restoredPage.locator('#gear-count')).toHaveText('1/1');
     await expect(restoredPage.locator('#oil-count')).toHaveText('1/3');
-    await expect(restoredPage.locator('#calibrate-count')).toHaveText('0/1');
+    await expect(restoredPage.locator('#calibrate-count')).toHaveText('1/1');
     await expect(restoredPage.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
 
     // A complete, blueprint-valid workshop snapshot isolates the certification
