@@ -6,7 +6,7 @@ import { indexCompassHeroAsset } from '../src/game/instruments/CompassHeroAssetA
 function createValidCompassHierarchy() {
   const scene = new THREE.Group();
   const root = new THREE.Group();
-  root.name = 'CF_COMP__root';
+  root.name = 'CF_ROOT';
   const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   caseMesh.name = 'CF_COMP__case';
   const plate = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
@@ -28,7 +28,7 @@ function createValidCompassHierarchy() {
 
 test('authored compass hierarchy indexes every stable component and pivot ID', () => {
   const index = indexCompassHeroAsset(createValidCompassHierarchy());
-  assert.equal(index.root.name, 'CF_COMP__root');
+  assert.equal(index.root.name, 'CF_ROOT');
   assert.deepEqual([...index.components.keys()].sort(), ['case', 'gear-01', 'gear-02', 'needle', 'plate', 'root']);
   assert.deepEqual([...index.pivots.keys()].sort(), ['needle-pivot', 'pivot-01', 'pivot-02']);
 });
