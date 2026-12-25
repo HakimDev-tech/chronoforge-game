@@ -621,14 +621,14 @@ test('compass restoration completes through real 3D workshop interactions withou
     const raw = localStorage.getItem('chronoforge_save_v3');
     const save = raw ? JSON.parse(raw) : null;
     return save?.commission?.workshopProgress?.hasBrokenGearRemoved === true;
-  }, { timeout: 12_000 });
+  }, undefined, { timeout: 12_000 });
   await expect(page.locator('#gear-count')).toHaveText('0/1');
   await clickNextWorkshopTarget();
   await page.waitForFunction(() => {
     const raw = localStorage.getItem('chronoforge_save_v3');
     const save = raw ? JSON.parse(raw) : null;
     return save?.commission?.workshopProgress?.gearReplaced === true;
-  }, { timeout: 12_000 });
+  }, undefined, { timeout: 12_000 });
   await expect(page.locator('#gear-count')).toHaveText('1/1', { timeout: 12_000 });
 
   // Oil each real pivot; each successful click advances the live target.
