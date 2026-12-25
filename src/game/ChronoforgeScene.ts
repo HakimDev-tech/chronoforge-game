@@ -510,6 +510,7 @@ export class ChronoforgeScene {
         caseHitTarget: this.instrumentCaseMesh,
         dialHitTarget: this.dialMesh,
         needlePivot: this.needleGroup,
+        gearAssemblies: this.gearAssemblies,
       })))
       .then((runtime) => {
         if (!runtime) return;
