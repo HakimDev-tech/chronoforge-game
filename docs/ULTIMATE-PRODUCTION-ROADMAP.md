@@ -62,16 +62,26 @@ Les tâches non bloquantes peuvent être préparées en parallèle si les contra
 **Gate P1 :** un instrument peut être branché via des contrats explicites ; aucune régression mécanique ; pipeline asset reproductible ; atelier lisible et performant.
 
 ### P2 — Boussole de référence
-**But :** prouver la boucle complète avec le premier instrument.
-- Modèle héroïque et composants réellement séparables.
-- Inspection, indices, hypothèses et diagnostic.
-- Pannes ciblées : friction, axe/pivot, contamination ou défaut d'alignement.
-- Démontage ciblé, nettoyage, lubrification, réparation/remplacement, assemblage.
-- Test dynamique de stabilité/orientation avec protocole et tolérance.
-- Calibration, certification, rapport, première commande et onboarding.
-- Foley synchronisé et feedback tactile.
 
-**Gate P2 :** nouveau joueur capable de finir la commande sans intervention développeur ; mauvaise réparation détectée par le test ; bonne réparation produit un résultat mesurable ; parcours E2E et inspection visuelle validés.
+**État au 25 décembre 2026 : actif.** PR #64 et #65 intégrées ; le jalon reste ouvert.
+
+Livré :
+- chargement différé de la scène atelier ;
+- montage live de la coque, de la plaque et de l'aiguille authored de la boussole, avec fallback procédural ;
+- états d'asset et captures de vérification desktop/mobile en CI ;
+- modèle métier sérialisable des composants, transitions déterministes et dépendances de démontage/remontage ;
+- nettoyage, lubrification, alignement, réparation et remplacement compatible dans le modèle métier.
+
+À faire, dans cet ordre :
+1. raccorder le snapshot de composants à l'orchestration de commande et à la sauvegarde versionnée ;
+2. relier les actions métier aux interactions/outils réels et à leurs animations dans la scène ;
+3. réconcilier les pivots authored et les engrenages avec `GearAssembly`, sans double transform ;
+4. faire dériver mesures, diagnostics et tests de l'état des composants, et supprimer les divergences entre modèles parallèles ;
+5. compléter mauvaise réparation, test dynamique, calibration et certification dans le parcours joueur ;
+6. intégrer onboarding, récupération et progression persistante ;
+7. valider les parcours complets et effectuer une revue visuelle réelle.
+
+**Gate P2 :** nouveau joueur capable de finir la commande sans intervention développeur ; mauvaise réparation détectée par le test ; bonne réparation produit un résultat mesurable ; parcours E2E et inspection visuelle validés. Le montage visuel partiel et le build vert ne satisfont pas ce gate.
 
 ### P3 — Montre et astrolabe
 **But :** prouver la différenciation mécanique, pas dupliquer le parcours.

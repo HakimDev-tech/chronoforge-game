@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 démarrée. PR #56 à #62 intégrées.**  
-**Référence courante : main = f0b9c0f497a94db8d08bc53511e4085eaa825645. CI post-merge : build/régressions PASS ; déploiement GitHub Pages PASS. Browser-smoke non attendu à la demande du propriétaire ; inspection visuelle manuelle et appareils physiques non revendiqués.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #65 intégrées.**  
+**Référence courante : main = f6e969e0b176591a8fba5b7f4cd93d09b745e078. CI post-merge : 109/109 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS ; déploiement GitHub Pages PASS. Browser-smoke non attendu jusqu'à sa conclusion ; inspection visuelle manuelle de cette release et appareils physiques non revendiqués.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -235,6 +235,15 @@ Ordre de travail :
 
 **Gate P2 :** un nouveau joueur termine une commande de boussole sans intervention développeur ; une mauvaise réparation est détectée ; une réparation correcte produit un résultat mesurable ; le parcours E2E et l'inspection visuelle sont validés.
 
+
+## 14. Progression P2 — intégration boussole et modèle d'état — 25 décembre 2026
+
+- PR #64 fusionnée dans `main` à `89f58162c2cad288dbbd78b5cbdd6a0285477b56` : chargement différé de la scène atelier, montage authored de la coque, de la plaque et de l'aiguille, fallback procédural, états d'asset exposés sur le canvas, captures CI desktop/mobile et contrôle de chargement différé pour les autres instruments.
+- Le train d'engrenages reste piloté par les `GearAssembly` existants ; la géométrie d'engrenage authored et le raccordement final des pivots ne sont pas revendiqués.
+- PR #65 fusionnée à `f6e969e0b176591a8fba5b7f4cd93d09b745e078` : ajout de `InstrumentComponentState`, snapshot sérialisable et sans dépendance Three.js, transitions immuables, inspection séquencée, démontage/remontage dépendant des pivots, nettoyage, lubrification, alignement, réparation et remplacement de pièce de même type avec identité logique stable.
+- CI post-merge sur `f6e969e...` : 109/109 tests PASS ; validation du manifeste PASS ; TypeScript et build PASS ; sous-chemin et packaging HTML5 PASS. Déploiement Pages PASS (run 51802389912). Browser-smoke encore en cours au moment de cette réconciliation, donc non déclaré PASS.
+- Le nouveau modèle d'état constitue une couche métier additive ; il n'est pas encore raccordé à la totalité des commandes UI, au système de sauvegarde actif ni à la simulation mécanique existante. Il ne remplace pas encore `DiagnosticRepairEngine`.
+- Aucun parcours complet de restauration de la boussole n'est encore certifié. La montre et l'astrolabe n'ont pas d'assets héroïques authored.
 
 ## 13. Vérification post-merge de la clôture P1 — 25 décembre 2026
 
