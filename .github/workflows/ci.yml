@@ -60,7 +60,7 @@ jobs:
           const fileByRelativePath = new Map(files.map((file) => [path.relative('dist', file).split(path.sep).join('/'), file]));
           const references = [...html.matchAll(/(?:src|href)=["']([^"']+[.](?:js|css))["']/g)];
           for (const match of references) {
-            const relativePath = new URL(match[1], 'https://chronoforge.invalid/').pathname.replace(/^\\/+/, '');
+            const relativePath = new URL(match[1], 'https://chronoforge.invalid/').pathname.slice(1);
             const resolved = fileByRelativePath.get(relativePath);
             if (!resolved) throw new Error('HTML references a missing JS/CSS asset: ' + match[1]);
             initialFiles.add(resolved);
