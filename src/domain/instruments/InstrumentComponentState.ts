@@ -82,8 +82,6 @@ const REQUIRED_TOOLS: Partial<Record<ComponentActionType, NonNullable<ComponentA
   replace: 'tweezers',
 };
 
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
-
 export function createInstrumentComponentState(
   definition: InstrumentDefinition,
   overrides: Partial<Record<string, Partial<ComponentCondition>>> = {},
@@ -111,7 +109,7 @@ export function createInstrumentComponentState(
 }
 
 function isAvailable(snapshot: InstrumentComponentStateSnapshot, componentId: string): boolean {
-  let current = snapshot.components[componentId];
+  let current: InstrumentComponentState | undefined = snapshot.components[componentId];
   while (current) {
     if (current.assembly !== 'installed') return false;
     current = current.parentId ? snapshot.components[current.parentId] : undefined;
