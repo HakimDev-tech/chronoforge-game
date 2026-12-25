@@ -460,6 +460,7 @@ function formatDiagnosticReading(measurement: DiagnosticInspectionMeasurement): 
 function beginDiagnosticForOrder(orderNumber: number): void {
   const kind = getArtifactKindForOrder(orderNumber);
   if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
+    isInCertificationPhase = false;
     activeDiagnosticCase = null;
     diagnosticComponentState = null;
     diagnosticSession = null;
@@ -500,6 +501,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     scene?.setRestorationCertificationPassed(true);
   }
   if (!resumed) {
+    isInCertificationPhase = false;
     diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
     diagnosticComponentState = createDiagnosticComponentSnapshot(kind, activeDiagnosticCase.id);
     diagnosticRepairSession = null;
