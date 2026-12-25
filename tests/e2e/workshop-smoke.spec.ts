@@ -163,7 +163,10 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   expect(hitTarget).toBe('canvas');
   await page.mouse.click(bearingPoint.x, bearingPoint.y);
 
-  await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
+  // A real reload must replay the accepted intervention from the deterministic baseline.
+  await page.reload();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 12_000 });
   await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
   await expect(panel.locator('[data-repair-action="clean-bearing"]')).toBeEnabled();
 
@@ -198,6 +201,12 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
 
   // The diagnostic test bench is also gated by the completed repair state.
   await panel.locator('[data-bench-step="pivot-freedom"]').click();
+  await expect(panel.locator('[data-bench-step="pivot-freedom"]')).toHaveCount(0);
+  // Bench readings are part of the commission save, not transient panel state.
+  await page.reload();
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 12_000 });
+  await expect(panel.locator('[data-bench-step="pivot-freedom"]')).toHaveCount(0);
+  await expect(panel.locator('[data-bench-step="bearing-cleanliness"]')).toBeVisible();
   await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
   await expect(panel.locator('[data-action="continue-restoration"]')).toBeVisible();
   await panel.locator('[data-action="continue-restoration"]').click();
