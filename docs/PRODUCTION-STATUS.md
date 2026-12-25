@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #65 intégrées.**  
-**Référence courante : main = f6e969e0b176591a8fba5b7f4cd93d09b745e078. CI post-merge : 109/109 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS ; déploiement GitHub Pages PASS. Browser-smoke non attendu jusqu'à sa conclusion ; inspection visuelle manuelle de cette release et appareils physiques non revendiqués.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #68 intégrées.**  
+**Référence courante : main = 201ca63ac94db0936dc007eee76b70b7af73fa0b. Dernière CI fonctionnelle sur le candidat PR #68 : 116/116 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS. CI et déploiement post-merge de ce HEAD à vérifier ; browser-smoke non revendiqué ; appareils physiques non testés.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -253,3 +253,11 @@ Ordre de travail :
 - Browser-smoke post-merge : laissé en cours/non attendu à la demande du propriétaire ; aucun succès n'est revendiqué pour ce job.
 - L'URL de production reste https://hakimdev-tech.github.io/chronoforge-game/ ; le succès du workflow Pages ne vaut pas inspection manuelle du rendu dans un navigateur utilisateur.
 - La P1 est donc close au niveau architecture/atelier/pipeline et contrats d'instruments. P2 est active pour le montage visuel réel et la restauration complète de la boussole.
+
+## 15. Progression P2 — service des composants et pont diagnostic — 25 décembre 2026
+
+- PR #67 fusionnée à `7d2f022e...` : nettoyage, lubrification et alignement autorisés sur composants installés accessibles ou retirés, conformément aux opérations en place dans l'atelier. La réparation et le remplacement restent soumis au retrait.
+- PR #68 fusionnée à `201ca63ac94db0936dc007eee76b70b7af73fa0b` : pont entre les preuves diagnostiques et identifiants de composants pour les trois instruments ; les inspections complétées incrémentent le registre métier ; les interventions physiques achevées appliquent les transitions correspondantes au snapshot de composants.
+- Le remplacement d'engrenage suit maintenant dans le pont métier la séquence retrait → pièce de rechange du bon type → installation, en conservant l'identité logique stable.
+- CI candidat PR #68 : 116/116 tests PASS ; manifeste, TypeScript/build, sous-chemin et packaging PASS. Browser-smoke non attendu jusqu'à sa conclusion ; ne pas le déclarer PASS. Vérifier séparément CI et Pages après le merge.
+- Limites actuelles : snapshot des composants en mémoire seulement ; les mesures mécaniques et résultats de test restent pilotés par `DiagnosticRepairEngine` / `DiagnosticMechanicalState` ; les deux modèles ne sont pas encore unifiés ; pas encore de reprise après rechargement au milieu d'une commande.
