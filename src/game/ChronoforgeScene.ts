@@ -1138,6 +1138,34 @@ export class ChronoforgeScene {
     }
   }
 
+  /** Returns a live projected point for the next real workshop action. */
+  public getWorkshopInteractionPoint(): { x: number; y: number } | null {
+    const snapshot = this.getSnapshot();
+    let target: THREE.Object3D | null = null;
+    if (this.currentTool === 'screwdriver') {
+      target = this.screws.find((screw) => !screw.removed)?.mesh ?? null;
+    } else if (this.currentTool === 'brush' && snapshot.screwsRemoved === snapshot.screwsTotal && snapshot.rustCleanPercent < 100) {
+      target = this.rustMesh;
+    } else if (this.currentTool === 'tweezers' && snapshot.screwsRemoved === snapshot.screwsTotal) {
+      target = !this.hasBrokenGearRemoved ? this.brokenGearMesh : !this.gearReplaced ? this.spareGearHitArea : null;
+    } else if (this.currentTool === 'oil' && snapshot.screwsRemoved === snapshot.screwsTotal) {
+      target = this.pivots.find((pivot) => !pivot.oiled)?.mesh ?? null;
+    }
+    if (!target || !target.visible) return null;
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    this.camera.updateProjectionMatrix();
+    target.updateWorldMatrix(true, true);
+    const center = new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());
+    const projected = center.project(this.camera);
+    if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return {
+      x: rect.left + ((projected.x + 1) * 0.5) * rect.width,
+      y: rect.top + ((1 - projected.y) * 0.5) * rect.height,
+    };
+  }
+
   public getWorkshopProgress(): WorkshopProgressSnapshot {
     return {
       schemaVersion: 1,
