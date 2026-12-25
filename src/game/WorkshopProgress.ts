@@ -48,7 +48,8 @@ export function isValidWorkshopProgressSnapshot(
     && validIndices(item.cleanedRingIndices, ringCount)
     && validIndices(item.lubricatedRingIndices, ringCount)
     && typeof item.calibrated === 'boolean'
-    && (hasCalibration || item.calibrated === false)
+    // Instruments without a calibration mechanic are initialized as already calibrated.
+    && (hasCalibration || item.calibrated === true)
     && Number.isInteger(item.calibrationStep) && (item.calibrationStep as number) >= 0 && (item.calibrationStep as number) <= 3
     && (hasRegulator || item.calibrationStep === 0)
     && validNumbers(item.ringRotations, 3)
