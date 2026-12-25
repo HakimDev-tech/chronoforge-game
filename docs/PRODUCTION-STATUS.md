@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 démarrée. PR #56 à #61 intégrées.**  
-**Référence courante : main = fd789573f6d304e086863f20dd23c81f55e722ea. Build/régressions du candidat PR #61 PASS ; CI post-merge et déploiement du commit courant suivis séparément. Browser-smoke non attendu à la demande du propriétaire ; inspection visuelle manuelle et appareils physiques non revendiqués.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 démarrée. PR #56 à #62 intégrées.**  
+**Référence courante : main = f0b9c0f497a94db8d08bc53511e4085eaa825645. CI post-merge : build/régressions PASS ; déploiement GitHub Pages PASS. Browser-smoke non attendu à la demande du propriétaire ; inspection visuelle manuelle et appareils physiques non revendiqués.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -234,3 +234,13 @@ Ordre de travail :
 7. effectuer revue visuelle réelle et vérifier la stabilité/performance sur les cibles disponibles.
 
 **Gate P2 :** un nouveau joueur termine une commande de boussole sans intervention développeur ; une mauvaise réparation est détectée ; une réparation correcte produit un résultat mesurable ; le parcours E2E et l'inspection visuelle sont validés.
+
+
+## 13. Vérification post-merge de la clôture P1 — 25 décembre 2026
+
+- PR #62 — réconciliation documentaire et passage en P2 : fusionnée à f0b9c0f497a94db8d08bc53511e4085eaa825645.
+- CI post-merge sur ce HEAD : job build PASS, incluant tests runtime/régression, validation du manifeste, TypeScript, build de production, vérification du sous-chemin et packaging HTML5 (run 51790084526).
+- Déploiement GitHub Pages sur le même HEAD : build, vérification de l'artifact, configuration Pages, upload et deploy PASS (run 51790084465).
+- Browser-smoke post-merge : laissé en cours/non attendu à la demande du propriétaire ; aucun succès n'est revendiqué pour ce job.
+- L'URL de production reste https://hakimdev-tech.github.io/chronoforge-game/ ; le succès du workflow Pages ne vaut pas inspection manuelle du rendu dans un navigateur utilisateur.
+- La P1 est donc close au niveau architecture/atelier/pipeline et contrats d'instruments. P2 est active pour le montage visuel réel et la restauration complète de la boussole.
