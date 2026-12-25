@@ -1146,7 +1146,10 @@ export class ChronoforgeScene {
       rustCleanPercent: Math.round(this.rustLayer.getCleanRatio() * 100),
       hasBrokenGearRemoved: this.hasBrokenGearRemoved,
       gearReplaced: this.gearReplaced,
+      cleanedPivotIndices: this.pivots.flatMap((pivot, index) => pivot.mesh.userData.cleaned === true ? [index] : []),
       oiledPivotIndices: this.pivots.flatMap((pivot, index) => pivot.oiled ? [index] : []),
+      cleanedRingIndices: this.alignmentRings.flatMap((ring, index) => ring.userData.trackClean === true ? [index] : []),
+      lubricatedRingIndices: this.alignmentRings.flatMap((ring, index) => ring.userData.lubricated === true ? [index] : []),
       calibrated: this.calibrated,
       calibrationStep: Math.max(0, Math.min(3, Number(this.regulatorLever?.userData.calibrationStep ?? 0))),
       ringRotations: this.alignmentRings.map((ring) => ring.rotation.y),
@@ -1159,7 +1162,7 @@ export class ChronoforgeScene {
 
   /** Restores only validated, same-order workshop progress; no reward callback is replayed. */
   public restoreWorkshopProgress(value: unknown): boolean {
-    if (!isValidWorkshopProgressSnapshot(value, this.orderNumber, this.screws.length, this.pivots.length)) return false;
+    if (!isValidWorkshopProgressSnapshot(value, this.orderNumber, this.screws.length, this.pivots.length, this.alignmentRings.length)) return false;
     const progress = value;
     const replacementAssembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
     if (progress.gearReplaced && (!replacementAssembly || !progress.hasBrokenGearRemoved)) return false;
@@ -1199,6 +1202,12 @@ export class ChronoforgeScene {
       this.gearTransitionBusy = false;
     }
     this.pivots.forEach((pivot, index) => {
+      pivot.mesh.userData.cleaned = progress.cleanedPivotIndices.includes(index);
+      if (pivot.mesh.userData.cleaned) {
+        const material = pivot.mesh.material as THREE.MeshStandardMaterial;
+        material.color.set('#d75b62');
+        material.roughness = 0.28;
+      }
       pivot.oiled = progress.oiledPivotIndices.includes(index);
       pivot.dropMesh.scale.setScalar(pivot.oiled ? 1 : 0.01);
     });
@@ -1210,7 +1219,11 @@ export class ChronoforgeScene {
     }
     this.alignmentRings.forEach((ring, index) => {
       if (progress.ringRotations[index] !== undefined) ring.rotation.y = progress.ringRotations[index];
+      ring.userData.trackClean = progress.cleanedRingIndices.includes(index);
+      ring.userData.lubricated = progress.lubricatedRingIndices.includes(index);
       ring.userData.calibrated = progress.ringCalibrated[index] === true;
+      if (ring.userData.lubricated) (ring.material as THREE.MeshStandardMaterial).color.set('#e6b95f');
+      else if (ring.userData.trackClean) (ring.material as THREE.MeshStandardMaterial).color.set('#e2c77e');
     });
     this.hydraulicValveStates = [...progress.hydraulicValveStates];
     this.hydraulicValves.forEach((valve, index) => {
