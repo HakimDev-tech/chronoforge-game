@@ -1179,6 +1179,7 @@ export class ChronoforgeScene {
     this.rustLayer.setCleanRatio(progress.rustCleanPercent / 100);
 
     if (progress.hasBrokenGearRemoved) {
+      this.gearAssemblies.find((item) => item.gear === this.brokenGearMesh)?.setAuthoredVisualEnabled(false);
       this.brokenGearMesh.updateWorldMatrix(true, false);
       this.scene.attach(this.brokenGearMesh);
       this.brokenGearMesh.position.set(3.35, 0.17, -0.45);
@@ -1573,6 +1574,7 @@ export class ChronoforgeScene {
             scale: oldGear.scale.toArray() as [number, number, number],
           };
           oldGear.updateWorldMatrix(true, false);
+          this.gearAssemblies.find((item) => item.gear === oldGear)?.setAuthoredVisualEnabled(false);
           this.scene.attach(oldGear);
           this.gearReturnAnimation = {
             mesh: oldGear, from: oldGear.position.clone(),
