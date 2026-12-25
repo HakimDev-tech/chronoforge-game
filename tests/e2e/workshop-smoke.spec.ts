@@ -7,6 +7,8 @@ test('desktop workshop starts with a live 3D canvas and usable HUD', async ({ pa
   await page.goto('/');
   const canvas = page.locator('#canvas-container canvas');
   await expect(canvas).toHaveCount(1);
+  await expect(canvas).toHaveAttribute('data-compass-hero-asset', 'ready', { timeout: 15000 });
+  await expect(canvas).toHaveAttribute('data-compass-hero-mounted', 'true', { timeout: 15000 });
   await expect(page.locator('#runtime-error')).toBeHidden();
   await expect(page.locator('#credits-value')).toBeVisible();
   await expect(page.locator('.tool-btn')).toHaveCount(5);
