@@ -847,6 +847,7 @@ certificationPanel.addEventListener('click', (event) => {
       const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, lastSnapshot.readyToTest, runtimeReading);
       if (!next) { renderRestorationCertificationPanel(lastSnapshot); return; }
       restorationCertification = next;
+      persistActiveCommission();
       if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
       renderRestorationCertificationPanel(lastSnapshot);
     });
@@ -859,6 +860,7 @@ certificationPanel.addEventListener('click', (event) => {
   const next = runRestorationTestStep(restorationCertification, certificationMechanicalState, stepId, snapshot.readyToTest);
   if (!next) return;
   restorationCertification = next;
+  persistActiveCommission();
   if (isRestorationCertificationPassed(next)) scene?.setRestorationCertificationPassed(true);
   renderRestorationCertificationPanel(snapshot);
 });
@@ -876,6 +878,7 @@ void import('./game/ChronoforgeScene').then(({ ChronoforgeScene }) => {
         const payout = upgrades.calculateReward(reward) + automation.consumeRepairSupplies();
         economy.earn(payout);
         saveState.ordersCompleted += 1;
+        saveState.commission = null;
         SaveManager.save(saveState);
         updateStats();
         rewardText.textContent = `+${payout} CF`;
