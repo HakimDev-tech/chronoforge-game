@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GearAssembly } from '../../render/mechanics/GearAssembly.ts';
 import type { CompassHeroAssetIndex } from './CompassHeroAssetAdapter.ts';
 
 export interface CompassHeroRuntimeTargets {
@@ -6,6 +7,7 @@ export interface CompassHeroRuntimeTargets {
   readonly caseHitTarget: THREE.Mesh;
   readonly dialHitTarget: THREE.Mesh;
   readonly needlePivot: THREE.Group;
+  readonly gearAssemblies?: readonly GearAssembly[];
 }
 
 export interface CompassHeroRuntimeMount {
@@ -88,7 +90,11 @@ export function mountCompassHeroVisuals(
   const plateSource = asset.components.get('plate');
   const needleSource = asset.components.get('needle');
   const needlePivotSource = asset.pivots.get('needle-pivot');
-  if (!caseSource || !plateSource || !needleSource || !needlePivotSource) {
+  const driveGearSource = asset.components.get('gear-01');
+  const replaceableGearSource = asset.components.get('gear-02');
+  const drivePivotSource = asset.pivots.get('pivot-01');
+  const replaceablePivotSource = asset.pivots.get('pivot-02');
+  if (!caseSource || !plateSource || !needleSource || !needlePivotSource || !driveGearSource || !replaceableGearSource || !drivePivotSource || !replaceablePivotSource) {
     throw new Error('Compass hero asset is missing a required visual component.');
   }
 
@@ -115,6 +121,21 @@ export function mountCompassHeroVisuals(
   needleVisual.userData = { ...needleVisual.userData, componentId: 'needle' };
 
   const restoreNeedle = hideExistingChildren(targets.needlePivot);
+  const restoreGearVisuals: Array<() => void> = [];
+  const gearByRole = new Map((targets.gearAssemblies ?? []).map((assembly) => [String(assembly.root.userData.gearRole), assembly]));
+  const authoredGearBindings = [
+    { role: 'drive', source: driveGearSource, pivot: drivePivotSource, id: 'gear-01' },
+    { role: 'replaceable', source: replaceableGearSource, pivot: replaceablePivotSource, id: 'gear-02' },
+  ] as const;
+  for (const binding of authoredGearBindings) {
+    const assembly = gearByRole.get(binding.role);
+    if (!assembly) continue;
+    const visual = cloneInFrame(binding.source, binding.pivot);
+    visual.name = `CF_RUNTIME_VISUAL__${binding.id}`;
+    visual.scale.multiplyScalar(1.72);
+    visual.userData = { ...visual.userData, componentId: binding.id, authoredCompassVisual: true };
+    restoreGearVisuals.push(assembly.mountAuthoredVisual(visual));
+  }
   targets.needlePivot.add(needleVisual);
 
   const restoreCase = setInvisibleHitMaterial(targets.caseHitTarget);
@@ -133,6 +154,7 @@ export function mountCompassHeroVisuals(
       targets.needlePivot.remove(needleVisual);
       disposeOwnedTree(needleVisual);
       restoreNeedle();
+      restoreGearVisuals.reverse().forEach((restore) => restore());
       restoreCase();
       restoreDial();
     },
