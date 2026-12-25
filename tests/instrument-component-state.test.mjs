@@ -151,3 +151,34 @@ test('availability distinguishes available, removed and unknown components', () 
   assert.equal(removed.accepted, true);
   if (removed.accepted) assert.equal(getComponentAvailability(removed.snapshot, 'gear-01'), 'removed');
 });
+
+
+test('rejects installation when an ancestor frame is missing or unavailable', () => {
+  const initial = createInstrumentComponentState(definition);
+  const unavailableAncestor = {
+    ...initial,
+    components: {
+      ...initial.components,
+      case: { ...initial.components.case, assembly: 'removed' },
+      'gear-01': { ...initial.components['gear-01'], assembly: 'removed' },
+    },
+  };
+  const blocked = run(unavailableAncestor, 'gear-01', 'install');
+  assert.equal(blocked.accepted, false);
+  if (!blocked.accepted) assert.equal(blocked.reason, 'parent-not-installed');
+});
+
+test('treats a missing parent reference as unavailable instead of an installed root', () => {
+  const initial = createInstrumentComponentState(definition);
+  const orphaned = {
+    ...initial,
+    components: {
+      ...initial.components,
+      'gear-01': { ...initial.components['gear-01'], parentId: 'missing-frame' },
+    },
+  };
+  assert.equal(getComponentAvailability(orphaned, 'gear-01'), 'blocked');
+  const blocked = run(orphaned, 'gear-01', 'inspect');
+  assert.equal(blocked.accepted, false);
+  if (!blocked.accepted) assert.equal(blocked.reason, 'component-not-installed');
+});

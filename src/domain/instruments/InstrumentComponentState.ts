@@ -117,9 +117,12 @@ function isAvailable(snapshot: InstrumentComponentStateSnapshot, componentId: st
   let current: InstrumentComponentState | undefined = snapshot.components[componentId];
   while (current) {
     if (current.assembly !== 'installed') return false;
-    current = current.parentId ? snapshot.components[current.parentId] : undefined;
+    if (current.parentId === null) return true;
+    const parent: InstrumentComponentState | undefined = snapshot.components[current.parentId];
+    if (!parent) return false;
+    current = parent;
   }
-  return true;
+  return false;
 }
 
 function fail(snapshot: InstrumentComponentStateSnapshot, reason: ComponentActionFailure): ComponentActionResult {
@@ -156,9 +159,9 @@ export function applyInstrumentComponentAction(
     next = { ...current, assembly: 'removed' };
   } else if (action.type === 'install') {
     if (current.assembly !== 'removed') return fail(snapshot, 'already-installed');
-    if (current.parentId && snapshot.components[current.parentId]?.assembly !== 'installed') return fail(snapshot, 'parent-not-installed');
+    if (current.parentId && !isAvailable(snapshot, current.parentId)) return fail(snapshot, 'parent-not-installed');
     const componentDefinition = definitionComponent;
-    if (componentDefinition.pivotId && snapshot.components[componentDefinition.pivotId]?.assembly !== 'installed') return fail(snapshot, 'pivot-not-installed');
+    if (componentDefinition.pivotId && !isAvailable(snapshot, componentDefinition.pivotId)) return fail(snapshot, 'pivot-not-installed');
     next = { ...current, assembly: 'installed' };
   } else if (action.type === 'clean') {
     if (current.assembly !== 'removed' && !isAvailable(snapshot, componentId)) return fail(snapshot, 'component-not-installed');
