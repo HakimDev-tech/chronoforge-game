@@ -92,7 +92,7 @@ test('pocket watch binds its real gear train, mainspring, central pivot and bala
 test('compass diagnostic requires real 3D inspection, evidence-based diagnosis and mechanical repair', async ({ page }) => {
   // Full desktop restoration and test-bench flow now exceeds the 30s suite default in CI.
   // Preserve every interaction/assertion while giving this scenario a realistic execution budget.
-  test.setTimeout(45_000);
+  test.setTimeout(120_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
