@@ -136,6 +136,20 @@ function isRuntimeReading(value: unknown): value is RuntimeMechanicalReading {
     && reading.source === 'runtime-scene-transform';
 }
 
+function runtimeReadingMatchesStep(stepId: string, reading: RuntimeMechanicalReading): boolean {
+  const contracts: Record<string, { unit: string; reference: string; passes: (value: number) => boolean }> = {
+    'compass-pivot': { unit: 'rad', reference: '≥ 0.08 rad', passes: (value) => value >= 0.08 },
+    'compass-stability': { unit: 'rad', reference: '≤ 0.12 rad', passes: (value) => value <= 0.12 },
+    'watch-transmission': { unit: 'rad/s', reference: '≥ 1.40 rad/s', passes: (value) => value >= 1.4 },
+    'watch-rate': { unit: 's/day', reference: '≤ ±5 s/day', passes: (value) => Math.abs(value) <= 5 },
+    'astrolabe-runout': { unit: 'mm', reference: '≤ 0.05 mm', passes: (value) => value <= 0.05 },
+    'astrolabe-freedom': { unit: '%', reference: '≥ 90 %', passes: (value) => value >= 90 },
+  };
+  const contract = contracts[stepId];
+  if (!contract || reading.unit !== contract.unit || reading.reference !== contract.reference) return false;
+  return (reading.status === 'in-tolerance') === contract.passes(reading.value);
+}
+
 /** Rejects tampered, cross-case, incomplete-protocol and forged result envelopes. */
 export function restoreRestorationCertificationSession(
   value: unknown,
@@ -160,7 +174,8 @@ export function restoreRestorationCertificationSession(
     const result = raw as Record<string, unknown>;
     if (result.stepId !== key || typeof result.passed !== 'boolean') return null;
     if (isRuntimeRestorationStep(key)) {
-      if (result.source !== 'runtime-scene-transform' || !isRuntimeReading(result.reading)) return null;
+      if (result.source !== 'runtime-scene-transform' || !isRuntimeReading(result.reading)
+        || !runtimeReadingMatchesStep(key, result.reading)) return null;
       if (result.passed !== (result.reading.status === 'in-tolerance')) return null;
       results[key] = { stepId: step.id, passed: result.passed, source: 'runtime-scene-transform', reading: result.reading };
     } else {
