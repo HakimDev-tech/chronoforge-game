@@ -605,7 +605,7 @@ test('compass restoration completes through real 3D workshop interactions withou
   // Brush the actual circular rust mesh. The grid is projected from its local
   // surface, so every pointer sample still passes through the canvas raycaster.
   await page.locator('[data-tool="brush"]').click();
-  await expect(canvas).toHaveAttribute('data-workshop-rust-points', /\\[/);
+  await expect(canvas).toHaveAttribute('data-workshop-rust-points', /.+/);
   const rustPoints = await canvas.evaluate((element) => JSON.parse((element as HTMLCanvasElement).dataset.workshopRustPoints ?? '[]') as Array<{x:number;y:number}>);
   expect(rustPoints.length).toBeGreaterThan(20);
   await page.mouse.move(rustPoints[0].x, rustPoints[0].y);
