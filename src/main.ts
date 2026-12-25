@@ -359,6 +359,7 @@ function persistActiveCommission(): void {
     diagnosticTestBench,
     certificationMechanicalState,
     restorationCertification,
+    workshopProgress: scene?.getWorkshopProgress() ?? saveState.commission?.workshopProgress ?? null,
     diagnosticMeasurements: Object.fromEntries(diagnosticMeasurements),
   };
   saveState.commission = JSON.parse(JSON.stringify(payload));
@@ -419,6 +420,8 @@ function restoreActiveCommission(orderNumber: number): boolean {
   scene?.setRestorationCertificationPassed(
     restorationCertification !== null && isRestorationCertificationPassed(restorationCertification),
   );
+  if (saved.workshopProgress !== null && saved.workshopProgress !== undefined
+    && !scene?.restoreWorkshopProgress(saved.workshopProgress)) return false;
   return true;
 }
 
@@ -1037,12 +1040,14 @@ workshopPanel.addEventListener('click', (event) => {
 
 window.setInterval(() => {
   automation.update(Date.now());
+  if (activeDiagnosticCase && diagnosticSession) persistActiveCommission();
   SaveManager.save(saveState);
   updateStats();
   if (!workshopPanel.hidden) renderWorkshopPanel();
 }, 1000);
 window.addEventListener('beforeunload', () => {
   automation.update(Date.now());
+  if (activeDiagnosticCase && diagnosticSession) persistActiveCommission();
   SaveManager.save(saveState);
 });
 
