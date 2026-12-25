@@ -99,3 +99,27 @@ test('replacement can preserve the removed gear in the parts tray', () => {
   assert.equal(replacement.parent, assembly.root);
   assert.equal(assembly.gear, replacement);
 });
+
+
+test('authored gear visuals inherit the live gear frame and are safely removed on replacement', () => {
+  const bearingMaterial = new THREE.MeshStandardMaterial({ color: '#aa3344' });
+  const oilMaterial = new THREE.MeshStandardMaterial({ color: '#d9a441' });
+  const gearMaterial = new THREE.MeshStandardMaterial({ color: '#b58a42' });
+  const assembly = new GearAssembly(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial), new THREE.Vector3(), bearingMaterial, oilMaterial, 'replaceable', 12);
+  const authored = new THREE.Group();
+  const authoredMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.8), new THREE.MeshStandardMaterial());
+  authored.add(authoredMesh);
+  const original = assembly.gear;
+  const restore = assembly.mountAuthoredVisual(authored);
+  assert.equal(authored.parent, original);
+  assert.equal(original.material.colorWrite, false);
+  assembly.rotate(0.75);
+  assert.equal(authored.rotation.y, 0);
+  assert.equal(original.rotation.y, 0.75);
+  const replacement = assembly.installReplacement(new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), gearMaterial), false);
+  assert.equal(authored.parent, null);
+  assert.equal(replacement.parent, assembly.root);
+  assert.equal(replacement.material, gearMaterial);
+  restore();
+  assert.equal(replacement.parent, assembly.root);
+});
