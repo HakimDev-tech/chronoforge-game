@@ -384,7 +384,7 @@ function restoreActiveCommission(orderNumber: number): boolean {
   if (saved.diagnosticMeasurements && typeof saved.diagnosticMeasurements === 'object' && !Array.isArray(saved.diagnosticMeasurements)) {
     for (const [id, value] of Object.entries(saved.diagnosticMeasurements)) {
       if (!activeDiagnosticCase.evidence.some((evidence) => evidence.id === id) || !value || typeof value !== 'object') continue;
-      const measurement = value as DiagnosticInspectionMeasurement;
+      const measurement = value as unknown as DiagnosticInspectionMeasurement;
       if (typeof measurement.target === 'string' && Array.isArray(measurement.position)
         && Array.isArray(measurement.dimensions) && measurement.reading && Number.isFinite(measurement.reading.value)) {
         diagnosticMeasurements.set(id, measurement);
