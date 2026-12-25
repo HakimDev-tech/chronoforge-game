@@ -229,7 +229,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // calibration work makes the live scene readyToTest.
   const certification = page.locator('#certification-panel');
   await expect(certification).toBeHidden();
-  await page.evaluate(() => {
+  const fixtureSave = await page.evaluate(() => {
     const raw = localStorage.getItem('chronoforge_save_v3');
     if (!raw) throw new Error('Commission save missing before workshop restore fixture.');
     const save = JSON.parse(raw);
@@ -249,30 +249,53 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       isCertified: false,
       restorationCertificationPassed: false,
     };
-    localStorage.setItem('chronoforge_save_v3', JSON.stringify(save));
+    return JSON.stringify(save);
   });
 
-  await page.reload();
-  await expect(panel).toBeHidden({ timeout: 12_000 });
-  await expect(certification).toBeHidden();
-  const restored = await page.evaluate(() => {
-    const raw = localStorage.getItem('chronoforge_save_v3');
-    const save = raw ? JSON.parse(raw) : null;
-    return {
-      phase: save?.commission?.commissionPhase,
-      workshop: save?.commission?.workshopProgress,
-    };
+  // Use a fresh browser context so the old page's beforeunload autosave cannot
+  // overwrite the deliberately seeded fixture before the new app reads it.
+  const browser = page.context().browser();
+  if (!browser) throw new Error('Chromium browser handle is unavailable.');
+  const viewport = page.viewportSize();
+  const isMobile = (viewport?.width ?? 0) < 600;
+  const restoredContext = await browser.newContext({
+    viewport: viewport ?? undefined,
+    isMobile,
+    hasTouch: isMobile,
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: new URL(page.url()).origin,
+        localStorage: [{ name: 'chronoforge_save_v3', value: fixtureSave }],
+      }],
+    },
   });
-  expect(restored.phase).toBe('certification');
-  expect(restored.workshop).toMatchObject({
-    schemaVersion: 1,
-    orderNumber: 1,
-    removedScrewIndices: [0],
-    rustCleanPercent: 42,
-  });
-  await expect(page.locator('#screws-count')).toHaveText('1/6');
-  await expect(page.locator('#rust-count')).toHaveText('42%');
-  await expect(page.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
+  try {
+    const restoredPage = await restoredContext.newPage();
+    await restoredPage.goto(new URL('/', page.url()).toString());
+    await expect(restoredPage.locator('#diagnostic-panel')).toBeHidden({ timeout: 12_000 });
+    await expect(restoredPage.locator('#certification-panel')).toBeHidden();
+    const restored = await restoredPage.evaluate(() => {
+      const raw = localStorage.getItem('chronoforge_save_v3');
+      const save = raw ? JSON.parse(raw) : null;
+      return {
+        phase: save?.commission?.commissionPhase,
+        workshop: save?.commission?.workshopProgress,
+      };
+    });
+    expect(restored.phase).toBe('certification');
+    expect(restored.workshop).toMatchObject({
+      schemaVersion: 1,
+      orderNumber: 1,
+      removedScrewIndices: [0],
+      rustCleanPercent: 42,
+    });
+    await expect(restoredPage.locator('#screws-count')).toHaveText('1/6');
+    await expect(restoredPage.locator('#rust-count')).toHaveText('42%');
+    await expect(restoredPage.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
+  } finally {
+    await restoredContext.close();
+  }
 });
 
 
