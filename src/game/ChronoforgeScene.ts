@@ -318,6 +318,7 @@ export class ChronoforgeScene {
   private readonly returnedGears: THREE.Mesh[] = [];
   private readonly instrumentComponentRegistry = new InstrumentComponentRegistry<THREE.Object3D>();
   private compassHeroRuntime: CompassHeroRuntime | null = null;
+  private compassHeroLoading = false;
 
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) this.pauseRuntime();
@@ -456,7 +457,6 @@ export class ChronoforgeScene {
       this.scene.add(this.toolCursor.root);
   
       this.resetOrder(this.orderNumber);
-      void this.loadCompassHeroAsset();
       this.bindEvents();
       this.animate();
     } catch (error) {
@@ -466,6 +466,8 @@ export class ChronoforgeScene {
   }
 
   private loadCompassHeroAsset(): void {
+    if (this.compassHeroRuntime || this.compassHeroLoading || this.isDisposed) return;
+    this.compassHeroLoading = true;
     const canvas = this.renderer.domElement;
     void import('./instruments/CompassHeroRuntime')
       .then(({ createCompassHeroRuntime }) => createCompassHeroRuntime(canvas, () => ({
@@ -482,7 +484,8 @@ export class ChronoforgeScene {
           if (this.blueprint.kind === 'compass') runtime.mount();
         }
       })
-      .catch(() => { canvas.dataset.compassHeroAsset = 'fallback'; });
+      .catch(() => { canvas.dataset.compassHeroAsset = 'fallback'; })
+      .finally(() => { this.compassHeroLoading = false; });
   }
 
   private buildLighting(): void {
@@ -1084,7 +1087,10 @@ export class ChronoforgeScene {
 
       this.screws.push({ mesh: screwGroup, removed: false, progress: 0, startPos, trayPos });
     }
-    if (kind === 'compass') this.compassHeroRuntime?.mount();
+    if (kind === 'compass') {
+      if (this.compassHeroRuntime) this.compassHeroRuntime.mount();
+      else this.loadCompassHeroAsset();
+    }
   }
 
   public setGameplayModifiers(modifiers: { brushEfficiency?: number; ratchetSpeed?: number; autoScrewDelay?: number }): void {
