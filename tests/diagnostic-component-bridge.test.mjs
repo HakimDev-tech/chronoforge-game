@@ -164,3 +164,35 @@ test('projecting the same mechanical state is idempotent and preserves component
   assert.equal(projected.history.length, inspected.snapshot.history.length);
   assert.equal(projected.components['needle-pivot'].inspectionCount, 1);
 });
+
+
+test('repair operations keep the persisted component ledger aligned with every case reading', () => {
+  const cases = [
+    ['compass-bearing-friction', 'compass', ['clean-bearing', 'lubricate-bearing']],
+    ['compass-axis-alignment', 'compass', ['realign-axis']],
+    ['pocket-watch-transmission-wear', 'pocket_watch', ['replace-worn-gear', 'verify-mesh']],
+    ['pocket-watch-regulation-drift', 'pocket_watch', ['adjust-regulator']],
+    ['astrolabe-axis-alignment', 'astrolabe', ['realign-concentric-axis', 'calibrate-rings']],
+    ['astrolabe-ring-friction', 'astrolabe', ['clean-ring-track', 'lubricate-ring-bearing']],
+  ];
+  for (const [caseId, instrumentId, interventions] of cases) {
+    let components = createDiagnosticComponentSnapshot(instrumentId, caseId);
+    let mechanical = createDiagnosticMechanicalState(caseId);
+    assert.ok(mechanical);
+    for (const intervention of interventions) {
+      const action = applyDiagnosticComponentIntervention(components, instrumentId, intervention);
+      assert.equal(action?.accepted, true, caseId + '/' + intervention);
+      if (!action?.accepted) break;
+      components = action.snapshot;
+      mechanical = applyDiagnosticMechanicalIntervention(mechanical, intervention);
+      components = projectDiagnosticMechanicalStateToComponents(components, mechanical);
+      const expected = projectDiagnosticMechanicalStateToComponents(
+        createDiagnosticComponentSnapshot(instrumentId),
+        mechanical,
+      );
+      for (const id of Object.keys(expected.components)) {
+        assert.deepEqual(components.components[id].condition, expected.components[id].condition, caseId + '/' + id);
+      }
+    }
+  }
+});
