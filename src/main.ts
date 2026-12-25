@@ -587,10 +587,12 @@ function renderDiagnosticPanel(): void {
             <small>${reading.status === 'in-tolerance' ? repairStatus : pendingStatus}</small>
           </article>`).join('')}
       </div>
-      ${repair?.status === 'verified' && diagnosticTestBench ? `
+      ${repair && repair.appliedInterventionIds.length > 0 && diagnosticTestBench ? `
         <section class="diagnostic-test-bench">
           <div class="diagnostic-stage-heading"><span>05</span><div><small>${saveState.lang === 'fr' ? 'Banc de contrôle instrument' : saveState.lang === 'ar' ? 'منضدة اختبار الأداة' : 'Instrument test bench'}</small><p>${Object.keys(diagnosticTestBench.results).length} / ${diagnosticTestBench.protocol.length}</p></div></div>
-          <p class="diagnostic-guidance">${saveState.lang === 'fr' ? 'Contrôle simulé fondé sur les paramètres mécaniques du scénario. Chaque mesure doit être conforme.' : saveState.lang === 'ar' ? 'اختبار محاكى يعتمد على المعلمات الميكانيكية للسيناريو. يجب أن تكون جميع القياسات مطابقة.' : 'Simulated test based on the scenario mechanical state. Every measurement must be within tolerance.'}</p>
+          <p class="diagnostic-guidance">${Object.values(diagnosticTestBench.results).some((result) => !result.passed)
+            ? saveState.lang === 'fr' ? 'Mesure hors tolérance : corrigez les réparations restantes, puis relancez le contrôle.' : saveState.lang === 'ar' ? 'القياس خارج النطاق: أكمل الإصلاحات ثم أعد الاختبار.' : 'A measurement is out of tolerance. Complete the remaining repairs, then retest.'
+            : saveState.lang === 'fr' ? 'Contrôle simulé fondé sur les paramètres mécaniques du scénario. Chaque mesure doit être conforme.' : saveState.lang === 'ar' ? 'اختبار محاكى يعتمد على المعلمات الميكانيكية للسيناريو. يجب أن تكون جميع القياسات مطابقة.' : 'Simulated test based on the scenario mechanical state. Every measurement must be within tolerance.'}</p>
           <div class="diagnostic-evidence-list">
             ${diagnosticTestBench.protocol.map((step) => {
               const result = diagnosticTestBench!.results[step.id];
@@ -797,7 +799,7 @@ diagnosticPanel.addEventListener('click', (event) => {
     }
     selectTool(DIAGNOSTIC_REPAIR_TOOLS[interventionId] ?? 'tweezers');
     renderDiagnosticPanel();
-  } else if (target.dataset.benchStep && diagnosticRepairSession?.status === 'verified' && diagnosticTestBench) {
+  } else if (target.dataset.benchStep && diagnosticRepairSession && diagnosticRepairSession.appliedInterventionIds.length > 0 && diagnosticTestBench) {
     const nextBench = runTestBenchStep(diagnosticTestBench, diagnosticRepairSession.mechanicalState, target.dataset.benchStep);
     if (nextBench) diagnosticTestBench = nextBench;
   } else if (target.dataset.action === 'continue-restoration' && diagnosticRepairSession?.status === 'verified' && diagnosticTestBench && isTestBenchPassed(diagnosticTestBench)) {

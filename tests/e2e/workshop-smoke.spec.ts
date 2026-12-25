@@ -170,6 +170,17 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(panel.locator('[data-repair-action="lubricate-bearing"]')).toBeDisabled();
   await expect(panel.locator('[data-repair-action="clean-bearing"]')).toBeEnabled();
 
+  // The bench is available after a partial repair: it must expose the remaining
+  // contamination fault rather than waiting for every planned action to finish.
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible();
+  await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
+  await expect(panel.locator('.diagnostic-test-bench')).toContainText('34');
+  await expect(panel.locator('[data-action="continue-restoration"]')).toHaveCount(0);
+  await page.reload();
+  await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 12_000 });
+  await expect(panel.locator('[data-bench-step="bearing-cleanliness"]')).toHaveCount(0);
+  await expect(panel.locator('[data-bench-step="pivot-freedom"]')).toBeVisible();
+
   // Brush cleaning requires repeated real pointer samples on the bearing.
   await panel.locator('[data-repair-action="clean-bearing"]').click();
   // Arming a repair recentres the camera; use the freshly projected live
