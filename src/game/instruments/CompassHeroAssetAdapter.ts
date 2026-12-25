@@ -5,7 +5,8 @@ const COMPONENT_PREFIX = 'CF_COMP__';
 const PIVOT_PREFIX = 'CF_PIVOT__';
 
 const EXPECTED_PARENT_BY_ID: Readonly<Record<string, string | null>> = {
-    case: 'root',
+  root: null,
+  case: 'root',
   plate: 'case',
   'pivot-01': 'plate',
   'gear-01': 'pivot-01',
@@ -25,6 +26,8 @@ export interface CompassHeroAssetIndex {
 }
 
 function componentIdFromName(name: string): { id: string; pivot: boolean } | null {
+  // The Blender exporter intentionally preserves the dedicated CF_ROOT empty.
+  if (name === 'CF_ROOT') return { id: 'root', pivot: false };
   if (name.startsWith(COMPONENT_PREFIX)) return { id: name.slice(COMPONENT_PREFIX.length), pivot: false };
   if (name.startsWith(PIVOT_PREFIX)) return { id: name.slice(PIVOT_PREFIX.length), pivot: true };
   return null;
