@@ -23,6 +23,7 @@ import { COMPASS_COMPONENT_IDS } from './instruments/CompassComponentIds';
 import { POCKET_WATCH_COMPONENT_IDS } from './instruments/PocketWatchComponentIds';
 import { ASTROLABE_COMPONENT_IDS } from './instruments/AstrolabeComponentIds';
 import { getViewportFraming } from './ViewportFraming';
+import { isValidWorkshopProgressSnapshot, type WorkshopProgressSnapshot } from './WorkshopProgress';
 import { ARTIFACT_BLUEPRINTS, getArtifactKindForOrder, type ArtifactBlueprint, type ArtifactKind } from './ArtifactBlueprints';
 import { createDiagnosticMechanicalState, getDiagnosticMechanicalProfileForState, measureDiagnosticEvidence, type DiagnosticMechanicalProfile, type DiagnosticMechanicalReading, type DiagnosticMechanicalState } from './diagnostics/DiagnosticMechanics';
 import { getCompassRuntimeNeedleAngle, isRuntimeRestorationStep, measureRuntimeRestorationStep, type RuntimeMechanicalFrame, type RuntimeMechanicalReading, type RuntimeRestorationStep } from './diagnostics/RuntimeMechanicalMeasurements';
@@ -1135,6 +1136,86 @@ export class ChronoforgeScene {
       if (this.compassHeroRuntime) this.compassHeroRuntime.mount();
       else this.loadCompassHeroAsset();
     }
+  }
+
+  public getWorkshopProgress(): WorkshopProgressSnapshot {
+    return {
+      schemaVersion: 1,
+      orderNumber: this.orderNumber,
+      removedScrewIndices: this.screws.flatMap((screw, index) => screw.removed ? [index] : []),
+      rustCleanPercent: Math.round(this.rustLayer.getCleanRatio() * 100),
+      hasBrokenGearRemoved: this.hasBrokenGearRemoved,
+      gearReplaced: this.gearReplaced,
+      oiledPivotIndices: this.pivots.flatMap((pivot, index) => pivot.oiled ? [index] : []),
+      calibrated: this.calibrated,
+      calibrationStep: Math.max(0, Math.min(3, Number(this.regulatorLever?.userData.calibrationStep ?? 0))),
+      ringRotations: this.alignmentRings.map((ring) => ring.rotation.y),
+      ringCalibrated: this.alignmentRings.map((ring) => ring.userData.calibrated === true),
+      hydraulicValveStates: [...this.hydraulicValveStates],
+      isCertified: this.isCertified,
+      restorationCertificationPassed: this.restorationCertificationPassed,
+    };
+  }
+
+  /** Restores only validated, same-order workshop progress; no reward callback is replayed. */
+  public restoreWorkshopProgress(value: unknown): boolean {
+    if (!isValidWorkshopProgressSnapshot(value, this.orderNumber, this.screws.length, this.pivots.length)) return false;
+    const progress = value;
+    this.autoScrewActive = false;
+    this.autoScrewAccumulator = 0;
+    this.screws.forEach((screw, index) => {
+      screw.removed = progress.removedScrewIndices.includes(index);
+      screw.progress = screw.removed ? 1 : 0;
+      screw.mesh.position.copy(screw.removed ? screw.trayPos : screw.startPos);
+      screw.mesh.rotation.set(0, 0, 0);
+    });
+    this.rustLayer.setCleanRatio(progress.rustCleanPercent / 100);
+
+    if (progress.hasBrokenGearRemoved) {
+      this.brokenGearMesh.updateWorldMatrix(true, false);
+      this.scene.attach(this.brokenGearMesh);
+      this.brokenGearMesh.position.set(3.35, 0.17, -0.45);
+      this.hasBrokenGearRemoved = true;
+      this.gearTransitionBusy = false;
+    }
+    if (progress.gearReplaced) {
+      const assembly = this.gearAssemblies.find((item) => item.root.userData.gearRole === 'replaceable');
+      if (!assembly || !progress.hasBrokenGearRemoved) return false;
+      this.replacementGear = assembly.installReplacement(this.spareGearMesh, true);
+      this.replacementGearTarget.copy(this.replacementGear.position);
+      this.replacementGear.position.copy(this.replacementGearTarget);
+      assembly.setAuthoredVisualEnabled(true);
+      this.spareGearMesh.visible = false;
+      this.spareGearHalo.visible = false;
+      this.spareGearHitArea.visible = false;
+      this.replacementMounted = true;
+      this.gearReplaced = true;
+      this.gearTransitionBusy = false;
+    }
+    this.pivots.forEach((pivot, index) => {
+      pivot.oiled = progress.oiledPivotIndices.includes(index);
+      pivot.dropMesh.scale.setScalar(pivot.oiled ? 1 : 0.01);
+    });
+    this.calibrated = progress.calibrated;
+    if (this.regulatorLever) {
+      this.regulatorLever.userData.calibrationStep = progress.calibrationStep;
+      this.regulatorLever.rotation.y = progress.calibrated ? 0 : 0.52 + progress.calibrationStep * (Math.PI / 12);
+      (this.regulatorLever.material as THREE.MeshStandardMaterial).color.set(progress.calibrated ? '#38b87c' : '#d99b42');
+    }
+    this.alignmentRings.forEach((ring, index) => {
+      if (progress.ringRotations[index] !== undefined) ring.rotation.y = progress.ringRotations[index];
+      ring.userData.calibrated = progress.ringCalibrated[index] === true;
+    });
+    this.hydraulicValveStates = [...progress.hydraulicValveStates];
+    this.hydraulicValves.forEach((valve, index) => {
+      const state = this.hydraulicValveStates[index] ?? 0;
+      valve.rotation.y = state * (Math.PI / 2);
+    });
+    this.isCertified = progress.isCertified;
+    this.restorationCertificationPassed = progress.restorationCertificationPassed;
+    this.lidOpenProgress = progress.removedScrewIndices.length === this.screws.length ? 1 : 0;
+    this.emitSnapshot();
+    return true;
   }
 
   public setGameplayModifiers(modifiers: { brushEfficiency?: number; ratchetSpeed?: number; autoScrewDelay?: number }): void {
