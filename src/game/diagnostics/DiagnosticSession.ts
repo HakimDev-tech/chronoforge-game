@@ -113,6 +113,19 @@ export function restoreDiagnosticSession(value: unknown, diagnosticCase: Diagnos
     || !Number.isInteger(interventionAttempts) || (interventionAttempts as number) < 0) return null;
   const feedback = candidate.feedback;
   if (feedback !== null && !feedbackValues.includes(feedback as DiagnosticFeedback)) return null;
+  const phase = candidate.phase as DiagnosticPhase;
+  const completeEvidence = observedEvidenceIds.length === diagnosticCase.evidence.length;
+  const correctHypothesis = diagnosticCase.hypotheses.find((hypothesis) => hypothesis.id === diagnosticCase.correctHypothesisId);
+  if (phase === 'inspection' && completeEvidence) return null;
+  if (phase !== 'inspection' && !completeEvidence) return null;
+  if ((phase === 'intervention' || phase === 'repair')
+    && (hypothesisId !== diagnosticCase.correctHypothesisId
+      || !correctHypothesis
+      || correctHypothesis.requiredEvidence.some((id) => !observedEvidenceIds.includes(id)))) return null;
+  if (phase === 'repair') {
+    const expected = [...diagnosticCase.correctInterventionIds].sort();
+    if ([...selectedInterventionIds].sort().join('|') !== expected.join('|')) return null;
+  }
   return {
     caseId: diagnosticCase.id,
     phase: candidate.phase as DiagnosticPhase,
