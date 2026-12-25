@@ -519,7 +519,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     diagnosticRepairArmed = null;
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
-    scene?.setDiagnosticMechanicalState(null);
+    scene?.clearDiagnosticCasePresentation();
     if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
     return;
   }
