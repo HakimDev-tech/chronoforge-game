@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention } from '../src/game/diagnostics/DiagnosticComponentBridge.ts';
+
+test('maps diagnostic evidence to stable instrument component identities', () => {
+  const compass = createDiagnosticComponentSnapshot('compass');
+  const result = recordDiagnosticComponentEvidence(compass, 'compass', 'needle-wobble');
+  assert.equal(result?.accepted, true);
+  if (result?.accepted) {
+    assert.equal(result.snapshot.components.needle.inspectionCount, 1);
+    assert.equal(result.snapshot.components['needle-pivot'].inspectionCount, 0);
+  }
+  assert.equal(recordDiagnosticComponentEvidence(compass, 'compass', 'unmapped-evidence'), null);
+});
+
+test('maps watch and astrolabe evidence to their distinct mechanical components', () => {
+  const watch = recordDiagnosticComponentEvidence(createDiagnosticComponentSnapshot('pocket_watch'), 'pocket_watch', 'rate-drift');
+  assert.equal(watch?.accepted, true);
+  if (watch?.accepted) assert.equal(watch.snapshot.components['balance-wheel'].inspectionCount, 1);
+  const astrolabe = recordDiagnosticComponentEvidence(createDiagnosticComponentSnapshot('astrolabe'), 'astrolabe', 'central-axis-offset');
+  assert.equal(astrolabe?.accepted, true);
+  if (astrolabe?.accepted) assert.equal(astrolabe.snapshot.components['ring-pivot-01'].inspectionCount, 1);
+});
+
+test('bearing service updates installed compass pivot state in place', () => {
+  const initial = createDiagnosticComponentSnapshot('compass');
+  const cleaned = applyDiagnosticComponentIntervention(initial, 'compass', 'clean-bearing');
+  assert.equal(cleaned?.accepted, true);
+  if (!cleaned?.accepted) return;
+  assert.equal(cleaned.snapshot.components['needle-pivot'].assembly, 'installed');
+  assert.equal(cleaned.snapshot.components['needle-pivot'].condition.contamination, 0);
+  const lubricated = applyDiagnosticComponentIntervention(cleaned.snapshot, 'compass', 'lubricate-bearing');
+  assert.equal(lubricated?.accepted, true);
+  if (lubricated?.accepted) assert.ok(lubricated.snapshot.components['needle-pivot'].condition.friction < 0.18);
+});
+
+test('gear replacement uses a compatible spare while preserving the stable gear ID', () => {
+  const result = applyDiagnosticComponentIntervention(createDiagnosticComponentSnapshot('compass'), 'compass', 'replace-worn-gear');
+  assert.equal(result?.accepted, true);
+  if (!result?.accepted) return;
+  assert.equal(result.snapshot.components['gear-01'].assembly, 'installed');
+  assert.equal(result.snapshot.components['gear-01'].id, 'gear-01');
+  assert.equal(result.snapshot.components['gear-01'].installedPartId, 'spare-compass-gear-01');
+  assert.equal(result.snapshot.components['gear-01'].replacementCount, 1);
+});
+
+test('watch regulation and astrolabe track interventions target their own components', () => {
+  const watch = applyDiagnosticComponentIntervention(createDiagnosticComponentSnapshot('pocket_watch'), 'pocket_watch', 'adjust-regulator');
+  assert.equal(watch?.accepted, true);
+  if (watch?.accepted) assert.equal(watch.snapshot.components['regulator-fork'].condition.alignmentError, 0);
+  const astrolabe = applyDiagnosticComponentIntervention(createDiagnosticComponentSnapshot('astrolabe'), 'astrolabe', 'clean-ring-track');
+  assert.equal(astrolabe?.accepted, true);
+  if (astrolabe?.accepted) assert.equal(astrolabe.snapshot.components['ring-01'].condition.contamination, 0);
+});

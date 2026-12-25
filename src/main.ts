@@ -11,6 +11,8 @@ import type { ChronoforgeScene, DiagnosticInspectionMeasurement, GameSnapshot, T
 import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
+import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention } from './game/diagnostics/DiagnosticComponentBridge';
+import type { InstrumentComponentStateSnapshot } from './domain/instruments/InstrumentComponentState';
 import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
 import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
 import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
@@ -329,6 +331,7 @@ function updateChecklist(snap: GameSnapshot): void {
 let activeDiagnosticCase: ReturnType<typeof getDiagnosticCaseForOrder> | null = null;
 let diagnosticSession: DiagnosticSession | null = null;
 let diagnosticRepairSession: DiagnosticRepairSession | null = null;
+let diagnosticComponentState: InstrumentComponentStateSnapshot | null = null;
 let diagnosticTestBench: TestBenchSession | null = null;
 let certificationMechanicalState: DiagnosticMechanicalState | null = null;
 let restorationCertification: RestorationCertificationSession | null = null;
@@ -375,6 +378,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   const kind = getArtifactKindForOrder(orderNumber);
   if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
     activeDiagnosticCase = null;
+    diagnosticComponentState = null;
     diagnosticSession = null;
     diagnosticRepairSession = null;
     diagnosticTestBench = null;
@@ -392,6 +396,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   }
 
   activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
+  diagnosticComponentState = createDiagnosticComponentSnapshot(kind);
   scene?.setDiagnosticCase(activeDiagnosticCase.id);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
   diagnosticRepairSession = null;
@@ -630,6 +635,10 @@ diagnosticPanel.addEventListener('click', (event) => {
     const evidenceId = target.dataset.evidence;
     const armed = scene?.beginDiagnosticInspection(evidenceId, (inspectedId, measurement) => {
       diagnosticMeasurements.set(inspectedId, measurement);
+      if (diagnosticComponentState && activeDiagnosticCase) {
+        const componentInspection = recordDiagnosticComponentEvidence(diagnosticComponentState, activeDiagnosticCase.instrument, inspectedId);
+        if (componentInspection?.accepted) diagnosticComponentState = componentInspection.snapshot;
+      }
       diagnosticSession = recordEvidence(diagnosticSession!, inspectedId);
       diagnosticInspectionPending = null;
       if (import.meta.env.DEV) {
@@ -675,6 +684,11 @@ diagnosticPanel.addEventListener('click', (event) => {
       const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
       if (result.accepted) {
         diagnosticRepairSession = result.session;
+        if (diagnosticComponentState && activeDiagnosticCase) {
+          const componentRepair = applyDiagnosticComponentIntervention(diagnosticComponentState, activeDiagnosticCase.instrument, completedId);
+          if (componentRepair?.accepted) diagnosticComponentState = componentRepair.snapshot;
+          else if (componentRepair && import.meta.env.DEV) console.warn('Diagnostic component transition rejected:', componentRepair.reason);
+        }
         diagnosticTestBench = createTestBenchSession(result.session.mechanicalState);
         scene?.setDiagnosticMechanicalState(result.session.mechanicalState);
       }
