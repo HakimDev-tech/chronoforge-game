@@ -118,7 +118,7 @@ function isAvailable(snapshot: InstrumentComponentStateSnapshot, componentId: st
   while (current) {
     if (current.assembly !== 'installed') return false;
     if (current.parentId === null) return true;
-    const parent = snapshot.components[current.parentId];
+    const parent: InstrumentComponentState | undefined = snapshot.components[current.parentId];
     if (!parent) return false;
     current = parent;
   }
