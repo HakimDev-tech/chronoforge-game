@@ -411,6 +411,8 @@ function restoreActiveCommission(orderNumber: number): boolean {
     restorationCertification = restoreRestorationCertificationSession(saved.restorationCertification, certificationMechanicalState, true);
     if (!restorationCertification) return false;
   }
+  const restoredMechanicalState = diagnosticRepairSession?.mechanicalState ?? certificationMechanicalState;
+  if (restoredMechanicalState) scene?.setDiagnosticMechanicalState(restoredMechanicalState);
   return true;
 }
 
