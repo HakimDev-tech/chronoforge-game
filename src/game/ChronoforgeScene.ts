@@ -1150,7 +1150,7 @@ export class ChronoforgeScene {
       for (let column = 0; column <= 6; column += 1) {
         const x = -1.5 + column * 0.5;
         if (x * x + z * z > 1.65 * 1.65) continue;
-        const world = this.rustMesh.localToWorld(new THREE.Vector3(x, 0, z));
+        const world = this.rustMesh.localToWorld(new THREE.Vector3(x, z, 0));
         const projected = world.project(this.camera);
         if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) continue;
         points.push({
