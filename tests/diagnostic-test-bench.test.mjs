@@ -38,9 +38,15 @@ test('a failed initial measurement remains failed until a fresh bench session is
   assert.ok(session);
   assert.equal(session.results['pivot-freedom'].passed, false);
   const repaired = repairedState(state.caseId);
-  const refreshed = createTestBenchSession(repaired);
+  let refreshed = createTestBenchSession(repaired);
   assert.ok(refreshed);
-  assert.equal(isTestBenchPassed(refreshed), false);
+  for (const step of refreshed.protocol) {
+    const nextSession = runTestBenchStep(refreshed, repaired, step.id);
+    assert.ok(nextSession);
+    refreshed = nextSession;
+  }
+  assert.equal(isTestBenchComplete(refreshed), true);
+  assert.equal(isTestBenchPassed(refreshed), true);
 });
 
 test('all six repaired instrument scenarios pass every protocol measurement', () => {
