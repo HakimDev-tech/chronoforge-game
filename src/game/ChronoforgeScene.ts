@@ -18,8 +18,7 @@ import { createWorkshopEnvironment } from '../render/WorkshopEnvironment';
 import { GearAssembly } from '../render/mechanics/GearAssembly';
 import { GearTrainAnimator } from '../render/mechanics/GearTrainAnimator';
 import { InstrumentComponentRegistry } from './instruments/InstrumentComponentRegistry';
-import type { CompassHeroAssetIndex } from './instruments/CompassHeroAssetAdapter';
-import type { CompassHeroRuntimeMount } from './instruments/CompassHeroRuntimeMount';
+import type { CompassHeroRuntime } from './instruments/CompassHeroRuntime';
 import { COMPASS_COMPONENT_IDS } from './instruments/CompassComponentIds';
 import { POCKET_WATCH_COMPONENT_IDS } from './instruments/PocketWatchComponentIds';
 import { ASTROLABE_COMPONENT_IDS } from './instruments/AstrolabeComponentIds';
@@ -318,9 +317,7 @@ export class ChronoforgeScene {
   private replacementGearAnimation: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number; startRotationY: number } | null = null;
   private readonly returnedGears: THREE.Mesh[] = [];
   private readonly instrumentComponentRegistry = new InstrumentComponentRegistry<THREE.Object3D>();
-  private compassHeroAsset: CompassHeroAssetIndex | null = null;
-  private compassHeroMount: CompassHeroRuntimeMount | null = null;
-  private compassHeroMountFactory: typeof import('./instruments/CompassHeroRuntimeMount').mountCompassHeroVisuals | null = null;
+  private compassHeroRuntime: CompassHeroRuntime | null = null;
 
   private readonly handleVisibilityChange = (): void => {
     if (document.hidden) this.pauseRuntime();
@@ -472,18 +469,14 @@ export class ChronoforgeScene {
     this.renderer.domElement.dataset.compassHeroAsset = 'loading';
     this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — loading authored compass');
     try {
-      const [adapter, mountModule] = await Promise.all([
-        import('./instruments/CompassHeroAssetAdapter'),
-        import('./instruments/CompassHeroRuntimeMount'),
-      ]);
-      this.compassHeroMountFactory = mountModule.mountCompassHeroVisuals;
+      const { createCompassHeroRuntime } = await import('./instruments/CompassHeroRuntime');
       const assetUrl = new URL('../../assets/compass/compass.glb', import.meta.url).href;
-      const asset = await adapter.loadCompassHeroAsset(assetUrl);
+      const runtime = await createCompassHeroRuntime(assetUrl);
       if (this.isDisposed) {
-        this.disposeCompassHeroAssetSource(asset);
+        runtime.dispose();
         return;
       }
-      this.compassHeroAsset = asset;
+      this.compassHeroRuntime = runtime;
       if (this.blueprint.kind === 'compass') this.applyCompassHeroVisuals();
       this.renderer.domElement.dataset.compassHeroAsset = 'ready';
       this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — authored compass loaded');
@@ -496,34 +489,13 @@ export class ChronoforgeScene {
   }
 
   private applyCompassHeroVisuals(): void {
-    if (!this.compassHeroAsset || !this.compassHeroMountFactory || this.blueprint.kind !== 'compass') return;
-    this.compassHeroMount?.dispose();
-    this.compassHeroMount = this.compassHeroMountFactory(this.compassHeroAsset, {
+    if (!this.compassHeroRuntime || this.blueprint.kind !== 'compass') return;
+    this.compassHeroRuntime.mount({
       artifactRoot: this.artifactGroup,
       caseHitTarget: this.instrumentCaseMesh,
       dialHitTarget: this.dialMesh,
       needlePivot: this.needleGroup,
     });
-  }
-
-  private disposeCompassHeroAssetSource(asset: CompassHeroAssetIndex): void {
-    const geometries = new Set<THREE.BufferGeometry>();
-    const materials = new Set<THREE.Material>();
-    const textures = new Set<THREE.Texture>();
-    asset.root.traverse((object) => {
-      const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      geometries.add(mesh.geometry);
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        materials.add(material);
-        for (const value of Object.values(material)) {
-          if (value && typeof value === 'object' && (value as THREE.Texture).isTexture) textures.add(value as THREE.Texture);
-        }
-      }
-    });
-    geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
-    textures.forEach((texture) => texture.dispose());
   }
 
   private buildLighting(): void {
@@ -725,8 +697,7 @@ export class ChronoforgeScene {
   }
 
   private clearDynamicParts(): void {
-    this.compassHeroMount?.dispose();
-    this.compassHeroMount = null;
+    this.compassHeroRuntime?.unmount();
     this.instrumentComponentRegistry.clear();
     delete this.renderer.domElement.dataset.instrumentComponentIds;
     while (this.dynamicGroup.children.length > 0) {
@@ -2344,12 +2315,8 @@ export class ChronoforgeScene {
     if (this.isDisposed) return;
     this.cancelRestorationMeasurement();
     this.isDisposed = true;
-    this.compassHeroMount?.dispose();
-    this.compassHeroMount = null;
-    if (this.compassHeroAsset) {
-      this.disposeCompassHeroAssetSource(this.compassHeroAsset);
-      this.compassHeroAsset = null;
-    }
+    this.compassHeroRuntime?.dispose();
+    this.compassHeroRuntime = null;
     this.foley.dispose();
     if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
     this.rafId = 0;
