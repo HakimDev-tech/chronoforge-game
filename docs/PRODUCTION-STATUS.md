@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #73 intégrées.**  
-**Référence courante : main = 1dbd7de0cca411a2f25badfba43896fd252f28cf. Candidat PR #73 : 122/122 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS. CI post-merge et déploiement Pages de ce HEAD en cours ; browser-smoke incluant la reprise après reload non encore confirmé ; appareils physiques non testés.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #64 à #74 intégrées (dont #70–#73 pour la persistance et la reprise).**  
+**Référence courante : main = `10545eff13561158c3e276f3581a76f7ac947c80`. CI sur le commit applicatif `1dbd7de0cca411a2f25badfba43896fd252f28cf` : build, 124/124 tests, validation assets, TypeScript, sous-chemin, budgets et packaging HTML5 PASS ; browser-smoke PASS sur le candidat PR #73 `aa138ccb63db50dec54e2cfb6a2b7dd26cf32ecc` ; le run post-merge main est à suivre séparément. Déploiement GitHub Pages [#51805003706](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003706) : succès.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -267,5 +267,5 @@ Ordre de travail :
 - PR #70 : schéma local v3, enveloppe JSON bornée pour la commande active, migrations v1/v2 sans suppression des sauvegardes sources, protection des sauvegardes corrompues et des versions futures.
 - PR #71 : restauration validée de la session de diagnostic, reconstruction du moteur de réparation par rejeu déterministe des interventions, validation du snapshot de composants contre le contrat canonique et sauvegarde des mesures d'inspection.
 - PR #73 : ajout d'un E2E navigateur qui effectue les inspections 3D, soumet un diagnostic, recharge la page et vérifie la reprise au stade des interventions ainsi que la conservation des compteurs d'inspection des composants.
-- Candidat PR #73 : 122/122 tests PASS ; manifeste, TypeScript/build, sous-chemin et packaging HTML5 PASS. Le job browser-smoke est encore en cours et n'est pas déclaré PASS. CI post-merge et déploiement du commit 1dbd7de... doivent être vérifiés séparément.
+- Candidat PR #73 : 124/124 tests PASS ; manifeste, TypeScript/build, sous-chemin et packaging HTML5 PASS. Browser-smoke E2E PASS sur le candidat (run 51804753079), y compris le scénario de reload. Build post-merge PASS et déploiement Pages PASS (run 51805003706) ; le browser-smoke post-merge reste à confirmer.
 - Limites : le cache de résultats du test bench est reconstruit et ne conserve pas tous les échantillons précédents ; la reprise complète depuis les essais finaux jusqu'à la certification/récompense doit encore être couverte par un E2E ; le geste outil en cours n'est pas sérialisé.
