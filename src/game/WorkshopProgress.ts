@@ -24,6 +24,8 @@ export function isValidWorkshopProgressSnapshot(
   screwCount: number,
   pivotCount: number,
   ringCount = 3,
+  hasCalibration = true,
+  hasRegulator = true,
 ): value is WorkshopProgressSnapshot {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
@@ -46,7 +48,9 @@ export function isValidWorkshopProgressSnapshot(
     && validIndices(item.cleanedRingIndices, ringCount)
     && validIndices(item.lubricatedRingIndices, ringCount)
     && typeof item.calibrated === 'boolean'
+    && (hasCalibration || item.calibrated === false)
     && Number.isInteger(item.calibrationStep) && (item.calibrationStep as number) >= 0 && (item.calibrationStep as number) <= 3
+    && (hasRegulator || item.calibrationStep === 0)
     && validNumbers(item.ringRotations, 3)
     && item.ringRotations.every((angle) => Math.abs(angle) <= Math.PI * 8)
     && Array.isArray(item.ringCalibrated) && item.ringCalibrated.length <= 3 && item.ringCalibrated.every((entry) => typeof entry === 'boolean')
