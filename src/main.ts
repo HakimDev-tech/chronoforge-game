@@ -336,6 +336,7 @@ let diagnosticComponentState: InstrumentComponentStateSnapshot | null = null;
 let diagnosticTestBench: TestBenchSession | null = null;
 let certificationMechanicalState: DiagnosticMechanicalState | null = null;
 let restorationCertification: RestorationCertificationSession | null = null;
+let isInCertificationPhase = false;
 let activeRestorationTestStep: string | null = null;
 let diagnosticRepairArmed: string | null = null;
 let diagnosticInspectionPending: string | null = null;
@@ -350,6 +351,7 @@ function persistActiveCommission(): void {
     orderNumber: saveState.ordersCompleted + 1,
     instrumentId: activeDiagnosticCase.instrument,
     caseId: activeDiagnosticCase.id,
+    commissionPhase: isInCertificationPhase ? 'certification' : 'diagnostic',
     diagnosticSession,
     componentState: diagnosticComponentState,
     repairAppliedInterventionIds: diagnosticRepairSession?.appliedInterventionIds ?? [],
@@ -370,6 +372,7 @@ function restoreActiveCommission(orderNumber: number): boolean {
   const restoredSession = restoreDiagnosticSession(saved.diagnosticSession, activeDiagnosticCase);
   if (!restoredSession) return false;
   diagnosticSession = restoredSession;
+  isInCertificationPhase = saved.commissionPhase === 'certification';
   const definition = RELEASE_INSTRUMENTS[activeDiagnosticCase.instrument];
   if (saved.componentState !== null && saved.componentState !== undefined) {
     if (!isValidInstrumentComponentSnapshot(saved.componentState, definition)) return false;
@@ -413,6 +416,9 @@ function restoreActiveCommission(orderNumber: number): boolean {
   }
   const restoredMechanicalState = diagnosticRepairSession?.mechanicalState ?? certificationMechanicalState;
   if (restoredMechanicalState) scene?.setDiagnosticMechanicalState(restoredMechanicalState);
+  scene?.setRestorationCertificationPassed(
+    restorationCertification !== null && isRestorationCertificationPassed(restorationCertification),
+  );
   return true;
 }
 
@@ -454,6 +460,7 @@ function formatDiagnosticReading(measurement: DiagnosticInspectionMeasurement): 
 function beginDiagnosticForOrder(orderNumber: number): void {
   const kind = getArtifactKindForOrder(orderNumber);
   if (kind !== 'compass' && kind !== 'pocket_watch' && kind !== 'astrolabe') {
+    isInCertificationPhase = false;
     activeDiagnosticCase = null;
     diagnosticComponentState = null;
     diagnosticSession = null;
@@ -473,6 +480,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
   }
 
   activeDiagnosticCase = getDiagnosticCaseForOrder(kind as DiagnosticInstrument, orderNumber);
+  isInCertificationPhase = false;
   diagnosticComponentState = createDiagnosticComponentSnapshot(kind, activeDiagnosticCase.id);
   scene?.setDiagnosticCase(activeDiagnosticCase.id);
   diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
@@ -493,6 +501,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     scene?.setRestorationCertificationPassed(true);
   }
   if (!resumed) {
+    isInCertificationPhase = false;
     diagnosticSession = createDiagnosticSession(activeDiagnosticCase);
     diagnosticComponentState = createDiagnosticComponentSnapshot(kind, activeDiagnosticCase.id);
     diagnosticRepairSession = null;
@@ -501,11 +510,25 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     restorationCertification = null;
     diagnosticMeasurements.clear();
   }
+  if (isInCertificationPhase) {
+    diagnosticPanel.hidden = true;
+    document.body.classList.remove('diagnostic-active');
+    diagnosticRepairArmed = null;
+    scene?.cancelDiagnosticRepair();
+    scene?.cancelDiagnosticInspection();
+    scene?.setDiagnosticCase(null);
+    if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
+    return;
+  }
   document.body.classList.add('diagnostic-active');
   renderDiagnosticPanel();
 }
 
 function renderDiagnosticPanel(): void {
+  if (isInCertificationPhase) {
+    diagnosticPanel.hidden = true;
+    return;
+  }
   if (!diagnosticSession || !activeDiagnosticCase) {
     diagnosticPanel.hidden = true;
     return;
@@ -833,8 +856,12 @@ diagnosticPanel.addEventListener('click', (event) => {
     diagnosticInspectionPending = null;
     diagnosticRepairArmed = null;
     certificationMechanicalState = diagnosticRepairSession.mechanicalState;
+    isInCertificationPhase = true;
     restorationCertification = null;
     scene?.setRestorationCertificationPassed(false);
+    // Persist the phase transition before hiding the diagnostic workspace so a
+    // reload at the certification boundary cannot roll the player back to the bench.
+    persistActiveCommission();
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.setDiagnosticCase(null);

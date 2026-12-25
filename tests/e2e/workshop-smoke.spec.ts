@@ -223,6 +223,27 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await panel.locator('[data-action="continue-restoration"]').click();
   await expect(panel).toBeHidden();
   await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
+
+  // The hand-off begins the workshop restoration phase; final certification is
+  // intentionally unavailable until the real screws, cleaning, gear, oil and
+  // calibration work makes the live scene readyToTest.
+  const certification = page.locator('#certification-panel');
+  await expect(certification).toBeHidden();
+  const phaseBeforeReload = await page.evaluate(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    return raw ? JSON.parse(raw).commission?.commissionPhase : null;
+  });
+  expect(phaseBeforeReload).toBe('certification');
+
+  await page.reload();
+  await expect(panel).toBeHidden({ timeout: 12_000 });
+  await expect(certification).toBeHidden();
+  const restoredPhase = await page.evaluate(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    return raw ? JSON.parse(raw).commission?.commissionPhase : null;
+  });
+  expect(restoredPhase).toBe('certification');
+  await expect(page.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
 });
 
 
