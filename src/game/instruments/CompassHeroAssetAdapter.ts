@@ -223,7 +223,8 @@ function readAccessor(
   if (stride < packedStride) throw new Error(`Compass GLB accessor ${accessorIndex} has an invalid byte stride.`);
   const start = binaryOffset + (bufferView.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
   const end = start + Math.max(0, accessor.count - 1) * stride + packedStride;
-  if (start < binaryOffset || end > binaryOffset + bufferView.byteLength) {
+  const viewStart = binaryOffset + (bufferView.byteOffset ?? 0);
+  if (start < viewStart || end > viewStart + bufferView.byteLength) {
     throw new Error(`Compass GLB accessor ${accessorIndex} exceeds its buffer view.`);
   }
   const values = component.create(accessor.count * itemSize);
