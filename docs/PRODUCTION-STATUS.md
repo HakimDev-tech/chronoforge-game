@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #64 à #74 intégrées (dont #70–#73 pour la persistance et la reprise).**  
-**Référence courante : main = `10545eff13561158c3e276f3581a76f7ac947c80`. CI sur le commit applicatif `1dbd7de0cca411a2f25badfba43896fd252f28cf` : build, 124/124 tests, validation assets, TypeScript, sous-chemin, budgets et packaging HTML5 PASS ; browser-smoke PASS sur le candidat PR #73 `aa138ccb63db50dec54e2cfb6a2b7dd26cf32ecc` ; le run post-merge main est à suivre séparément. Déploiement GitHub Pages [#51805003706](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51805003706) : succès.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #64 à #85 intégrées, dont #85 pour la persistance complète de l'atelier.**  
+**Référence courante : main = `011eac55560740e10794e4a7eda489bf14590905`. CI post-merge PR #85 : build PASS (140/140 tests, TypeScript, Vite, assets, sous-chemin, budgets et packaging HTML5) ; browser-smoke PASS (20/20 scénarios Chromium desktop/mobile). Déploiement GitHub Pages [#51815893885](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51815893885) : succès.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -269,3 +269,18 @@ Ordre de travail :
 - PR #73 : ajout d'un E2E navigateur qui effectue les inspections 3D, soumet un diagnostic, recharge la page et vérifie la reprise au stade des interventions ainsi que la conservation des compteurs d'inspection des composants.
 - Candidat PR #73 : 124/124 tests PASS ; manifeste, TypeScript/build, sous-chemin et packaging HTML5 PASS. Browser-smoke E2E PASS sur le candidat (run 51804753079), y compris le scénario de reload. Build post-merge PASS et déploiement Pages PASS (run 51805003706) ; le browser-smoke post-merge reste à confirmer.
 - Limites : le cache de résultats du test bench est reconstruit et ne conserve pas tous les échantillons précédents ; la reprise complète depuis les essais finaux jusqu'à la certification/récompense doit encore être couverte par un E2E ; le geste outil en cours n'est pas sérialisé.
+
+
+## 17. Progression P2 — persistance complète de l'atelier — 25 décembre 2026
+
+- PR #85 fusionnée dans `main` à `011eac55560740e10794e4a7eda489bf14590905`.
+- Ajout d'un snapshot versionné et borné de l'atelier : vis, nettoyage de la rouille, retrait/remplacement d'engrenage, pivots nettoyés/lubrifiés, anneaux, valves, calibration et état de certification.
+- Restauration visuelle et mécanique sur la même commande, avec validation stricte des indices, valeurs et dépendances ; aucun callback de récompense n'est rejoué au chargement.
+- Nettoyage de la présentation diagnostique sans réinitialiser les réparations d'atelier lors du passage à la certification ou de sa reprise.
+- Le validateur de snapshot contrôle aussi les capacités du blueprint : une boussole/montre sans régulateur ne peut pas restaurer une étape de calibration impossible ; les instruments à anneaux peuvent conserver leur calibration sans levier de régulateur.
+- Le test navigateur couvre maintenant la reprise d'une commande en phase atelier après initialisation d'un contexte Chromium propre. Le scénario de PR #85 vérifie la phase, les vis, le nettoyage, le gear et les pivots/lubrification ; run CI candidat #51815310622 : build PASS et 20/20 scénarios Chromium PASS desktop/mobile.
+- CI post-merge main : build et déploiement Pages PASS (run #51815893885). Le browser-smoke post-merge #51815894002 a également terminé PASS ; le candidat PR et le HEAD main ont tous deux exécuté les 20 scénarios Chromium desktop/mobile avec succès.
+- PR #86 ajoute un scénario de restauration partielle en contexte Chromium neuf et vérifie les valeurs visibles de vis, rouille, engrenage, huile et calibration.
+- Le parcours diagnostic boussole vérifie également une mesure hors tolérance après réparation partielle, bloque le handoff, recharge, termine l'intervention manquante, relance les mesures et n'autorise la suite qu'après conformité.
+- Le même scénario exerce ensuite le gate final sur un snapshot complet valide : deux mesures dynamiques de boussole, tampon de certification, attribution du paiement et persistance des crédits/commandes après un nouveau rechargement. Ce test isole le contrat certification/récompense ; il ne simule pas les gestes physiques de restauration.
+- Limite restante : un E2E joueur unique doit encore réaliser toutes les interventions de restauration dans la scène 3D, provoquer un échec mécanique réel, revenir à l'atelier, corriger, retester et atteindre le tampon sans injection de snapshot. La revue visuelle humaine et les tests sur appareils physiques ne sont pas revendiqués.

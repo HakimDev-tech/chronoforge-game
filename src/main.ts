@@ -374,6 +374,23 @@ function restoreActiveCommission(orderNumber: number): boolean {
   if (!restoredSession) return false;
   diagnosticSession = restoredSession;
   isInCertificationPhase = saved.commissionPhase === 'certification';
+  // The final mechanical state is a first-class part of the certification save.
+  // Restore it independently of the diagnostic UI phase: a completed diagnostic
+  // session can already be in certification while its repair session is no longer active.
+  const savedMechanicalState = saved.certificationMechanicalState;
+  if (savedMechanicalState !== null && savedMechanicalState !== undefined) {
+    const mechanicalKeys = [
+      'pivotBreakawayTorque', 'bearingContamination', 'needleRadialRunout',
+      'pivotEccentricity', 'toothProfileLoss', 'transmissionContinuity',
+      'rateDeviation', 'regulatorClearance', 'ringRadialRunout',
+      'concentricityDeviation', 'ringBreakawayTorque', 'trackContamination',
+    ] as const;
+    if (!savedMechanicalState || typeof savedMechanicalState !== 'object' || Array.isArray(savedMechanicalState)) return false;
+    const mechanicalRecord = savedMechanicalState as unknown as Record<string, unknown>;
+    if (mechanicalRecord.caseId !== activeDiagnosticCase.id
+      || !mechanicalKeys.every((key) => typeof mechanicalRecord[key] === 'number' && Number.isFinite(mechanicalRecord[key]))) return false;
+    certificationMechanicalState = mechanicalRecord as unknown as DiagnosticMechanicalState;
+  }
   const definition = RELEASE_INSTRUMENTS[activeDiagnosticCase.instrument];
   if (saved.componentState !== null && saved.componentState !== undefined) {
     if (!isValidInstrumentComponentSnapshot(saved.componentState, definition)) return false;
@@ -520,7 +537,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
     scene?.clearDiagnosticCasePresentation();
-    if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
+    scene?.refreshSnapshot();
     return;
   }
   document.body.classList.add('diagnostic-active');

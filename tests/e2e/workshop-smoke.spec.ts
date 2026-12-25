@@ -159,9 +159,19 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   // Arming a repair is not completion: the operation must hit the real 3D part.
   await panel.locator('[data-repair-action="lubricate-bearing"]').click();
   await expect(panel.locator('.diagnostic-footer [aria-live="polite"]')).toContainText(/Effectuez|Perform|نفّذ/i);
-  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), bearingPoint);
+  // Use the target projected for the armed repair, not the earlier inspection point.
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-x', /.+/);
+  await expect(canvas).toHaveAttribute('data-diagnostic-repair-target-y', /.+/);
+  const cleanRepairPoint = await canvas.evaluate((element) => ({
+    x: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetX),
+    y: Number((element as HTMLCanvasElement).dataset.diagnosticRepairTargetY),
+  }));
+  expect(Number.isFinite(cleanRepairPoint.x)).toBeTruthy();
+  expect(Number.isFinite(cleanRepairPoint.y)).toBeTruthy();
+  const hitTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName.toLowerCase(), cleanRepairPoint);
   expect(hitTarget).toBe('canvas');
-  await page.mouse.click(bearingPoint.x, bearingPoint.y);
+  await page.mouse.click(cleanRepairPoint.x, cleanRepairPoint.y);
+  await expect(panel.locator('.diagnostic-stage-heading').first().locator('p')).toContainText('1 / 2', { timeout: 8_000 });
 
   // A real reload must replay the accepted intervention from the deterministic baseline.
   await page.reload();
@@ -175,6 +185,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible();
   await panel.locator('[data-bench-step="bearing-cleanliness"]').click();
   await expect(panel.locator('.diagnostic-test-bench')).toContainText('34');
+  await expect(panel.locator('.diagnostic-test-bench')).toContainText(/Mesure hors tolérance|out of tolerance/i);
   await expect(panel.locator('[data-action="continue-restoration"]')).toHaveCount(0);
   await page.reload();
   await expect(panel.locator('.diagnostic-test-bench')).toBeVisible({ timeout: 12_000 });
@@ -225,8 +236,8 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(page.locator('#hint-text')).toContainText(/restauration|restoring|ترميم/i);
 
   // The hand-off begins the workshop restoration phase; final certification is
-  // intentionally unavailable until the real screws, cleaning, gear, oil and
-  // calibration work makes the live scene readyToTest.
+  // intentionally unavailable until the real screws, cleaning, gear and oil
+  // work makes the live scene readyToTest. The compass has no regulator calibration.
   const certification = page.locator('#certification-panel');
   await expect(certification).toBeHidden();
   const fixtureSave = await page.evaluate(() => {
@@ -236,8 +247,16 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
     if (!save.commission?.workshopProgress) {
       throw new Error('Workshop progress snapshot missing from active commission.');
     }
-    save.commission.workshopProgress.removedScrewIndices = [0];
-    save.commission.workshopProgress.rustCleanPercent = 42;
+    Object.assign(save.commission.workshopProgress, {
+      removedScrewIndices: [0],
+      rustCleanPercent: 42,
+      hasBrokenGearRemoved: true,
+      gearReplaced: true,
+      cleanedPivotIndices: [0],
+      oiledPivotIndices: [0],
+      calibrated: true,
+      calibrationStep: 0,
+    });
     return JSON.stringify(save);
   });
 
@@ -278,10 +297,63 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
       orderNumber: 1,
       removedScrewIndices: [0],
       rustCleanPercent: 42,
+      hasBrokenGearRemoved: true,
+      gearReplaced: true,
+      cleanedPivotIndices: [0],
+      oiledPivotIndices: [0],
+      calibrated: true,
+      calibrationStep: 0,
     });
     await expect(restoredPage.locator('#screws-count')).toHaveText('1/4');
     await expect(restoredPage.locator('#rust-count')).toHaveText('42%');
+    await expect(restoredPage.locator('#gear-count')).toHaveText('1/1');
+    await expect(restoredPage.locator('#oil-count')).toHaveText('1/3');
+    await expect(restoredPage.locator('#calibrate-count')).toHaveText('1/1');
     await expect(restoredPage.locator('#hint-text')).toContainText(/vis|screws|rouille|rust|engrenage|gear|ترميم|براغي/i);
+
+    // A complete, blueprint-valid workshop snapshot isolates the certification
+    // and payout boundary from pointer-driven repair coverage above.
+    await restoredPage.evaluate(() => {
+      const raw = localStorage.getItem('chronoforge_save_v3');
+      if (!raw) throw new Error('Commission save missing before certification fixture.');
+      const save = JSON.parse(raw);
+      Object.assign(save.commission.workshopProgress, {
+        removedScrewIndices: [0, 1, 2, 3],
+        rustCleanPercent: 100,
+        hasBrokenGearRemoved: true,
+        gearReplaced: true,
+        cleanedPivotIndices: [0, 1, 2],
+        oiledPivotIndices: [0, 1, 2],
+        calibrated: true,
+        calibrationStep: 0,
+        isCertified: false,
+        restorationCertificationPassed: false,
+      });
+      localStorage.setItem('chronoforge_save_v3', JSON.stringify(save));
+    });
+    await restoredPage.reload();
+    const finalBench = restoredPage.locator('#certification-panel');
+    await expect(finalBench).toBeVisible({ timeout: 12_000 });
+    await expect(finalBench.locator('[data-certification-step]')).toHaveCount(2);
+
+    for (const stepId of ['compass-pivot', 'compass-stability']) {
+      await finalBench.locator(`[data-certification-step="${stepId}"]`).click();
+      await expect(finalBench.locator(`[data-certification-step="${stepId}"]`)).toHaveCount(0, { timeout: 10_000 });
+      await expect(finalBench).toContainText(/Conforme|Pass/);
+    }
+    await expect(finalBench.locator('.diagnostic-stage-heading')).toContainText(/Tous les critères sont conformes|All acceptance criteria passed/);
+    await restoredPage.locator('[data-tool="wind"]').click();
+    await expect(restoredPage.locator('#certified-overlay')).toBeVisible({ timeout: 8_000 });
+    await expect(restoredPage.locator('#reward-text')).toContainText(/\\+\\d+ CF/);
+    await expect(restoredPage.locator('#orders-value')).toHaveText('1');
+    await expect(restoredPage.locator('#credits-value')).not.toHaveText('0 CF');
+
+    // The payout is durable and must not be replayed when the completed order reloads.
+    const paidCredits = await restoredPage.locator('#credits-value').textContent();
+    await restoredPage.reload();
+    await expect(restoredPage.locator('#orders-value')).toHaveText('1');
+    await expect(restoredPage.locator('#credits-value')).toHaveText(paidCredits ?? '');
+    await expect(restoredPage.locator('#diagnostic-panel')).toBeVisible();
   } finally {
     await restoredContext.close();
   }

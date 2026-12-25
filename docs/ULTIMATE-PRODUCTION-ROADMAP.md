@@ -66,11 +66,11 @@ Les tâches non bloquantes peuvent être préparées en parallèle si les contra
 **État au 25 décembre 2026 : actif.** PR #64, #71, #72 et #73 sont intégrées dans `main`. Le gate P2 n'est pas atteint.
 
 Livré et intégré :
-- montage runtime de l'asset authored compass pour la coque, la plaque et l'aiguille, avec chargement différé, fallback procédural et ownership des ressources ; les engrenages restent procéduraux et `GearAssembly` conserve la cinématique validée ;
+- montage runtime de l'asset authored compass pour la coque, la plaque, l'aiguille et les deux engrenages `gear-01`/`gear-02` ; les visuels authored suivent les cadres `GearAssembly`, restent masquables lors du retrait/remplacement et conservent les cibles gameplay procédurales, la transmission et le fallback ;
 - modèle métier renderer-independent des composants, actions déterministes, contrôles d'ancêtres et dépendances d'assemblage ; un composant ne peut plus être inspecté/réinstallé si un cadre supérieur est absent ou indisponible ;
 - pont entre inspection/réparation physique et snapshots de composants stables ;
 - enveloppe de sauvegarde v3, migration et protection des sauvegardes corrompues/futures ;
-- sauvegarde/reprise de la commande diagnostique active : phase, observations, choix, état de composants validé, réparations rejouées depuis la baseline déterministe et données d'inspection validées ;
+- sauvegarde/reprise de la commande diagnostique et de l'atelier : phase, observations, choix, état de composants validé, réparations déterministes, mesures d'inspection, vis retirées, rouille nettoyée, engrenage remplacé, pivots/anneaux/valves, calibration et certification ;
 - test E2E ajouté pour vérifier qu'une commission boussole retrouve après reload sa phase de diagnostic et le nombre d'inspections de composants. Le browser-smoke du candidat PR #73 a terminé PASS (run 51804753079), y compris le nouveau scénario de reload.
 
 Preuves récentes :
@@ -82,12 +82,21 @@ Preuves récentes :
 
 À faire :
 1. unifier les conditions du modèle de composants et les variables de simulation mécanique pour éviter deux sources de vérité ;
-2. connecter les engrenages authored `gear-01` et `gear-02`, leurs pivots et leurs transformations aux cadres runtime, puis substituer les engrenages procéduraux sans casser `GearAssembly` ni la transmission ;
+2. inspecter visuellement l'intégration des engrenages authored sur les cadres runtime et vérifier en jeu les interactions de retrait, remplacement, transmission et fallback ;
 3. renforcer l'évidence pour que les observations soient issues de mesures du composant et de l'état mécanique courant, sans scénarios parallèles non raccordés ;
 4. compléter le parcours de commission : réparation incorrecte détectée, retour atelier, retest, calibration, certification, rapport, récompense et progression ;
-5. valider la reprise après reload au-delà de la phase diagnostique, notamment pendant/après les réparations, le banc de test et la certification ;
+5. étendre les E2E de reprise à une vraie intervention complète, au test dynamique final, à l'échec/récupération, à la certification et à la récompense ;
 6. produire et intégrer les assets authored de la montre et de l'astrolabe, puis implémenter leurs mécaniques distinctes ;
 7. effectuer revue visuelle, responsive, accessibilité et stabilité finale sur les cibles disponibles.
+
+Preuves ajoutées au 25 décembre 2026 :
+- PR #85 — persistance complète de l'atelier : [merge `011eac5`](https://github.com/HakimDev-tech/chronoforge-game/commit/011eac55560740e10794e4a7eda489bf14590905).
+- CI candidat PR #85 : 140/140 tests, TypeScript, build, assets, budgets et packaging PASS ; 20/20 scénarios Chromium desktop/mobile PASS.
+- Déploiement GitHub Pages post-merge : [run #51815893885](https://github.com/HakimDev-tech/chronoforge-game/actions/runs/51815893885) PASS.
+- La persistance du workshop est intégrée ; le parcours complet joueur, l'échec/récupération et l'inspection visuelle restent des gates ouverts.
+- Le restore valide désormais les états de calibration selon les capacités réelles du blueprint : pas de calibration de régulateur fictive pour les instruments qui n'en possèdent pas, sans interdire la calibration spécifique des anneaux.
+- PR #86 en cours : E2E de reprise de l'atelier dans un contexte Chromium neuf, assertion de l'échec au banc après réparation partielle puis récupération après reload, et scénario séparé de certification dynamique + récompense persistante à partir d'un snapshot complet valide. Le scénario de snapshot ne constitue pas une preuve de réparation physique intégrale par le joueur.
+- Le parcours de certification vérifie le tampon, les crédits et le compteur de commandes après reload ; le test ne revendique pas une inspection visuelle humaine ni une validation sur appareil physique.
 
 **Gate P2 :** un nouveau joueur termine une commande de boussole sans intervention développeur ; une mauvaise réparation est détectée ; une bonne réparation produit un résultat mesurable ; les parcours E2E de réussite, d'échec/récupération et de reprise sont validés ; l'instrument authored et ses mécaniques sont inspectés visuellement. La présence d'un snapshot, d'un asset chargé ou d'un build vert ne satisfait pas le gate.
 
