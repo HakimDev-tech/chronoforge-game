@@ -470,6 +470,7 @@ export class ChronoforgeScene {
 
   private async loadCompassHeroAsset(): Promise<void> {
     this.renderer.domElement.dataset.compassHeroAsset = 'loading';
+    this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — loading authored compass');
     try {
       const [adapter, mountModule] = await Promise.all([
         import('./instruments/CompassHeroAssetAdapter'),
@@ -489,6 +490,7 @@ export class ChronoforgeScene {
     } catch (error) {
       // The procedural instrument remains visible and interactive as a safe fallback.
       this.renderer.domElement.dataset.compassHeroAsset = 'fallback';
+      this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — procedural compass fallback');
       console.warn('[CHRONOFORGE] Authored compass unavailable; procedural fallback remains active.', error);
     }
   }
