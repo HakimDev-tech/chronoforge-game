@@ -14,8 +14,8 @@ import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
 import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention } from './game/diagnostics/DiagnosticComponentBridge';
 import { isValidInstrumentComponentSnapshot, type InstrumentComponentStateSnapshot } from './domain/instruments/InstrumentComponentState';
 import { RELEASE_INSTRUMENTS } from './game/instruments/InstrumentDefinitions';
-import { createTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
-import { createRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
+import { createTestBenchSession, restoreTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
+import { createRestorationCertificationSession, restoreRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
 import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
 import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
 import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, restoreDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
@@ -381,7 +381,10 @@ function restoreActiveCommission(orderNumber: number): boolean {
   if (restoredSession.phase === 'repair') {
     diagnosticRepairSession = restoreDiagnosticRepairSession(activeDiagnosticCase.id, applied);
     if (!diagnosticRepairSession) return false;
-    diagnosticTestBench = createTestBenchSession(diagnosticRepairSession.mechanicalState);
+    diagnosticTestBench = saved.diagnosticTestBench === null || saved.diagnosticTestBench === undefined
+      ? createTestBenchSession(diagnosticRepairSession.mechanicalState)
+      : restoreTestBenchSession(saved.diagnosticTestBench, diagnosticRepairSession.mechanicalState);
+    if (!diagnosticTestBench) return false;
     certificationMechanicalState = diagnosticRepairSession.mechanicalState;
   }
   if (saved.diagnosticMeasurements && typeof saved.diagnosticMeasurements === 'object' && !Array.isArray(saved.diagnosticMeasurements)) {
@@ -394,13 +397,10 @@ function restoreActiveCommission(orderNumber: number): boolean {
       }
     }
   }
-  if (saved.restorationCertification && typeof saved.restorationCertification === 'object'
-    && !Array.isArray(saved.restorationCertification)) {
-    const candidate = saved.restorationCertification as Record<string, unknown>;
-    if (candidate.caseId === activeDiagnosticCase.id && Array.isArray(candidate.protocol)
-      && candidate.results && typeof candidate.results === 'object' && !Array.isArray(candidate.results)) {
-      restorationCertification = candidate as unknown as RestorationCertificationSession;
-    }
+  if (saved.restorationCertification !== null && saved.restorationCertification !== undefined) {
+    if (!certificationMechanicalState) return false;
+    restorationCertification = restoreRestorationCertificationSession(saved.restorationCertification, certificationMechanicalState, true);
+    if (!restorationCertification) return false;
   }
   return true;
 }
