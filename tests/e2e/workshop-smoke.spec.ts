@@ -324,7 +324,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
         gearReplaced: true,
         cleanedPivotIndices: [0, 1, 2],
         oiledPivotIndices: [0, 1, 2],
-        calibrated: false,
+        calibrated: true,
         calibrationStep: 0,
         isCertified: false,
         restorationCertificationPassed: false,
