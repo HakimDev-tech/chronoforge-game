@@ -29,6 +29,19 @@ function cloneOwnedMaterials(source: THREE.Object3D): THREE.Object3D {
   return clone;
 }
 
+function cloneInFrame(source: THREE.Object3D, frame: THREE.Object3D): THREE.Object3D {
+  frame.updateWorldMatrix(true, true);
+  source.updateWorldMatrix(true, false);
+  const relativeMatrix = frame.matrixWorld.clone().invert().multiply(source.matrixWorld);
+  const clone = cloneOwnedMaterials(source);
+  clone.matrixAutoUpdate = false;
+  clone.matrix.copy(relativeMatrix);
+  clone.matrix.decompose(clone.position, clone.quaternion, clone.scale);
+  clone.matrixAutoUpdate = true;
+  clone.updateMatrix();
+  return clone;
+}
+
 function setInvisibleHitMaterial(target: THREE.Mesh): () => void {
   const previous = target.material;
   const invisible = Array.isArray(previous)
@@ -74,7 +87,8 @@ export function mountCompassHeroVisuals(
   const caseSource = asset.components.get('case');
   const plateSource = asset.components.get('plate');
   const needleSource = asset.components.get('needle');
-  if (!caseSource || !plateSource || !needleSource) {
+  const needlePivotSource = asset.pivots.get('needle-pivot');
+  if (!caseSource || !plateSource || !needleSource || !needlePivotSource) {
     throw new Error('Compass hero asset is missing a required visual component.');
   }
 
@@ -82,20 +96,20 @@ export function mountCompassHeroVisuals(
   root.name = 'CF_RUNTIME_AUTHORED_VISUALS';
   root.userData = { source: 'assets/compass/compass.glb', transformOwner: 'runtime-frames' };
 
-  const caseVisual = cloneOwnedMaterials(caseSource);
+  const caseVisual = cloneInFrame(caseSource, asset.root);
   caseVisual.name = 'CF_RUNTIME_VISUAL__case';
   caseVisual.scale.multiplyScalar(1.72);
   caseVisual.userData = { ...caseVisual.userData, componentId: 'case' };
   root.add(caseVisual);
 
-  const plateVisual = cloneOwnedMaterials(plateSource);
+  const plateVisual = cloneInFrame(plateSource, asset.root);
   plateVisual.name = 'CF_RUNTIME_VISUAL__plate';
   plateVisual.scale.multiplyScalar(1.72);
   plateVisual.position.y -= 0.27;
   plateVisual.userData = { ...plateVisual.userData, componentId: 'plate' };
   root.add(plateVisual);
 
-  const needleVisual = cloneOwnedMaterials(needleSource);
+  const needleVisual = cloneInFrame(needleSource, needlePivotSource);
   needleVisual.name = 'CF_RUNTIME_VISUAL__needle';
   needleVisual.scale.multiplyScalar(1.35);
   needleVisual.userData = { ...needleVisual.userData, componentId: 'needle' };
