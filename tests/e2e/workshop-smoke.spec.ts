@@ -617,13 +617,18 @@ test('compass restoration completes through real 3D workshop interactions withou
   // Remove the worn gear and install the spare gear with real tweezers clicks.
   await page.locator('[data-tool="tweezers"]').click();
   await clickNextWorkshopTarget();
-  await expect.poll(async () => (await readWorkshopTarget()).x).not.toBeNaN();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    const save = raw ? JSON.parse(raw) : null;
+    return save?.commission?.workshopProgress?.hasBrokenGearRemoved === true;
+  }, { timeout: 12_000 });
   await expect(page.locator('#gear-count')).toHaveText('0/1');
-  await expect.poll(async () => {
-    const raw = await canvas.getAttribute('data-workshop-target-x');
-    return Number(raw);
-  }, { timeout: 12_000 }).toBeGreaterThan(0);
   await clickNextWorkshopTarget();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('chronoforge_save_v3');
+    const save = raw ? JSON.parse(raw) : null;
+    return save?.commission?.workshopProgress?.gearReplaced === true;
+  }, { timeout: 12_000 });
   await expect(page.locator('#gear-count')).toHaveText('1/1', { timeout: 12_000 });
 
   // Oil each real pivot; each successful click advances the live target.
