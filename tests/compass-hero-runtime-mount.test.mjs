@@ -99,6 +99,10 @@ test('authored gear visuals follow GearAssembly rotation, replacement and cleanu
   });
   const visual = gearAssemblies[0].root.getObjectByName('CF_RUNTIME_VISUAL__gear-01');
   assert.ok(visual);
+  gearAssemblies[0].setAuthoredVisualEnabled(false);
+  assert.equal(visual.parent.visible, false);
+  gearAssemblies[0].setAuthoredVisualEnabled(true);
+  assert.equal(visual.parent.visible, true);
   gearAssemblies[0].rotate(0.4);
   assert.ok(Math.abs(visual.parent.rotation.y - gearAssemblies[0].gear.rotation.y) < 1e-8);
   const spare = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
