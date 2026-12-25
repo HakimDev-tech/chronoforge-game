@@ -230,6 +230,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
   await expect(certification.locator('[data-certification-step="compass-pivot"]')).toBeVisible();
   await page.reload();
   await expect(certification).toBeVisible({ timeout: 12_000 });
+  await expect(panel).toBeHidden();
   await expect(certification.locator('[data-certification-step="compass-pivot"]')).toBeVisible();
 
   // A live runtime measurement must be saved and reconstructed, not rerun or forged.
@@ -245,6 +246,7 @@ test('compass diagnostic requires real 3D inspection, evidence-based diagnosis a
 
   await page.reload();
   await expect(certification).toBeVisible({ timeout: 12_000 });
+  await expect(panel).toBeHidden();
   await expect(certification.locator('[data-certification-step="compass-pivot"]')).toHaveCount(0);
   await expect(certification.locator('[data-certification-step="compass-stability"]')).toBeVisible();
   await expect(certification).toContainText(/Conforme|Pass/i);
