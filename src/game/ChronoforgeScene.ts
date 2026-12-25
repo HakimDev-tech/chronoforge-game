@@ -466,36 +466,36 @@ export class ChronoforgeScene {
   }
 
   private async loadCompassHeroAsset(): Promise<void> {
-    this.renderer.domElement.dataset.compassHeroAsset = 'loading';
-    this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — loading authored compass');
     try {
       const { createCompassHeroRuntime } = await import('./instruments/CompassHeroRuntime');
-      const assetUrl = new URL('../../assets/compass/compass.glb', import.meta.url).href;
-      const runtime = await createCompassHeroRuntime(assetUrl);
+      const runtime = await createCompassHeroRuntime(
+        () => ({
+          artifactRoot: this.artifactGroup,
+          caseHitTarget: this.instrumentCaseMesh,
+          dialHitTarget: this.dialMesh,
+          needlePivot: this.needleGroup,
+        }),
+        (status) => {
+          this.renderer.domElement.dataset.compassHeroAsset = status;
+          const labels = {
+            loading: 'CHRONOFORGE workshop — loading authored compass',
+            ready: 'CHRONOFORGE workshop — authored compass loaded',
+            fallback: 'CHRONOFORGE workshop — procedural compass fallback',
+          };
+          this.renderer.domElement.setAttribute('aria-label', labels[status]);
+        },
+      );
       if (this.isDisposed) {
         runtime.dispose();
         return;
       }
       this.compassHeroRuntime = runtime;
-      if (this.blueprint.kind === 'compass') this.applyCompassHeroVisuals();
-      this.renderer.domElement.dataset.compassHeroAsset = 'ready';
-      this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — authored compass loaded');
+      if (this.blueprint.kind === 'compass') runtime.mount();
     } catch (error) {
-      // The procedural instrument remains visible and interactive as a safe fallback.
       this.renderer.domElement.dataset.compassHeroAsset = 'fallback';
       this.renderer.domElement.setAttribute('aria-label', 'CHRONOFORGE workshop — procedural compass fallback');
       console.warn('[CHRONOFORGE] Authored compass unavailable; procedural fallback remains active.', error);
     }
-  }
-
-  private applyCompassHeroVisuals(): void {
-    if (!this.compassHeroRuntime || this.blueprint.kind !== 'compass') return;
-    this.compassHeroRuntime.mount({
-      artifactRoot: this.artifactGroup,
-      caseHitTarget: this.instrumentCaseMesh,
-      dialHitTarget: this.dialMesh,
-      needlePivot: this.needleGroup,
-    });
   }
 
   private buildLighting(): void {
@@ -1097,7 +1097,7 @@ export class ChronoforgeScene {
 
       this.screws.push({ mesh: screwGroup, removed: false, progress: 0, startPos, trayPos });
     }
-    if (kind === 'compass') this.applyCompassHeroVisuals();
+    if (kind === 'compass') this.compassHeroRuntime?.mount();
   }
 
   public setGameplayModifiers(modifiers: { brushEfficiency?: number; ratchetSpeed?: number; autoScrewDelay?: number }): void {
