@@ -50,13 +50,16 @@ function disposeOwnedTree(root: THREE.Object3D): void {
   });
 }
 
-function disposeChildren(root: THREE.Group): THREE.Object3D[] {
-  const previous = [...root.children];
-  for (const child of previous) {
-    root.remove(child);
-    disposeOwnedTree(child);
-  }
-  return previous;
+function hideExistingChildren(root: THREE.Group): () => void {
+  const restore: Array<() => void> = [];
+  root.children.forEach((child) => {
+    child.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      restore.push(setInvisibleHitMaterial(mesh));
+    });
+  });
+  return () => restore.reverse().forEach((restoreMaterial) => restoreMaterial());
 }
 
 /**
@@ -97,7 +100,7 @@ export function mountCompassHeroVisuals(
   needleVisual.scale.multiplyScalar(1.35);
   needleVisual.userData = { ...needleVisual.userData, componentId: 'needle' };
 
-  const previousNeedleChildren = disposeChildren(targets.needlePivot);
+  const restoreNeedle = hideExistingChildren(targets.needlePivot);
   targets.needlePivot.add(needleVisual);
 
   const restoreCase = setInvisibleHitMaterial(targets.caseHitTarget);
@@ -115,7 +118,7 @@ export function mountCompassHeroVisuals(
       disposeOwnedTree(root);
       targets.needlePivot.remove(needleVisual);
       disposeOwnedTree(needleVisual);
-      for (const child of previousNeedleChildren) targets.needlePivot.add(child);
+      restoreNeedle();
       restoreCase();
       restoreDial();
     },
