@@ -52,3 +52,30 @@ test('watch regulation and astrolabe track interventions target their own compon
   assert.equal(astrolabe?.accepted, true);
   if (astrolabe?.accepted) assert.equal(astrolabe.snapshot.components['ring-01'].condition.contamination, 0);
 });
+
+
+test('fault-case component snapshots begin with the affected authored component condition', () => {
+  const bearing = createDiagnosticComponentSnapshot('compass', 'compass-bearing-friction');
+  assert.equal(bearing.components['needle-pivot'].condition.contamination, 0.34);
+  assert.equal(bearing.components['needle-pivot'].condition.friction, 0.93);
+
+  const alignment = createDiagnosticComponentSnapshot('compass', 'compass-axis-alignment');
+  assert.equal(alignment.components.needle.condition.alignmentError, 0.31);
+
+  const transmission = createDiagnosticComponentSnapshot('pocket_watch', 'pocket-watch-transmission-wear');
+  assert.equal(transmission.components['gear-02'].condition.wear, 0.23);
+
+  const regulation = createDiagnosticComponentSnapshot('pocket_watch', 'pocket-watch-regulation-drift');
+  assert.equal(regulation.components['regulator-fork'].condition.alignmentError, 0.12);
+
+  const axis = createDiagnosticComponentSnapshot('astrolabe', 'astrolabe-axis-alignment');
+  assert.equal(axis.components['ring-01'].condition.alignmentError, 0.42);
+
+  const friction = createDiagnosticComponentSnapshot('astrolabe', 'astrolabe-ring-friction');
+  assert.equal(friction.components['ring-01'].condition.contamination, 0.29);
+  assert.equal(friction.components['ring-02'].condition.friction, 0.93);
+});
+
+test('case-specific component baselines reject cross-instrument fault IDs', () => {
+  assert.throws(() => createDiagnosticComponentSnapshot('compass', 'pocket-watch-transmission-wear'));
+});
