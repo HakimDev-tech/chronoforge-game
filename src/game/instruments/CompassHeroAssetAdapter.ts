@@ -290,6 +290,7 @@ export function parseCompassHeroGlb(buffer: ArrayBuffer): CompassHeroAssetIndex 
   }
   const binary = new DataView(buffer);
   const materials = createGlbMaterials(document);
+  const meshes = document.meshes;
 
   const createNode = (nodeIndex: number, ancestry: ReadonlySet<number>): THREE.Group => {
     const definition = document.nodes?.[nodeIndex];
@@ -308,7 +309,7 @@ export function parseCompassHeroGlb(buffer: ArrayBuffer): CompassHeroAssetIndex 
       if (definition.scale) object.scale.fromArray([...definition.scale]);
     }
     if (definition.mesh !== undefined) {
-      const meshDefinition = document.meshes[definition.mesh];
+      const meshDefinition = meshes[definition.mesh];
       if (!meshDefinition?.primitives?.length) throw new Error(`Compass GLB node ${nodeIndex} references an empty mesh.`);
       meshDefinition.primitives.forEach((primitive) => {
         const material = primitive.material === undefined ? new THREE.MeshStandardMaterial() : materials[primitive.material];
