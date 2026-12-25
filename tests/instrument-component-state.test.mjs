@@ -100,6 +100,27 @@ test('lubrication reduces friction by a bounded deterministic amount', () => {
   assert.equal(lubricated.snapshot.components['pivot-01'].condition.friction, 0.34);
 });
 
+test('allows cleaning and lubrication on an installed bearing without disassembly', () => {
+  let snapshot = createInstrumentComponentState(definition, { 'pivot-01': { contamination: 0.65, friction: 0.5 } });
+  const cleaned = run(snapshot, 'pivot-01', 'clean', 'brush');
+  assert.equal(cleaned.accepted, true);
+  if (!cleaned.accepted) return;
+  snapshot = cleaned.snapshot;
+  assert.equal(snapshot.components['pivot-01'].assembly, 'installed');
+  assert.equal(snapshot.components['pivot-01'].condition.contamination, 0);
+  const lubricated = run(snapshot, 'pivot-01', 'lubricate', 'oil');
+  assert.equal(lubricated.accepted, true);
+  if (!lubricated.accepted) return;
+  assert.equal(lubricated.snapshot.components['pivot-01'].condition.friction, 0.34);
+});
+
+test('allows in-situ alignment only while the component is available', () => {
+  const initial = createInstrumentComponentState(definition, { needle: { alignmentError: 0.18 } });
+  const aligned = run(initial, 'needle', 'align', 'tweezers');
+  assert.equal(aligned.accepted, true);
+  if (aligned.accepted) assert.equal(aligned.snapshot.components.needle.condition.alignmentError, 0);
+});
+
 test('replacement preserves stable identity and increments replacement history', () => {
   const initial = createInstrumentComponentState(definition, { 'gear-01': { damage: 0.9 } });
   const removed = run(initial, 'gear-01', 'remove', 'screwdriver');

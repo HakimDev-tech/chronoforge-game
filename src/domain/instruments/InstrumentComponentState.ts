@@ -81,7 +81,7 @@ const REQUIRED_TOOLS: Partial<Record<ComponentActionType, NonNullable<ComponentA
   remove: 'screwdriver',
   clean: 'brush',
   lubricate: 'oil',
-  align: 'alignment-tool',
+  align: 'tweezers',
   repair: 'tweezers',
   replace: 'tweezers',
 };
@@ -161,15 +161,15 @@ export function applyInstrumentComponentAction(
     if (componentDefinition.pivotId && snapshot.components[componentDefinition.pivotId]?.assembly !== 'installed') return fail(snapshot, 'pivot-not-installed');
     next = { ...current, assembly: 'installed' };
   } else if (action.type === 'clean') {
-    if (current.assembly !== 'removed') return fail(snapshot, 'component-not-removed');
+    if (current.assembly !== 'removed' && !isAvailable(snapshot, componentId)) return fail(snapshot, 'component-not-installed');
     if (current.condition.contamination <= 0.01) return fail(snapshot, 'nothing-to-clean');
     next = { ...current, condition: { ...current.condition, contamination: 0, cleanliness: 1 } };
   } else if (action.type === 'lubricate') {
-    if (current.assembly !== 'removed') return fail(snapshot, 'component-not-removed');
+    if (current.assembly !== 'removed' && !isAvailable(snapshot, componentId)) return fail(snapshot, 'component-not-installed');
     if (current.condition.friction <= 0.01) return fail(snapshot, 'nothing-to-lubricate');
     next = { ...current, condition: { ...current.condition, friction: Number(Math.max(0, current.condition.friction - 0.16).toFixed(4)) } };
   } else if (action.type === 'align') {
-    if (current.assembly !== 'removed') return fail(snapshot, 'component-not-removed');
+    if (current.assembly !== 'removed' && !isAvailable(snapshot, componentId)) return fail(snapshot, 'component-not-installed');
     if (current.condition.alignmentError <= 0.005) return fail(snapshot, 'already-aligned');
     next = { ...current, condition: { ...current.condition, alignmentError: 0 } };
   } else if (action.type === 'repair') {
