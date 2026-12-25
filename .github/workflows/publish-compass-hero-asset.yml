@@ -69,7 +69,7 @@ jobs:
           NODE
           node scripts/validate-asset-manifest.mjs
 
-      - name: Create an asset-only pull request
+      - name: Publish the asset branch for manual pull-request creation
         env:
           GH_TOKEN: ${{ github.token }}
           ASSET_BRANCH: automation/compass-hero-${{ github.run_id }}
@@ -80,8 +80,6 @@ jobs:
           git add assets/manifest.json assets/compass/compass.blend assets/compass/compass.glb assets/compass/compass.asset.json
           git commit -m "assets(p1): version authored compass hero model"
           git push --set-upstream origin "$ASSET_BRANCH"
-          gh pr create \
-            --base main \
-            --head "$ASSET_BRANCH" \
-            --title "assets(p1): version authored compass hero model" \
-            --body "## Scope\n- Add the native editable Blender source, production GLB, and export metadata for the authored compass.\n- Mark only the compass manifest entry as authored with project-owned provenance.\n- Validate the committed asset against the production manifest before opening this PR.\n\nThis PR versions the asset; runtime mounting and visual/mechanical parity remain separate acceptance gates."
+          echo "Asset branch pushed: $ASSET_BRANCH"
+          echo "Create the review PR manually: https://github.com/$GITHUB_REPOSITORY/compare/main...$ASSET_BRANCH"
+          echo "GitHub repository policy currently blocks Actions from creating pull requests."
