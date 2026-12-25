@@ -519,7 +519,7 @@ function beginDiagnosticForOrder(orderNumber: number): void {
     diagnosticRepairArmed = null;
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
-    scene?.setDiagnosticCase(null);
+    scene?.setDiagnosticMechanicalState(null);
     if (lastSnapshot) renderRestorationCertificationPanel(lastSnapshot);
     return;
   }
@@ -867,8 +867,7 @@ diagnosticPanel.addEventListener('click', (event) => {
     persistActiveCommission();
     scene?.cancelDiagnosticRepair();
     scene?.cancelDiagnosticInspection();
-    scene?.setDiagnosticCase(null);
-    if (certificationMechanicalState) scene?.setDiagnosticMechanicalState(certificationMechanicalState);
+    scene?.setDiagnosticMechanicalState(null);
     diagnosticPanel.hidden = true;
     document.body.classList.remove('diagnostic-active');
     selectTool('screwdriver');
