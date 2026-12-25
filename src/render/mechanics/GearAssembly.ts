@@ -106,10 +106,10 @@ export class GearAssembly {
     replacement.userData = { role: 'gear', assemblyRole: this.root.userData.gearRole, replacement: true };
 
     if (previousGear.parent === this.root) this.root.remove(previousGear);
+    this.releaseHiddenGearMesh(previousGear, true);
     if (!preservePrevious) {
       previousGear.parent?.remove(previousGear);
       previousGear.geometry.dispose();
-      this.releaseHiddenGearMesh(previousGear, true);
     }
     this.root.add(replacement);
     this.gear = replacement;
