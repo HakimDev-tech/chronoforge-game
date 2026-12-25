@@ -104,7 +104,11 @@ export function applyDiagnosticComponentIntervention(
   switch (interventionId) {
     case 'clean-bearing': return apply(snapshot, instrumentId, target, 'clean', 'brush');
     case 'lubricate-bearing': return apply(snapshot, instrumentId, target, 'lubricate', 'oil');
-    case 'realign-axis': return apply(snapshot, instrumentId, 'needle-pivot', 'align', 'tweezers');
+    case 'realign-axis': {
+      const pivot = apply(snapshot, instrumentId, 'needle-pivot', 'align', 'tweezers');
+      if (!pivot.accepted) return pivot;
+      return apply(pivot.snapshot, instrumentId, 'needle', 'align', 'tweezers');
+    }
     case 'replace-worn-gear': {
       const gearId = instrumentId === 'pocket_watch' ? 'gear-02' : 'gear-01';
       const removed = apply(snapshot, instrumentId, gearId, 'remove', 'screwdriver');
@@ -118,10 +122,18 @@ export function applyDiagnosticComponentIntervention(
     case 'verify-mesh':
       return apply(snapshot, instrumentId, instrumentId === 'pocket_watch' ? 'gear-02' : 'gear-01', 'inspect');
     case 'adjust-regulator': return apply(snapshot, instrumentId, 'regulator-fork', 'align', 'tweezers');
-    case 'realign-concentric-axis': return apply(snapshot, instrumentId, 'ring-pivot-01', 'align', 'tweezers');
+    case 'realign-concentric-axis': {
+      const pivot = apply(snapshot, instrumentId, 'ring-pivot-01', 'align', 'tweezers');
+      if (!pivot.accepted) return pivot;
+      return apply(pivot.snapshot, instrumentId, 'ring-01', 'align', 'tweezers');
+    }
     case 'calibrate-rings': return apply(snapshot, instrumentId, 'ring-01', 'align', 'tweezers');
     case 'clean-ring-track': return apply(snapshot, instrumentId, 'ring-01', 'clean', 'brush');
-    case 'lubricate-ring-bearing': return apply(snapshot, instrumentId, 'ring-pivot-01', 'lubricate', 'oil');
+    case 'lubricate-ring-bearing': {
+      const pivot = apply(snapshot, instrumentId, 'ring-pivot-01', 'lubricate', 'oil');
+      if (!pivot.accepted) return pivot;
+      return apply(pivot.snapshot, instrumentId, 'ring-02', 'lubricate', 'oil');
+    }
     default: return null;
   }
 }
