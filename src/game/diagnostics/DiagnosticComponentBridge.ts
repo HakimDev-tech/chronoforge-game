@@ -6,6 +6,7 @@ import {
   type InstrumentComponentStateSnapshot,
 } from '../../domain/instruments/InstrumentComponentState.ts';
 import { RELEASE_INSTRUMENTS, type ReleaseInstrumentId } from '../instruments/InstrumentDefinitions.ts';
+import { createDiagnosticMechanicalState, type DiagnosticMechanicalState } from './DiagnosticMechanics.ts';
 
 const EVIDENCE_TARGETS: Readonly<Record<ReleaseInstrumentId, Readonly<Record<string, string>>>> = {
   compass: {
@@ -37,41 +38,80 @@ const CASE_INSTRUMENT: Readonly<Record<string, ReleaseInstrumentId>> = {
   'astrolabe-ring-friction': 'astrolabe',
 };
 
-const CASE_CONDITION_OVERRIDES: Readonly<Record<string, Readonly<Record<string, Partial<ComponentCondition>>>>>= {
-  'compass-bearing-friction': {
-    'needle-pivot': { contamination: 0.34, friction: 0.93 },
-  },
-  'compass-axis-alignment': {
-    needle: { alignmentError: 0.31 },
-    'needle-pivot': { alignmentError: 0.31 },
-  },
-  'pocket-watch-transmission-wear': {
-    'gear-02': { wear: 0.23, damage: 0.12 },
-  },
-  'pocket-watch-regulation-drift': {
-    'balance-wheel': { wear: 0.08 },
-    'regulator-fork': { alignmentError: 0.12 },
-  },
-  'astrolabe-axis-alignment': {
-    'ring-01': { alignmentError: 0.42 },
-    'ring-pivot-01': { alignmentError: 0.42 },
-  },
-  'astrolabe-ring-friction': {
-    'ring-02': { friction: 0.93 },
-    'ring-01': { contamination: 0.29 },
-  },
-};
+/**
+ * Mechanical simulation state is authoritative. Component condition values are a
+ * normalized, instrument-specific projection used by the ledger and component UI.
+ */
+export function projectDiagnosticMechanicalStateToComponents(
+  snapshot: InstrumentComponentStateSnapshot,
+  state: DiagnosticMechanicalState,
+): InstrumentComponentStateSnapshot {
+  const next = { ...snapshot.components };
+  const update = (id: string, condition: Partial<ComponentCondition>): void => {
+    const component = next[id];
+    if (!component) throw new Error(`Missing component "${id}" while projecting ${state.caseId}.`);
+    next[id] = { ...component, condition: { ...component.condition, ...condition } };
+  };
+
+  switch (state.caseId) {
+    case 'compass-bearing-friction':
+      update('needle-pivot', {
+        contamination: state.bearingContamination / 100,
+        friction: state.pivotBreakawayTorque / 3,
+        cleanliness: 1 - state.bearingContamination / 100,
+      });
+      break;
+    case 'compass-axis-alignment':
+      update('needle', { alignmentError: state.needleRadialRunout / 1.12 });
+      update('needle-pivot', { alignmentError: state.pivotEccentricity });
+      break;
+    case 'pocket-watch-transmission-wear':
+      update('gear-02', {
+        wear: state.toothProfileLoss / 100,
+        damage: Math.max(0, 1 - state.transmissionContinuity / 100 - state.toothProfileLoss / 100),
+      });
+      break;
+    case 'pocket-watch-regulation-drift':
+      update('balance-wheel', { wear: state.rateDeviation / 1080 });
+      update('regulator-fork', {
+        alignmentError: Math.max(0, (0.32 - state.regulatorClearance) * 0.6),
+      });
+      break;
+    case 'astrolabe-axis-alignment':
+      update('ring-01', { alignmentError: state.concentricityDeviation });
+      update('ring-pivot-01', { alignmentError: state.concentricityDeviation });
+      break;
+    case 'astrolabe-ring-friction':
+      update('ring-pivot-01', { friction: state.ringBreakawayTorque / 3.3333333333 });
+      update('ring-02', {
+        friction: state.ringBreakawayTorque / 3.3333333333,
+        alignmentError: state.ringRadialRunout,
+      });
+      update('ring-01', {
+        contamination: state.trackContamination / 100,
+        cleanliness: 1 - state.trackContamination / 100,
+      });
+      break;
+    default:
+      throw new Error(`Unsupported diagnostic mechanical case "${state.caseId}".`);
+  }
+
+  return { ...snapshot, components: next };
+}
 
 /** Create component conditions from the active fault case, not a pristine generic instrument. */
 export function createDiagnosticComponentSnapshot(
   instrumentId: ReleaseInstrumentId,
   caseId?: string,
 ): InstrumentComponentStateSnapshot {
-  if (!caseId) return createInstrumentComponentState(RELEASE_INSTRUMENTS[instrumentId]);
+  const snapshot = createInstrumentComponentState(RELEASE_INSTRUMENTS[instrumentId]);
+  if (!caseId) return snapshot;
   if (CASE_INSTRUMENT[caseId] !== instrumentId) {
     throw new Error(`Diagnostic case "${caseId}" does not belong to instrument "${instrumentId}".`);
   }
-  return createInstrumentComponentState(RELEASE_INSTRUMENTS[instrumentId], CASE_CONDITION_OVERRIDES[caseId]);
+  const mechanicalState = createDiagnosticMechanicalState(caseId);
+  if (!mechanicalState) throw new Error(`Unknown diagnostic case "${caseId}".`);
+  return projectDiagnosticMechanicalStateToComponents(snapshot, mechanicalState);
 }
 
 export function recordDiagnosticComponentEvidence(
@@ -114,7 +154,7 @@ export function applyDiagnosticComponentIntervention(
       const removed = apply(snapshot, instrumentId, gearId, 'remove', 'screwdriver');
       if (!removed.accepted) return removed;
       const replaced = apply(removed.snapshot, instrumentId, gearId, 'replace', 'tweezers', {
-        id: `spare-${instrumentId}-gear-01`, kind: 'gear',
+        id: `spare-${instrumentId.replaceAll('_', '-')}-gear-01`, kind: 'gear',
       });
       if (!replaced.accepted) return replaced;
       return apply(replaced.snapshot, instrumentId, gearId, 'install');

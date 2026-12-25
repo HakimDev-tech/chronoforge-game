@@ -11,13 +11,13 @@ import type { ChronoforgeScene, DiagnosticInspectionMeasurement, GameSnapshot, T
 import { getArtifactKindForOrder } from './game/ArtifactBlueprints';
 import { getDiagnosticCaseForOrder, type DiagnosticInstrument } from './game/diagnostics/DiagnosticModel';
 import { getDiagnosticCopy } from './game/diagnostics/DiagnosticPresentation';
-import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention } from './game/diagnostics/DiagnosticComponentBridge';
+import { createDiagnosticComponentSnapshot, recordDiagnosticComponentEvidence, applyDiagnosticComponentIntervention, projectDiagnosticMechanicalStateToComponents } from './game/diagnostics/DiagnosticComponentBridge';
 import { isValidInstrumentComponentSnapshot, type InstrumentComponentStateSnapshot } from './domain/instruments/InstrumentComponentState';
 import { RELEASE_INSTRUMENTS } from './game/instruments/InstrumentDefinitions';
 import { createTestBenchSession, restoreTestBenchSession, isTestBenchPassed, runTestBenchStep, type TestBenchSession } from './game/diagnostics/DiagnosticTestBench';
 import { createRestorationCertificationSession, restoreRestorationCertificationSession, isRestorationCertificationPassed, runRestorationTestStep, type RestorationCertificationSession } from './game/diagnostics/RestorationCertification';
 import { isRuntimeRestorationStep } from './game/diagnostics/RuntimeMechanicalMeasurements';
-import type { DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
+import { createDiagnosticMechanicalState, type DiagnosticMechanicalState } from './game/diagnostics/DiagnosticMechanics';
 import { applyDiagnosticRepairIntervention, createDiagnosticRepairSession, restoreDiagnosticRepairSession, getDiagnosticRepairBlockReason, type DiagnosticRepairSession } from './game/diagnostics/DiagnosticRepairEngine';
 import {
   createDiagnosticSession, restoreDiagnosticSession, recordEvidence, selectHypothesis, submitDiagnosis,
@@ -381,11 +381,20 @@ function restoreActiveCommission(orderNumber: number): boolean {
   if (restoredSession.phase === 'repair') {
     diagnosticRepairSession = restoreDiagnosticRepairSession(activeDiagnosticCase.id, applied);
     if (!diagnosticRepairSession) return false;
+    if (!diagnosticComponentState) return false;
+    diagnosticComponentState = projectDiagnosticMechanicalStateToComponents(
+      diagnosticComponentState,
+      diagnosticRepairSession.mechanicalState,
+    );
     diagnosticTestBench = saved.diagnosticTestBench === null || saved.diagnosticTestBench === undefined
       ? createTestBenchSession(diagnosticRepairSession.mechanicalState)
       : restoreTestBenchSession(saved.diagnosticTestBench, diagnosticRepairSession.mechanicalState);
     if (!diagnosticTestBench) return false;
     certificationMechanicalState = diagnosticRepairSession.mechanicalState;
+  } else if (diagnosticComponentState) {
+    const baseline = createDiagnosticMechanicalState(activeDiagnosticCase.id);
+    if (!baseline) return false;
+    diagnosticComponentState = projectDiagnosticMechanicalStateToComponents(diagnosticComponentState, baseline);
   }
   if (saved.diagnosticMeasurements && typeof saved.diagnosticMeasurements === 'object' && !Array.isArray(saved.diagnosticMeasurements)) {
     for (const [id, value] of Object.entries(saved.diagnosticMeasurements)) {
@@ -402,6 +411,8 @@ function restoreActiveCommission(orderNumber: number): boolean {
     restorationCertification = restoreRestorationCertificationSession(saved.restorationCertification, certificationMechanicalState, true);
     if (!restorationCertification) return false;
   }
+  const restoredMechanicalState = diagnosticRepairSession?.mechanicalState ?? certificationMechanicalState;
+  if (restoredMechanicalState) scene?.setDiagnosticMechanicalState(restoredMechanicalState);
   return true;
 }
 
@@ -764,14 +775,30 @@ diagnosticPanel.addEventListener('click', (event) => {
         canvas?.removeAttribute('data-diagnostic-repair-target-y');
       }
       if (!diagnosticRepairSession) return;
+      if (!diagnosticComponentState || !activeDiagnosticCase) return;
+      const componentRepair = applyDiagnosticComponentIntervention(
+        diagnosticComponentState,
+        activeDiagnosticCase.instrument,
+        completedId,
+      );
+      if (!componentRepair?.accepted) {
+        if (import.meta.env.DEV) console.warn('Diagnostic component transition rejected:', componentRepair?.reason ?? 'unmapped intervention');
+        hintEl.textContent = saveState.lang === 'fr'
+          ? 'Intervention refusée : état du composant incohérent. Aucune progression enregistrée.'
+          : saveState.lang === 'ar'
+            ? 'رُفض التدخل: حالة المكوّن غير متوافقة. لم يُحفظ أي تقدم.'
+            : 'Intervention rejected: component state is inconsistent. No progress was saved.';
+        diagnosticRepairArmed = null;
+        renderDiagnosticPanel();
+        return;
+      }
       const result = applyDiagnosticRepairIntervention(diagnosticRepairSession, completedId);
       if (result.accepted) {
         diagnosticRepairSession = result.session;
-        if (diagnosticComponentState && activeDiagnosticCase) {
-          const componentRepair = applyDiagnosticComponentIntervention(diagnosticComponentState, activeDiagnosticCase.instrument, completedId);
-          if (componentRepair?.accepted) diagnosticComponentState = componentRepair.snapshot;
-          else if (componentRepair && import.meta.env.DEV) console.warn('Diagnostic component transition rejected:', componentRepair.reason);
-        }
+        diagnosticComponentState = projectDiagnosticMechanicalStateToComponents(
+          componentRepair.snapshot,
+          result.session.mechanicalState,
+        );
         diagnosticTestBench = createTestBenchSession(result.session.mechanicalState);
         scene?.setDiagnosticMechanicalState(result.session.mechanicalState);
       }
