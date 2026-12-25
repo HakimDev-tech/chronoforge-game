@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 21 décembre 2026 — P1 en cours ; PR #49, #50 et #51 intégrées.**  
-**Référence courante : main = 83784c6cab1e19556b344be4c3594cc9fdaa9281. CI post-merge (build + browser-smoke) et déploiement GitHub Pages réussis. Vérification manuelle du site public non effectuée.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 démarrée. PR #56 à #61 intégrées.**  
+**Référence courante : main = fd789573f6d304e086863f20dd23c81f55e722ea. Build/régressions du candidat PR #61 PASS ; CI post-merge et déploiement du commit courant suivis séparément. Browser-smoke non attendu à la demande du propriétaire ; inspection visuelle manuelle et appareils physiques non revendiqués.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -10,18 +10,18 @@
 | Baseline technique historique | Réalisée, à revalider | Phase 0 et rapport existants ; ne pas confondre avec QA commerciale |
 | Systèmes mécaniques | Partiellement validés | Préserver engrenages/pivots/transmission et vérifier les parcours |
 | Diagnostic/restauration | Présents, profondeur à valider | Tests de bout en bout et variété joueur encore requis |
-| Atelier commercial | Non validé | PR #30 ajoute une première fondation procédurale, pas un environnement final |
-| Assets héroïques authored | Non validés | Pipeline Blender/glTF et trois modèles restent à produire |
+| Atelier | Fondations P1 intégrées | Atelier procédural, 40 objets rendus après batching ; pas de profilage GPU frame-time revendiqué |
+| Assets héroïques authored | Boussole livrée ; autres planifiés | Source Blender + GLB + sidecar de la boussole versionnés ; montre/astrolabe restent planifiés |
 | Trois expériences distinctes | Non validées comme parcours complets | Boussole, montre, astrolabe doivent être testées séparément |
 | Campagne/progression commerciale | Non validée | 9–12 commandes cible roadmap |
 | Audio/présentation finale | Non validés | Inspection et revue réelle nécessaires |
 | FR/EN/AR | Présence existante, validation complète requise | RTL et parcours réels à tester |
-| Mobile | Non validé globalement | Vérification appareils réels obligatoire |
+| Mobile | Validation physique non réalisée | Émulation Chromium historique ; appareils réels à valider en P6 |
 
 ## 2. Références Git vérifiées
 
 - Branche principale : `main`
-- HEAD : `83784c6cab1e19556b344be4c3594cc9fdaa9281`
+- HEAD : `fd789573f6d304e086863f20dd23c81f55e722ea`
 - PR #30 fusionnée le 20 décembre 2026 par squash : `5bf134a411fb2b8341be152e4494c5611862378b`.
 - Commit parent précédent : `902886caef028792550102165db7e96138cad354`.
 - PR #30 : [Rebuild the workshop environment](https://github.com/HakimDev-tech/chronoforge-game/pull/30), **fusionnée** ; branche candidate `rebuild/workshop-environment-foundation`, HEAD validé `f58fc561a9045b7540dc33b144cf0b8268d7d382`.
@@ -35,7 +35,7 @@
 
 ## 3. Phase et milestone actifs
 
-**Phase active : P1 — Architecture et atelier.**
+**Phase active : P2 — Boussole de référence.**
 
 **P0 — Baseline et intégrité : VALIDÉE et clôturée le 20 décembre 2026.**
 
@@ -191,3 +191,46 @@ L'inspection de ChronoforgeScene.dispose() confirme la libération des géométr
 - **P1 reste ouverte** : les assets authored, leur intégration réelle, la revue visuelle de l'atelier et la validation des ressources doivent encore être réalisés. Le commit, la CI et le déploiement verts ne satisfont pas seuls le gate P1.
 
 **Prochaine priorité technique :** produire et valider un premier asset héroïque authored de boussole, avec géométrie réellement composée, matériaux, hiérarchie, pivots et IDs canoniques ; inspecter son rendu dans la scène avant d'étendre la production à la montre et à l'astrolabe. Ne pas convertir les fixtures de test en assets de production.
+
+
+## 12. Clôture P1 et démarrage P2 — 25 décembre 2026
+
+**Décision : P1 clôturée sur le périmètre défini par la roadmap. P2 devient la phase active.** Cette clôture valide les fondations d'architecture, les contrats explicites, l'atelier procédural et le pipeline de production d'assets. Elle ne signifie pas que le jeu est terminé ni que la restauration complète de la boussole est jouable.
+
+### Livrables P1 intégrés
+
+- PR #56 — adaptateur d'indexation du GLB de boussole : fusionnée. L'adaptateur reconnaît le nœud racine CF_ROOT produit par Blender.
+- PR #57 — pipeline de publication de l'asset authored : fusionnée. L'export réel Blender produit le fichier source, le GLB et le sidecar de métadonnées.
+- PR #58 — asset héroïque de boussole : fusionnée à 72d14ba0cc0c40c329e4d42f1bd312d1ac73d1ad. Fichiers versionnés : assets/compass/compass.blend, assets/compass/compass.glb, assets/compass/compass.asset.json. Mesures : 42 936 triangles, 6 matériaux, 2 947 452 octets.
+- PR #59 — workflow de publication corrigé : fusionnée à 73314a830a054cdaf12e3e651b09faa4b902f5ce. Les Actions publient la branche de l'asset et affichent une URL de comparaison ; le paramètre de dépôt interdit toujours aux Actions de créer elles-mêmes une PR.
+- PR #60 — compatibilité du nœud racine Blender : fusionnée à 1f6d1c138b96c3872c3b3596eae1fbcf91d29980.
+- PR #61 — chargement du véritable GLB par Three.js GLTFLoader puis indexation via l'adaptateur : fusionnée à fd789573f6d304e086863f20dd23c81f55e722ea. Elle a révélé et corrigé la prise en charge des composants GLB multi-matériaux importés comme Group contenant des Mesh.
+- Le registre de composants, les identifiants stables et les pivots de la scène restent compatibles avec les systèmes mécaniques procéduraux existants. Les systèmes engrenages/pivots/transmission et le cycle de vie InstancedMesh restent préservés.
+- Atelier : 26 groupes instanciés et 14 meshes individuels, soit 40 objets rendus pour l'environnement statique. Les ombres de l'environnement sont désactivées sur les appareils contraints.
+- Le workflow de publication Blender sur le commit 73314a830a054cdaf12e3e651b09faa4b902f5ce est PASS ; il régénère et valide l'asset et publie une branche sans tenter de créer une PR via Actions.
+- Rapport bundle du build de ce commit : 708 535 octets raw, 184 309 gzip et 153 127 Brotli. Plafonds : 180 KiB gzip et 150 KiB Brotli ; marges très faibles de 11 et 473 octets. Toute évolution JS/CSS doit être compensée par une optimisation nette ou rester sous ces plafonds.
+
+### Validation et limites explicites
+
+- Build, tests runtime/régression, validation du manifeste, TypeScript, build de production, sous-chemin, packaging HTML5 : PASS sur le candidat PR #61 (23de67c...).
+- Browser-smoke : non attendu jusqu'à sa conclusion à la demande du propriétaire ; il n'est pas déclaré PASS pour cette clôture.
+- CI post-merge du commit fd789573... : lancée au moment de cette mise à jour ; son état final doit être vérifié séparément.
+- Déploiement Pages : le dernier déploiement réussi concernait 73314a830...; le déploiement du nouveau HEAD fd789573... est à vérifier séparément.
+- Le modèle authored de la boussole est versionné et son GLB est chargé/indexé par le test Node réel. Il n'est pas encore substitué visuellement dans la scène de jeu : le montage runtime et la parité visuelle/mécanique appartiennent à P2.
+- Aucune inspection visuelle manuelle du build final, aucun profilage GPU frame-time dédié et aucun test sur appareil physique ne sont revendiqués.
+- La montre et l'astrolabe n'ont pas encore de modèles héroïques authored ; les fixtures Blender synthétiques ne sont pas des assets de production.
+
+### P2 — premier milestone
+
+**Objectif :** monter la boussole authored dans la scène réelle en conservant les pivots et transformations gameplay, puis achever la boucle de restauration de référence.
+
+Ordre de travail :
+1. charger l'asset authored avec fallback procédural sûr et gestion explicite des erreurs ;
+2. raccorder les cadres de transformation gameplay aux pivots/éléments authored sans double transformation ;
+3. rendre les composants réellement inspectables, démontables, réparables et remontables ;
+4. conserver les identifiants, états diagnostiques, mesures dynamiques et sauvegardes ;
+5. livrer friction et désalignement comme pannes distinctes, avec mauvaise réparation détectée ;
+6. finaliser test dynamique, calibration, certification et onboarding ;
+7. effectuer revue visuelle réelle et vérifier la stabilité/performance sur les cibles disponibles.
+
+**Gate P2 :** un nouveau joueur termine une commande de boussole sans intervention développeur ; une mauvaise réparation est détectée ; une réparation correcte produit un résultat mesurable ; le parcours E2E et l'inspection visuelle sont validés.
