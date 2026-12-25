@@ -163,7 +163,7 @@ test('certification results restore with canonical protocols and reject forged r
   const restored = restoreRestorationCertificationSession(JSON.parse(JSON.stringify(session)), state, true);
   assert.deepEqual(restored, session);
   const tampered = structuredClone(session);
-  tampered.results['watch-transmission'].reading.value += 20;
+  tampered.results['watch-transmission'].reading.value = 0.1;
   assert.equal(restoreRestorationCertificationSession(tampered, state, true), null);
   assert.equal(restoreRestorationCertificationSession(session, state, false), null);
 });
