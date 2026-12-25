@@ -465,24 +465,24 @@ export class ChronoforgeScene {
     }
   }
 
-  private async loadCompassHeroAsset(): Promise<void> {
-    const module = await import('./instruments/CompassHeroRuntime').catch(() => null);
-    if (!module) {
-      this.renderer.domElement.dataset.compassHeroAsset = 'fallback';
-      return;
-    }
-    const runtime = await module.createCompassHeroRuntime(this.renderer.domElement, () => ({
-      artifactRoot: this.artifactGroup,
-      caseHitTarget: this.instrumentCaseMesh,
-      dialHitTarget: this.dialMesh,
-      needlePivot: this.needleGroup,
-    }));
-    if (!runtime) return;
-    if (this.isDisposed) runtime.dispose();
-    else {
-      this.compassHeroRuntime = runtime;
-      if (this.blueprint.kind === 'compass') runtime.mount();
-    }
+  private loadCompassHeroAsset(): void {
+    const canvas = this.renderer.domElement;
+    void import('./instruments/CompassHeroRuntime')
+      .then(({ createCompassHeroRuntime }) => createCompassHeroRuntime(canvas, () => ({
+        artifactRoot: this.artifactGroup,
+        caseHitTarget: this.instrumentCaseMesh,
+        dialHitTarget: this.dialMesh,
+        needlePivot: this.needleGroup,
+      })))
+      .then((runtime) => {
+        if (!runtime) return;
+        if (this.isDisposed) runtime.dispose();
+        else {
+          this.compassHeroRuntime = runtime;
+          if (this.blueprint.kind === 'compass') runtime.mount();
+        }
+      })
+      .catch(() => { canvas.dataset.compassHeroAsset = 'fallback'; });
   }
 
   private buildLighting(): void {
