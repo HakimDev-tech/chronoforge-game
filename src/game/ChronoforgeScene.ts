@@ -707,7 +707,7 @@ export class ChronoforgeScene {
     this.artifactGroup.add(this.lidGroup);
 
     this.spareGearMesh = new THREE.Mesh(createGearGeometry(0.54, 0.12, 12, 0.1), this.brassMat);
-    this.spareGearMesh.position.set(3.35, 0.23, 0.85);
+    this.spareGearMesh.position.set(3.35, 0.21, 0.85);
     this.spareGearMesh.castShadow = true;
     this.spareGearMesh.userData = { role: 'spareGear' };
     this.scene.add(this.spareGearMesh);
@@ -723,7 +723,7 @@ export class ChronoforgeScene {
       new THREE.CylinderGeometry(0.82, 0.82, 0.32, 32),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
-    this.spareGearHitArea.position.set(3.35, 0.23, 0.85);
+    this.spareGearHitArea.position.set(3.35, 0.21, 0.85);
     this.spareGearHitArea.userData = { role: 'spareGearHitArea' };
     this.scene.add(this.spareGearHitArea);
   }
