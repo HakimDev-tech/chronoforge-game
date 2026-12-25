@@ -1,6 +1,6 @@
 # CHRONOFORGE — Production Status
-**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #68 intégrées.**  
-**Référence courante : main = 201ca63ac94db0936dc007eee76b70b7af73fa0b. Dernière CI fonctionnelle sur le candidat PR #68 : 116/116 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS. CI et déploiement post-merge de ce HEAD à vérifier ; browser-smoke non revendiqué ; appareils physiques non testés.**  
+**Dernière vérification : 25 décembre 2026 — P1 clôturée ; P2 en cours. PR #56 à #73 intégrées.**  
+**Référence courante : main = 1dbd7de0cca411a2f25badfba43896fd252f28cf. Candidat PR #73 : 122/122 tests, validation assets, TypeScript/build, sous-chemin et packaging PASS. CI post-merge et déploiement Pages de ce HEAD en cours ; browser-smoke incluant la reprise après reload non encore confirmé ; appareils physiques non testés.**  
 **Statut global : reconstruction en cours — aucun vertical slice commercial validé.**
 
 ## 1. Position actuelle
@@ -261,3 +261,11 @@ Ordre de travail :
 - Le remplacement d'engrenage suit maintenant dans le pont métier la séquence retrait → pièce de rechange du bon type → installation, en conservant l'identité logique stable.
 - CI candidat PR #68 : 116/116 tests PASS ; manifeste, TypeScript/build, sous-chemin et packaging PASS. Browser-smoke non attendu jusqu'à sa conclusion ; ne pas le déclarer PASS. Vérifier séparément CI et Pages après le merge.
 - Limites actuelles : snapshot des composants en mémoire seulement ; les mesures mécaniques et résultats de test restent pilotés par `DiagnosticRepairEngine` / `DiagnosticMechanicalState` ; les deux modèles ne sont pas encore unifiés ; pas encore de reprise après rechargement au milieu d'une commande.
+
+## 16. Progression P2 — sauvegarde et reprise de commande — 25 décembre 2026
+
+- PR #70 : schéma local v3, enveloppe JSON bornée pour la commande active, migrations v1/v2 sans suppression des sauvegardes sources, protection des sauvegardes corrompues et des versions futures.
+- PR #71 : restauration validée de la session de diagnostic, reconstruction du moteur de réparation par rejeu déterministe des interventions, validation du snapshot de composants contre le contrat canonique et sauvegarde des mesures d'inspection.
+- PR #73 : ajout d'un E2E navigateur qui effectue les inspections 3D, soumet un diagnostic, recharge la page et vérifie la reprise au stade des interventions ainsi que la conservation des compteurs d'inspection des composants.
+- Candidat PR #73 : 122/122 tests PASS ; manifeste, TypeScript/build, sous-chemin et packaging HTML5 PASS. Le job browser-smoke est encore en cours et n'est pas déclaré PASS. CI post-merge et déploiement du commit 1dbd7de... doivent être vérifiés séparément.
+- Limites : le cache de résultats du test bench est reconstruit et ne conserve pas tous les échantillons précédents ; la reprise complète depuis les essais finaux jusqu'à la certification/récompense doit encore être couverte par un E2E ; le geste outil en cours n'est pas sérialisé.
